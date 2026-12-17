@@ -21,7 +21,9 @@ class AuthenticationTest extends TestCase
 
     public function test_users_can_authenticate_using_the_login_screen()
     {
-        $user = User::factory()->create();
+        $user = User::factory()->create([
+            'role' => 'admin',
+        ]);
 
         $response = $this->post(route('login.store'), [
             'email' => $user->email,
@@ -30,6 +32,21 @@ class AuthenticationTest extends TestCase
 
         $this->assertAuthenticated();
         $response->assertRedirect(route('dashboard', absolute: false));
+    }
+
+    public function test_peserta_cannot_authenticate_using_email_and_password(): void
+    {
+        $peserta = User::factory()->create([
+            'role' => 'peserta',
+        ]);
+
+        $response = $this->post(route('login.store'), [
+            'email' => $peserta->email,
+            'password' => 'password',
+        ]);
+
+        $response->assertSessionHasErrors('email');
+        $this->assertGuest();
     }
 
 
