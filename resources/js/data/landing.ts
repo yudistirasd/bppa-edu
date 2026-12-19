@@ -95,13 +95,13 @@ export interface CurriculumTrack {
     topics: CurriculumTopic[];
 }
 
-export interface OfflineScheduleRow {
-    day: string;
-    office: string;
-    canva: string;
-    iot: string;
-    robotik: string;
-    workspace: string;
+export interface ClassSchedule {
+    id: string;
+    course: string;
+    session1Day: string;
+    session1Slots: string[];
+    session2Day: string;
+    session2Time: string;
 }
 
 export interface Instructor {
@@ -722,54 +722,53 @@ export const curricula: CurriculumTrack[] = [
     },
 ];
 
-export const offlineSchedules: OfflineScheduleRow[] = [
+export const scheduleInfo = {
+    period: 'Gelombang 1 Periode Januari - Februari 2027',
+    requirement: 'Peserta diwajibkan mengikuti 2x pertemuan dalam 1 minggu.',
+    flexibilityNote:
+        'Jadwal kursus bisa fleksibel berdasarkan kesepakatan antara peserta dan pembimbing (selama tidak bentrok).',
+};
+
+export const offlineSchedules: ClassSchedule[] = [
     {
-        day: 'Senin',
-        office: '07.30 - 09.00',
-        canva: '09.00 - 10.30',
-        iot: '10.30 - 12.00',
-        robotik: '13.00 - 14.30',
-        workspace: '15.30 - 17.00',
+        id: 'office',
+        course: 'Office',
+        session1Day: 'Senin',
+        session1Slots: ['09.00 - 11.00', '13.00 - 15.00', '15.30 - 17.30'],
+        session2Day: 'Sabtu',
+        session2Time: '07.00 - 08.30',
     },
     {
-        day: 'Selasa',
-        office: '10.00 - 11.30',
-        canva: '-',
-        iot: '-',
-        robotik: '-',
-        workspace: '-',
+        id: 'canva',
+        course: 'Canva',
+        session1Day: 'Selasa',
+        session1Slots: ['09.00 - 11.00', '13.00 - 15.00', '15.30 - 17.30'],
+        session2Day: 'Sabtu',
+        session2Time: '08.30 - 10.00',
     },
     {
-        day: 'Rabu',
-        office: '13.00 - 14.30',
-        canva: '-',
-        iot: '-',
-        robotik: '-',
-        workspace: '-',
+        id: 'workspace',
+        course: 'Google Workspace',
+        session1Day: 'Rabu',
+        session1Slots: ['09.00 - 11.00', '13.00 - 15.00', '15.30 - 17.30'],
+        session2Day: 'Sabtu',
+        session2Time: '10.00 - 11.30',
     },
     {
-        day: 'Kamis',
-        office: '16.00 - 17.30',
-        canva: '-',
-        iot: '-',
-        robotik: '-',
-        workspace: '-',
+        id: 'robotik',
+        course: 'Robotik',
+        session1Day: 'Kamis',
+        session1Slots: ['09.00 - 11.00', '13.00 - 15.00', '15.30 - 17.30'],
+        session2Day: 'Sabtu',
+        session2Time: '13.00 - 15.00',
     },
     {
-        day: "Jum'at",
-        office: 'Libur Reguler',
-        canva: '-',
-        iot: '-',
-        robotik: '-',
-        workspace: '-',
-    },
-    {
-        day: 'Sabtu',
-        office: '07.30 - 09.00',
-        canva: '09.00 - 10.30',
-        iot: '10.30 - 12.00',
-        robotik: '13.00 - 14.30',
-        workspace: '15.30 - 17.00',
+        id: 'iot',
+        course: 'IoT',
+        session1Day: "Jum'at",
+        session1Slots: ['09.00 - 11.00', '13.00 - 15.00', '15.30 - 17.30'],
+        session2Day: 'Sabtu',
+        session2Time: '15.30 - 17.30',
     },
 ];
 
