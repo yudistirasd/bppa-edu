@@ -1,0 +1,182 @@
+<script lang="ts">
+    import { cubicOut } from 'svelte/easing';
+    import { fly } from 'svelte/transition';
+    import Award from '@lucide/svelte/icons/award';
+    import BookOpen from '@lucide/svelte/icons/book-open';
+    import Calendar from '@lucide/svelte/icons/calendar';
+    import CalendarDays from '@lucide/svelte/icons/calendar-days';
+    import CheckCircle2 from '@lucide/svelte/icons/check-circle-2';
+    import ClipboardCheck from '@lucide/svelte/icons/clipboard-check';
+    import FileUp from '@lucide/svelte/icons/file-up';
+    import GraduationCap from '@lucide/svelte/icons/graduation-cap';
+    import IdCard from '@lucide/svelte/icons/id-card';
+    import Loader2 from '@lucide/svelte/icons/loader-2';
+    import PlayCircle from '@lucide/svelte/icons/play-circle';
+    import UserCheck from '@lucide/svelte/icons/user-check';
+    import UserPlus from '@lucide/svelte/icons/user-plus';
+    import { waves, type MilestoneIcon } from '@/data/landing';
+
+    let selectedWaveId = $state(waves[0].id);
+
+    const activeWave = $derived(
+        waves.find((w) => w.id === selectedWaveId) ?? waves[0],
+    );
+
+    const iconComponents: Record<MilestoneIcon, typeof UserPlus> = {
+        'user-plus': UserPlus,
+        'file-up': FileUp,
+        'user-check': UserCheck,
+        'calendar-days': CalendarDays,
+        'id-card': IdCard,
+        'play-circle': PlayCircle,
+        'book-open': BookOpen,
+        'clipboard-check': ClipboardCheck,
+        award: Award,
+        'graduation-cap': GraduationCap,
+    };
+</script>
+
+<section
+    id="timeline-gelombang"
+    data-landing-section
+    class="border-b border-[var(--bbp-border)] bg-[var(--bbp-bg)] py-10 sm:py-14"
+>
+    <div class="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+        <div
+            class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between"
+        >
+            <div>
+                <h2
+                    class="text-2xl font-bold tracking-tight text-[var(--bbp-text)] sm:text-3xl"
+                >
+                    Timeline Gelombang Pendaftaran
+                </h2>
+                <p class="mt-1 text-sm text-[var(--bbp-muted)]">
+                    Jadwal berurutan per gelombang (tanggal fleksibel sesuai
+                    lembaga).
+                </p>
+            </div>
+
+            <div
+                role="tablist"
+                aria-label="Pilihan gelombang pendaftaran"
+                class="flex flex-wrap gap-2"
+            >
+                {#each waves as wave (wave.id)}
+                    {@const isActive = wave.id === selectedWaveId}
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        onclick={() => (selectedWaveId = wave.id)}
+                        class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3.5 text-sm font-semibold transition-all duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bbp-blue)] {isActive
+                            ? 'border-[#0B3D91] bg-[#0B3D91] text-white'
+                            : 'border-[var(--bbp-border)] bg-[var(--bbp-surface)] text-[var(--bbp-text)] hover:border-[var(--bbp-blue)]'}"
+                    >
+                        <span>{wave.name}</span>
+                        <span
+                            class="rounded px-1.5 py-0.5 text-xs {isActive
+                                ? 'bg-white/20 text-white'
+                                : 'bg-[var(--bbp-gold-soft)] text-[var(--bbp-gold)]'}"
+                        >
+                            {wave.status}
+                        </span>
+                    </button>
+                {/each}
+            </div>
+        </div>
+
+        <div
+            class="mt-6 rounded-xl border border-[var(--bbp-border)] bg-[var(--bbp-surface)] p-5 sm:p-6"
+        >
+            {#key activeWave.id}
+                <div in:fly={{ y: 6, duration: 220, easing: cubicOut }}>
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--bbp-border)] pb-4"
+                    >
+                <h3 class="text-base font-bold text-[var(--bbp-navy)] sm:text-lg">
+                    {activeWave.name}: {activeWave.period}
+                </h3>
+                <span class="text-xs font-semibold text-[var(--bbp-muted)] sm:text-sm">
+                    {activeWave.quotaNote}
+                </span>
+            </div>
+
+            <ol class="relative mt-6 space-y-5 pl-6 before:absolute before:top-2 before:bottom-2 before:left-[15px] before:w-0.5 before:bg-[var(--bbp-border)]">
+                {#each activeWave.milestones as item, idx (item.stage)}
+                    {@const Icon = iconComponents[item.icon]}
+                    <li class="relative pl-6">
+                        <span
+                            aria-hidden="true"
+                            class="absolute top-0.5 -left-6 flex size-8 items-center justify-center rounded-full border-2 {item.status ===
+                            'completed'
+                                ? 'border-emerald-600 bg-emerald-600 text-white'
+                                : item.status === 'active'
+                                  ? 'border-[#0B3D91] bg-[#0B3D91] text-white'
+                                  : 'border-[var(--bbp-border)] bg-[var(--bbp-bg)] text-[var(--bbp-navy)]'}"
+                        >
+                            <Icon class="size-4" />
+                        </span>
+
+                        <div
+                            class="flex flex-col gap-1.5 rounded-lg border border-[var(--bbp-border)] bg-[var(--bbp-bg)] p-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+                        >
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="text-xs font-bold text-[var(--bbp-muted)]">
+                                        {String(idx + 1).padStart(2, '0')}
+                                    </span>
+                                    <h4 class="text-sm font-bold text-[var(--bbp-text)]">
+                                        {item.stage}
+                                    </h4>
+                                </div>
+                                <p class="mt-0.5 text-xs text-[var(--bbp-muted)]">
+                                    {item.detail}
+                                </p>
+                            </div>
+
+                            <div class="flex shrink-0 flex-wrap items-center gap-2">
+                                <span
+                                    class="inline-flex items-center gap-1 rounded bg-[var(--bbp-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--bbp-navy)]"
+                                >
+                                    <Calendar class="size-3.5" aria-hidden="true" />
+                                    {item.date}
+                                </span>
+
+                                {#if item.status === 'completed'}
+                                    <span
+                                        class="inline-flex items-center gap-1 rounded bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                                    >
+                                        <CheckCircle2
+                                            class="size-3.5"
+                                            aria-hidden="true"
+                                        />
+                                        Selesai
+                                    </span>
+                                {:else if item.status === 'active'}
+                                    <span
+                                        class="inline-flex items-center gap-1 rounded bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-300"
+                                    >
+                                        <Loader2
+                                            class="size-3.5 animate-spin"
+                                            aria-hidden="true"
+                                        />
+                                        Berjalan
+                                    </span>
+                                {:else}
+                                    <span
+                                        class="inline-flex items-center rounded bg-[var(--bbp-surface)] px-2.5 py-1 text-xs font-medium text-[var(--bbp-muted)]"
+                                    >
+                                        Terjadwal
+                                    </span>
+                                {/if}
+                            </div>
+                        </div>
+                    </li>
+                {/each}
+            </ol>
+                </div>
+            {/key}
+        </div>
+    </div>
+</section>

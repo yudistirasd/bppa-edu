@@ -17,6 +17,24 @@ class HandleInertiaRequests extends Middleware
     protected $rootView = 'app';
 
     /**
+     * The paths that should be excluded from server-side rendering.
+     *
+     * @var array<int, string>
+     */
+    protected $withoutSsr = [
+        'login',
+        'admin/*',
+        'peserta/*',
+        'dashboard',
+        'dashboard/*',
+        'settings/*',
+        'forgot-password',
+        'reset-password/*',
+        'user/*',
+        'auth/*',
+    ];
+
+    /**
      * Determines the current asset version.
      *
      * @see https://inertiajs.com/asset-versioning
