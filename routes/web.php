@@ -12,6 +12,7 @@ Route::middleware('guest')->group(function () {
     Route::get('admin/login', fn (Request $request) => Inertia::render('auth/AdminLogin', [
         'canResetPassword' => Features::enabled(Features::resetPasswords()),
         'status' => $request->session()->get('status'),
+        'turnstileSiteKey' => config('services.turnstile.site_key'),
     ]))->name('admin.login');
 
     Route::prefix('auth/google')->name('auth.google.')->group(function () {
