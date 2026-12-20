@@ -5,15 +5,25 @@
     import Mail from '@lucide/svelte/icons/mail';
     import MapPin from '@lucide/svelte/icons/map-pin';
     import Phone from '@lucide/svelte/icons/phone';
-    import { academyBrand, helpdesk, navItems } from '@/data/landing';
+    import {
+        academyBrand as defaultBrand,
+        helpdesk as defaultHelpdesk,
+        navItems,
+        type AcademyBrand,
+        type HelpdeskData,
+    } from '@/data/landing';
     import { toUrl } from '@/lib/utils';
     import { dashboard, login } from '@/routes';
     import { login as adminLogin } from '@/routes/admin';
 
     let {
         isAuthenticated = false,
+        brand = defaultBrand,
+        helpdeskData = defaultHelpdesk,
     }: {
         isAuthenticated?: boolean;
+        brand?: AcademyBrand;
+        helpdeskData?: HelpdeskData;
     } = $props();
 </script>
 
@@ -32,10 +42,10 @@
                     Layanan Bantuan &amp; Pendaftaran
                 </p>
                 <h2 class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-                    Siap Bergabung di {academyBrand.shortName}?
+                    Siap Bergabung di {brand.shortName}?
                 </h2>
                 <p class="mt-2 text-sm text-slate-200">
-                    {academyBrand.tagline}. Jam layanan: {helpdesk.hours}.
+                    {brand.tagline}. Jam layanan: {helpdeskData.hours}.
                 </p>
             </div>
 
@@ -49,7 +59,7 @@
                     {isAuthenticated ? 'Buka Dashboard' : 'Daftar Sekarang'}
                 </Link>
                 <a
-                    href={helpdesk.whatsappUrl}
+                    href={helpdeskData.whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     class="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-white/40 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
@@ -74,22 +84,22 @@
                     />
                     <div>
                         <p class="text-base font-bold text-[var(--bbp-navy)]">
-                            {academyBrand.shortName} - {academyBrand.name}
+                            {brand.shortName} - {brand.name}
                         </p>
                         <p class="text-xs font-medium text-[var(--bbp-text)]">
-                            {academyBrand.subtitle}
+                            {brand.subtitle}
                         </p>
                     </div>
                 </div>
 
                 <p class="mt-3 text-xs font-semibold text-[var(--bbp-navy)]">
-                    "{academyBrand.tagline}"
+                    "{brand.tagline}"
                 </p>
                 <p class="mt-1 text-xs italic">
-                    "{academyBrand.motto}"
+                    "{brand.motto}"
                 </p>
                 <p class="mt-2 text-xs font-medium text-[var(--bbp-text)]">
-                    {academyBrand.permitNumber}
+                    {brand.permitNumber}
                 </p>
 
                 <div class="mt-4 flex items-start gap-2 text-xs leading-relaxed">
@@ -97,7 +107,7 @@
                         class="mt-0.5 size-4 shrink-0 text-[var(--bbp-navy)]"
                         aria-hidden="true"
                     />
-                    <span>{helpdesk.address}</span>
+                    <span>{helpdeskData.address}</span>
                 </div>
             </div>
 
@@ -110,12 +120,12 @@
                             aria-hidden="true"
                         />
                         <a
-                            href={helpdesk.whatsappUrl}
+                            href={helpdeskData.whatsappUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             class="hover:text-[var(--bbp-navy)] hover:underline"
                         >
-                            {helpdesk.phoneDisplay} (WhatsApp / Telp)
+                            {helpdeskData.phoneDisplay} (WhatsApp / Telp)
                         </a>
                     </li>
                     <li class="flex items-center gap-2">
@@ -124,10 +134,10 @@
                             aria-hidden="true"
                         />
                         <a
-                            href={`mailto:${helpdesk.email}`}
+                            href={`mailto:${helpdeskData.email}`}
                             class="hover:text-[var(--bbp-navy)] hover:underline"
                         >
-                            {helpdesk.email}
+                            {helpdeskData.email}
                         </a>
                     </li>
                     <li class="flex items-center gap-2">
@@ -136,7 +146,7 @@
                             aria-hidden="true"
                         />
                         <span>
-                            Website: {helpdesk.websites.join(' / ')}
+                            Website: {helpdeskData.websites.join(' / ')}
                         </span>
                     </li>
                     <li class="flex items-center gap-2">
@@ -147,12 +157,12 @@
                             IG
                         </span>
                         <a
-                            href={helpdesk.instagramUrl}
+                            href={helpdeskData.instagramUrl}
                             target="_blank"
                             rel="noopener noreferrer"
                             class="hover:text-[var(--bbp-navy)] hover:underline"
                         >
-                            Instagram: {helpdesk.instagramHandle}
+                            Instagram: {helpdeskData.instagramHandle}
                         </a>
                     </li>
                 </ul>
@@ -195,9 +205,9 @@
             class="mt-8 flex flex-col justify-between gap-2 border-t border-[var(--bbp-border)] pt-6 text-xs sm:flex-row"
         >
             <span>
-                &copy; {new Date().getFullYear()} {academyBrand.shortName} ({academyBrand.name}).
+                &copy; {new Date().getFullYear()} {brand.shortName} ({brand.name}).
             </span>
-            <span>{academyBrand.permitNumber}</span>
+            <span>{brand.permitNumber}</span>
         </div>
     </div>
 </footer>

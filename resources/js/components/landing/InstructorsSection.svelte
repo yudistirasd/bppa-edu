@@ -3,10 +3,18 @@
         Dialog,
         DialogContent,
         DialogDescription,
-        DialogFooter,
         DialogTitle,
     } from '@/components/ui/dialog';
-    import { instructors, type Instructor } from '@/data/landing';
+    import {
+        instructors as defaultInstructors,
+        type Instructor,
+    } from '@/data/landing';
+
+    let {
+        instructorsList = defaultInstructors,
+    }: {
+        instructorsList?: Instructor[];
+    } = $props();
 
     let selectedInstructor = $state<Instructor | null>(null);
     let modalOpen = $state(false);
@@ -36,7 +44,7 @@
         </div>
 
         <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {#each instructors as person (person.id)}
+            {#each instructorsList as person (person.id)}
                 <article
                     class="flex flex-col justify-between rounded-xl border border-[var(--bbp-border)] bg-[var(--bbp-bg)] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
                 >
@@ -127,9 +135,9 @@
                     class="rounded-lg border border-[var(--bbp-border)] bg-[var(--bbp-surface)] p-3.5"
                 >
                     <p class="text-xs font-bold text-[var(--bbp-navy)]">
-                        Fokus Pembimbingan
+                        Riwayat Pekerjaan &amp; Pencapaian
                     </p>
-                    <ul class="mt-1.5 space-y-1 text-xs text-[var(--bbp-text)]">
+                    <ul class="mt-1.5 list-disc space-y-1 pl-5 text-xs text-[var(--bbp-text)]">
                         {#each selectedInstructor.resume.highlights as item (item)}
                             <li>{item}</li>
                         {/each}
@@ -137,15 +145,15 @@
                 </div>
             </div>
 
-            <DialogFooter class="mt-4">
+            <div class="mt-5 flex justify-end border-t border-[var(--bbp-border)] pt-4">
                 <button
                     type="button"
                     onclick={() => (modalOpen = false)}
-                    class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-md bg-[#0B3D91] px-4 text-sm font-semibold text-white transition-all duration-200 hover:bg-[#082E70] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bbp-blue)]"
+                    class="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-md bg-[#0B3D91] px-5 text-sm font-semibold text-white transition-all duration-200 hover:bg-[#082E70] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bbp-blue)]"
                 >
                     Tutup
                 </button>
-            </DialogFooter>
+            </div>
         {/if}
     </DialogContent>
 </Dialog>

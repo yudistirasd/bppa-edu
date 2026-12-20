@@ -3,12 +3,21 @@
     import { fly } from 'svelte/transition';
     import Award from '@lucide/svelte/icons/award';
     import BookOpen from '@lucide/svelte/icons/book-open';
-    import { curricula } from '@/data/landing';
+    import {
+        curricula as defaultCurricula,
+        type CurriculumTrack,
+    } from '@/data/landing';
 
-    let selectedTrackId = $state(curricula[0].id);
+    let {
+        tracks = defaultCurricula,
+    }: {
+        tracks?: CurriculumTrack[];
+    } = $props();
+
+    let selectedTrackId = $state<string | null>(null);
 
     const activeTrack = $derived(
-        curricula.find((c) => c.id === selectedTrackId) ?? curricula[0],
+        tracks.find((c) => c.id === selectedTrackId) ?? tracks[0],
     );
 </script>
 
@@ -35,8 +44,8 @@
             aria-label="Pilih kurikulum kelas"
             class="mt-6 flex flex-wrap gap-2"
         >
-            {#each curricula as track (track.id)}
-                {@const isActive = track.id === selectedTrackId}
+            {#each tracks as track (track.id)}
+                {@const isActive = track.id === activeTrack?.id}
                 <button
                     type="button"
                     role="tab"

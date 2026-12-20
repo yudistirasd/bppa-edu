@@ -1,8 +1,11 @@
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
+    import { Link, page } from '@inertiajs/svelte';
     import BookOpen from '@lucide/svelte/icons/book-open';
+    import BookOpenCheck from '@lucide/svelte/icons/book-open-check';
     import FolderGit2 from '@lucide/svelte/icons/folder-git-2';
     import LayoutGrid from '@lucide/svelte/icons/layout-grid';
+    import Newspaper from '@lucide/svelte/icons/newspaper';
+    import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
     import type { Snippet } from 'svelte';
     import AppLogo from '@/components/AppLogo.svelte';
     import NavFooter from '@/components/NavFooter.svelte';
@@ -27,13 +30,34 @@
         children?: Snippet;
     } = $props();
 
-    const mainNavItems: NavItem[] = [
+    const isAdmin = $derived(page.props.auth?.user?.role === 'admin');
+
+    const mainNavItems = $derived<NavItem[]>([
         {
             title: 'Dashboard',
             href: dashboard(),
             icon: LayoutGrid,
         },
-    ];
+        ...(isAdmin
+            ? [
+                  {
+                      title: 'Konten Landing',
+                      href: '/admin/landing',
+                      icon: SlidersHorizontal,
+                  },
+                  {
+                      title: 'Kelas & Jadwal',
+                      href: '/admin/classes',
+                      icon: BookOpenCheck,
+                  },
+                  {
+                      title: 'Blog & Pengumuman',
+                      href: '/admin/blog',
+                      icon: Newspaper,
+                  },
+              ]
+            : []),
+    ]);
 
     const footerNavItems: NavItem[] = [
         {

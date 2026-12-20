@@ -18,3 +18,11 @@ export function initializeFlashToast(): void {
         toast[data.type](data.message);
     });
 }
+
+export function showErrorToast(
+    errors: Record<string, string>,
+    fallback = 'Gagal menyimpan perubahan. Periksa kembali isian Anda.',
+): void {
+    const firstError = Object.values(errors)[0];
+    toast.error(firstError || fallback);
+}

@@ -1,0 +1,328 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\BlogPost;
+use App\Models\CourseClass;
+use App\Models\LandingSection;
+use App\Models\User;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
+
+class LandingContentService
+{
+    public const CACHE_KEY = 'landing.content';
+
+    /**
+     * Get the complete landing page payload with cache and config fallback.
+     *
+     * @return array<string, mixed>
+     */
+    public function getPublicContent(): array
+    {
+        return Cache::rememberForever(self::CACHE_KEY, function (): array {
+            $defaults = config('landing_defaults');
+            $sections = $this->resolveSections($defaults['sections']);
+            $classes = $this->resolveClasses($defaults['classes']);
+            $blogPosts = $this->resolveBlogPosts($defaults['blog_posts']);
+
+            return [
+                'sections' => $sections,
+                'packages' => $classes['packages'],
+                'curricula' => $classes['curricula'],
+                'schedules' => $classes['schedules'],
+                'blogPosts' => $blogPosts,
+            ];
+        });
+    }
+
+    /**
+     * Get raw section records for the Admin CMS editor.
+     *
+     * @return array<string, array{key: string, payload: mixed, is_visible: bool, updated_at: string|null}>
+     */
+    public function getAdminSections(): array
+    {
+        $defaults = config('landing_defaults.sections', []);
+        $stored = Schema::hasTable('landing_sections')
+            ? LandingSection::query()->get()->keyBy('key')
+            : collect();
+
+        $result = [];
+        foreach ($defaults as $key => $defaultPayload) {
+            $record = $stored->get($key);
+            $result[$key] = [
+                'key' => $key,
+                'payload' => $record?->payload ?? $defaultPayload,
+                'is_visible' => $record ? $record->is_visible : true,
+                'updated_at' => $record?->updated_at?->toIso8601String(),
+            ];
+        }
+
+        return $result;
+    }
+
+    public function updateSection(string $key, mixed $payload, bool $isVisible, User $admin): void
+    {
+        LandingSection::query()->updateOrCreate(
+            ['key' => $key],
+            [
+                'payload' => $payload,
+                'is_visible' => $isVisible,
+                'updated_by' => $admin->id,
+            ],
+        );
+
+        $this->forgetCache();
+    }
+
+    public function resetSection(string $key, User $admin): void
+    {
+        $defaultPayload = config("landing_defaults.sections.{$key}");
+
+        if ($defaultPayload === null) {
+            return;
+        }
+
+        LandingSection::query()->updateOrCreate(
+            ['key' => $key],
+            [
+                'payload' => $defaultPayload,
+                'is_visible' => true,
+                'updated_by' => $admin->id,
+            ],
+        );
+
+        $this->forgetCache();
+    }
+
+    public function forgetCache(): void
+    {
+        Cache::forget(self::CACHE_KEY);
+    }
+
+    /**
+     * @param  array<string, mixed>  $defaultSections
+     * @return array<string, array{payload: mixed, is_visible: bool}>
+     */
+    private function resolveSections(array $defaultSections): array
+    {
+        $stored = Schema::hasTable('landing_sections')
+            ? LandingSection::query()->get()->keyBy('key')
+            : collect();
+
+        $resolved = [];
+        foreach ($defaultSections as $key => $defaultPayload) {
+            $record = $stored->get($key);
+            $resolved[$key] = [
+                'payload' => $record?->payload ?? $defaultPayload,
+                'is_visible' => $record ? $record->is_visible : true,
+            ];
+        }
+
+        return $resolved;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $defaultClasses
+     * @return array{packages: array<int, array<string, mixed>>, curricula: array<int, array<string, mixed>>, schedules: array<int, array<string, mixed>>}
+     */
+    private function resolveClasses(array $defaultClasses): array
+    {
+        if (! Schema::hasTable('course_classes')) {
+            return $this->mapDefaultClasses($defaultClasses);
+        }
+
+        $classes = CourseClass::query()
+            ->where('is_active', true)
+            ->with(['materials', 'schedules' => fn ($q) => $q->where('is_active', true)])
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+
+        if ($classes->isEmpty()) {
+            return $this->mapDefaultClasses($defaultClasses);
+        }
+
+        $packages = [];
+        $curricula = [];
+        $schedules = [];
+
+        foreach ($classes as $class) {
+            $tuitionTotal = $class->package_fee;
+            $totalFee = $tuitionTotal + $class->registration_fee;
+
+            $packages[] = [
+                'id' => $class->slug,
+                'name' => str_starts_with(strtolower($class->name), 'paket')
+                    ? $class->name
+                    : 'Paket '.$class->name,
+                'category' => $class->category,
+                'sessions' => $class->total_meetings,
+                'perSessionFee' => $this->formatRupiah($class->per_meeting_fee),
+                'tuitionTotal' => $this->formatRupiah($tuitionTotal),
+                'registrationFee' => $this->formatRupiah($class->registration_fee),
+                'totalFee' => $this->formatRupiah($totalFee),
+                'discountNote' => $class->package_discount_note,
+                'quota' => $class->quota,
+                'hasFinalProject' => $class->has_final_project,
+                'summary' => $class->summary,
+                'outputs' => $class->outputs ?? [],
+                'featured' => $class->is_recommended_package,
+            ];
+
+            $curricula[] = [
+                'id' => $class->slug,
+                'label' => $class->name,
+                'subtitle' => $class->total_meetings.' Pertemuan Praktik',
+                'passingScore' => $class->passing_score,
+                'hasFinalProject' => $class->has_final_project,
+                'finalProjectBrief' => $class->final_project_brief,
+                'documents' => $class->graduation_documents ?? [],
+                'topics' => $class->materials->map(fn ($m): array => [
+                    'meeting' => $m->meeting_label,
+                    'title' => $m->title,
+                    'targets' => $m->targets ?? [],
+                    'deliverable' => $m->deliverable,
+                    'hasAssignment' => $m->has_assignment,
+                    'isFinalProject' => $m->is_final_project,
+                ])->all(),
+            ];
+
+            foreach ($class->schedules as $schedule) {
+                $schedules[] = [
+                    'id' => $class->slug,
+                    'course' => $class->name,
+                    'session1Day' => $schedule->session1_day,
+                    'session1Slots' => $schedule->session1_slots ?? [],
+                    'session2Day' => $schedule->session2_day,
+                    'session2Time' => $schedule->session2_time,
+                ];
+            }
+        }
+
+        return [
+            'packages' => $packages,
+            'curricula' => $curricula,
+            'schedules' => $schedules,
+        ];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $defaultClasses
+     * @return array{packages: array<int, array<string, mixed>>, curricula: array<int, array<string, mixed>>, schedules: array<int, array<string, mixed>>}
+     */
+    private function mapDefaultClasses(array $defaultClasses): array
+    {
+        $packages = [];
+        $curricula = [];
+        $schedules = [];
+
+        foreach ($defaultClasses as $class) {
+            $tuitionTotal = (int) $class['package_fee'];
+            $totalFee = $tuitionTotal + (int) $class['registration_fee'];
+
+            $packages[] = [
+                'id' => $class['slug'],
+                'name' => 'Paket '.$class['name'],
+                'category' => $class['category'],
+                'sessions' => $class['total_meetings'],
+                'perSessionFee' => $this->formatRupiah((int) $class['per_meeting_fee']),
+                'tuitionTotal' => $this->formatRupiah($tuitionTotal),
+                'registrationFee' => $this->formatRupiah((int) $class['registration_fee']),
+                'totalFee' => $this->formatRupiah($totalFee),
+                'discountNote' => $class['package_discount_note'],
+                'quota' => $class['quota'],
+                'hasFinalProject' => $class['has_final_project'],
+                'summary' => $class['summary'],
+                'outputs' => $class['outputs'],
+                'featured' => $class['is_recommended_package'],
+            ];
+
+            $curricula[] = [
+                'id' => $class['slug'],
+                'label' => $class['name'],
+                'subtitle' => $class['total_meetings'].' Pertemuan Praktik',
+                'passingScore' => $class['passing_score'],
+                'hasFinalProject' => $class['has_final_project'],
+                'finalProjectBrief' => $class['final_project_brief'],
+                'documents' => $class['graduation_documents'],
+                'topics' => array_map(fn (array $m): array => [
+                    'meeting' => $m['meeting_label'],
+                    'title' => $m['title'],
+                    'targets' => $m['targets'],
+                    'deliverable' => $m['deliverable'],
+                    'hasAssignment' => $m['has_assignment'],
+                    'isFinalProject' => $m['is_final_project'],
+                ], $class['materials']),
+            ];
+
+            $schedules[] = [
+                'id' => $class['slug'],
+                'course' => $class['name'],
+                'session1Day' => $class['schedule']['session1_day'],
+                'session1Slots' => $class['schedule']['session1_slots'],
+                'session2Day' => $class['schedule']['session2_day'],
+                'session2Time' => $class['schedule']['session2_time'],
+            ];
+        }
+
+        return [
+            'packages' => $packages,
+            'curricula' => $curricula,
+            'schedules' => $schedules,
+        ];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $defaultPosts
+     * @return array<int, array<string, mixed>>
+     */
+    private function resolveBlogPosts(array $defaultPosts): array
+    {
+        if (! Schema::hasTable('blog_posts')) {
+            return $this->mapDefaultPosts($defaultPosts);
+        }
+
+        $posts = BlogPost::query()
+            ->where('is_published', true)
+            ->orderByDesc('published_at')
+            ->orderByDesc('created_at')
+            ->limit(6)
+            ->get();
+
+        if ($posts->isEmpty()) {
+            return $this->mapDefaultPosts($defaultPosts);
+        }
+
+        return $posts->map(fn (BlogPost $post): array => [
+            'id' => $post->slug,
+            'category' => $post->category,
+            'title' => $post->title,
+            'date' => $post->published_label,
+            'summary' => $post->summary,
+            'content' => $post->content ?? [],
+        ])->all();
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $defaultPosts
+     * @return array<int, array<string, mixed>>
+     */
+    private function mapDefaultPosts(array $defaultPosts): array
+    {
+        return array_map(fn (array $post): array => [
+            'id' => $post['slug'],
+            'category' => $post['category'],
+            'title' => $post['title'],
+            'date' => $post['published_label'],
+            'summary' => $post['summary'],
+            'content' => $post['content'],
+        ], $defaultPosts);
+    }
+
+    private function formatRupiah(int $amount): string
+    {
+        return 'Rp '.number_format($amount, 0, ',', '.');
+    }
+}

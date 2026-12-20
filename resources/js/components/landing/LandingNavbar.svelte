@@ -10,15 +10,21 @@
         SheetTitle,
         SheetTrigger,
     } from '@/components/ui/sheet';
-    import { academyBrand, navItems } from '@/data/landing';
+    import {
+        academyBrand as defaultBrand,
+        navItems,
+        type AcademyBrand,
+    } from '@/data/landing';
     import { themeState } from '@/lib/theme.svelte';
     import { toUrl } from '@/lib/utils';
     import { dashboard, login } from '@/routes';
 
     let {
         isAuthenticated = false,
+        brand = defaultBrand,
     }: {
         isAuthenticated?: boolean;
+        brand?: AcademyBrand;
     } = $props();
 
     const theme = themeState();
@@ -36,7 +42,7 @@
 </script>
 
 <header
-    class="sticky top-0 z-40 border-b border-[#082E70] bg-[#0B3D91] text-white shadow-sm"
+    class="border-b border-[#082E70] bg-[#0B3D91] text-white shadow-sm"
 >
     <div
         class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8"
@@ -54,10 +60,10 @@
                 <span
                     class="block text-sm font-bold tracking-tight text-white sm:text-base"
                 >
-                    {academyBrand.shortName} - {academyBrand.name}
+                    {brand.shortName} - {brand.name}
                 </span>
                 <span class="hidden text-xs text-slate-200 sm:block">
-                    {academyBrand.subtitle}
+                    {brand.subtitle}
                 </span>
             </div>
         </a>
@@ -122,7 +128,7 @@
                     >
                         <SheetHeader>
                             <SheetTitle class="text-left text-[var(--bbp-navy)]">
-                                {academyBrand.shortName}
+                                {brand.shortName}
                             </SheetTitle>
                         </SheetHeader>
                         <div class="mt-6 flex flex-col gap-1">

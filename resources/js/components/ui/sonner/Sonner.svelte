@@ -9,8 +9,9 @@
 
 <SonnerPrimitive
     theme={appearance.value}
+    richColors
     class="toaster group"
-    position="bottom-right"
+    position="top-right"
     style="--normal-bg: var(--popover); --normal-text: var(--popover-foreground); --normal-border: var(--border);"
     {...restProps}
 />

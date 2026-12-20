@@ -1,9 +1,21 @@
 <script lang="ts">
     import { Link } from '@inertiajs/svelte';
     import Check from '@lucide/svelte/icons/check';
-    import { coursePackages, paymentNotes } from '@/data/landing';
+    import {
+        coursePackages as defaultPackages,
+        paymentNotes as defaultPaymentNotes,
+        type CoursePackage,
+    } from '@/data/landing';
     import { toUrl } from '@/lib/utils';
     import { login } from '@/routes';
+
+    let {
+        packages = defaultPackages,
+        notes = defaultPaymentNotes,
+    }: {
+        packages?: CoursePackage[];
+        notes?: string[];
+    } = $props();
 </script>
 
 <section
@@ -25,7 +37,7 @@
         </div>
 
         <div class="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {#each coursePackages as pkg (pkg.id)}
+            {#each packages as pkg (pkg.id)}
                 <article
                     class="flex flex-col justify-between rounded-xl border bg-[var(--bbp-bg)] p-6 {pkg.featured
                         ? 'border-[var(--bbp-blue)]'
@@ -121,7 +133,7 @@
                 Ketentuan Pembayaran &amp; Akses Modul:
             </p>
             <ul class="mt-1.5 list-disc space-y-1 pl-5">
-                {#each paymentNotes as note (note)}
+                {#each notes as note (note)}
                     <li>{note}</li>
                 {/each}
             </ul>

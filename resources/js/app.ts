@@ -24,6 +24,7 @@ void createInertiaApp({
     progress: {
         color: '#4B5563',
     },
+    dev: import.meta.env.DEV,
 });
 
 // This will set light / dark mode on page load...

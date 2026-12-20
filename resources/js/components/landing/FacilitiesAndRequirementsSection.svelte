@@ -1,7 +1,22 @@
 <script lang="ts">
     import CheckCircle2 from '@lucide/svelte/icons/check-circle-2';
     import ClipboardList from '@lucide/svelte/icons/clipboard-list';
-    import { academyBrand, facilities, requirements } from '@/data/landing';
+    import {
+        academyBrand as defaultBrand,
+        facilities as defaultFacilities,
+        requirements as defaultRequirements,
+        type AcademyBrand,
+    } from '@/data/landing';
+
+    let {
+        brand = defaultBrand,
+        facilitiesList = defaultFacilities,
+        requirementsList = defaultRequirements,
+    }: {
+        brand?: AcademyBrand;
+        facilitiesList?: string[];
+        requirementsList?: string[];
+    } = $props();
 </script>
 
 <section
@@ -33,7 +48,7 @@
                             Fasilitas Peserta
                         </h3>
                         <ul class="mt-3 space-y-2 text-sm text-[var(--bbp-text)]">
-                            {#each facilities as item (item)}
+                            {#each facilitiesList as item (item)}
                                 <li class="flex items-start gap-2">
                                     <span
                                         class="mt-2 size-1.5 shrink-0 rounded-full bg-[var(--bbp-blue)]"
@@ -59,7 +74,7 @@
                                 Persyaratan
                             </h3>
                             <ul class="mt-3 space-y-2 text-sm text-[var(--bbp-text)]">
-                                {#each requirements as req (req)}
+                                {#each requirementsList as req (req)}
                                     <li class="flex items-start gap-2">
                                         <span
                                             class="mt-2 size-1.5 shrink-0 rounded-full bg-[var(--bbp-gold)]"
@@ -75,7 +90,7 @@
                             class="mt-4 rounded-lg border border-[var(--bbp-border)] bg-[var(--bbp-bg)] px-4 py-3 text-xs"
                         >
                             <p class="font-bold text-[var(--bbp-navy)]">
-                                {academyBrand.guarantee}
+                                {brand.guarantee}
                             </p>
                             <p class="mt-0.5 text-[var(--bbp-muted)]">
                                 Pendampingan bertahap hingga proyek selesai

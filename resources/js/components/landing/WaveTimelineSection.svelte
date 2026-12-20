@@ -14,12 +14,22 @@
     import PlayCircle from '@lucide/svelte/icons/play-circle';
     import UserCheck from '@lucide/svelte/icons/user-check';
     import UserPlus from '@lucide/svelte/icons/user-plus';
-    import { waves, type MilestoneIcon } from '@/data/landing';
+    import {
+        waves as defaultWaves,
+        type MilestoneIcon,
+        type Wave,
+    } from '@/data/landing';
 
-    let selectedWaveId = $state(waves[0].id);
+    let {
+        wavesData = defaultWaves,
+    }: {
+        wavesData?: Wave[];
+    } = $props();
+
+    let selectedWaveId = $state<string | null>(null);
 
     const activeWave = $derived(
-        waves.find((w) => w.id === selectedWaveId) ?? waves[0],
+        wavesData.find((w) => w.id === selectedWaveId) ?? wavesData[0],
     );
 
     const iconComponents: Record<MilestoneIcon, typeof UserPlus> = {
@@ -62,8 +72,8 @@
                 aria-label="Pilihan gelombang pendaftaran"
                 class="flex flex-wrap gap-2"
             >
-                {#each waves as wave (wave.id)}
-                    {@const isActive = wave.id === selectedWaveId}
+                {#each wavesData as wave (wave.id)}
+                    {@const isActive = wave.id === activeWave?.id}
                     <button
                         type="button"
                         role="tab"

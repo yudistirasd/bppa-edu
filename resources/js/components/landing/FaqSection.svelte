@@ -1,11 +1,18 @@
 <script lang="ts">
+    import { untrack } from 'svelte';
     import { cubicOut } from 'svelte/easing';
     import { slide } from 'svelte/transition';
     import ChevronDown from '@lucide/svelte/icons/chevron-down';
-    import { faqs } from '@/data/landing';
+    import { faqs as defaultFaqs, type FaqItem } from '@/data/landing';
+
+    let {
+        items = defaultFaqs,
+    }: {
+        items?: FaqItem[];
+    } = $props();
 
     let openIds = $state<Record<string, boolean>>({
-        [faqs[0].id]: true,
+        [untrack(() => items[0]?.id ?? 'faq-1')]: true,
     });
 
     function toggleFaq(id: string): void {
@@ -35,7 +42,7 @@
         </div>
 
         <div class="mt-8 space-y-3">
-            {#each faqs as item (item.id)}
+            {#each items as item (item.id)}
                 {@const isOpen = Boolean(openIds[item.id])}
                 <div
                     class="rounded-lg border border-[var(--bbp-border)] bg-[var(--bbp-bg)]"

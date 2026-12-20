@@ -134,6 +134,57 @@ export interface FaqItem {
     answer: string;
 }
 
+export interface ReviewItem {
+    id: string;
+    author: string;
+    role: string;
+    quote: string;
+}
+
+export interface ReviewsSectionData {
+    mode: 'placeholder' | 'published';
+    badge: string;
+    headline: string;
+    description: string;
+    statusTitle: string;
+    statusSubtitle: string;
+    items: ReviewItem[];
+}
+
+export interface SectionWrapper<T> {
+    payload: T;
+    is_visible: boolean;
+}
+
+export type AcademyBrand = typeof academyBrand;
+export type AnnouncementData = typeof announcement;
+export type ScheduleInfo = typeof scheduleInfo;
+export type HelpdeskData = typeof helpdesk;
+
+export interface LandingContent {
+    sections: {
+        brand: SectionWrapper<AcademyBrand>;
+        announcement: SectionWrapper<AnnouncementData>;
+        hero_slides: SectionWrapper<HeroSlide[]>;
+        registration_steps: SectionWrapper<RegistrationStep[]>;
+        waves: SectionWrapper<Wave[]>;
+        payment_notes: SectionWrapper<string[]>;
+        schedule_info: SectionWrapper<ScheduleInfo>;
+        facilities_requirements: SectionWrapper<{
+            facilities: string[];
+            requirements: string[];
+        }>;
+        instructors: SectionWrapper<Instructor[]>;
+        reviews: SectionWrapper<ReviewsSectionData>;
+        faqs: SectionWrapper<FaqItem[]>;
+        helpdesk: SectionWrapper<HelpdeskData>;
+    };
+    packages: CoursePackage[];
+    curricula: CurriculumTrack[];
+    schedules: ClassSchedule[];
+    blogPosts: BlogPost[];
+}
+
 export const academyBrand = {
     name: 'Berkah Bina Prestasi',
     shortName: 'BBP Academy',
@@ -808,69 +859,6 @@ export const instructors: Instructor[] = [
             highlights: [
                 'NUPTK Terdaftar: 1248775676130193',
                 'Penandatangan resmi Sertifikat Kelulusan, Transkrip Nilai & Portofolio',
-            ],
-        },
-    },
-    {
-        id: 'tutor-office-workspace',
-        initials: 'OW',
-        name: 'Pembimbing Office & Workspace',
-        role: 'Instruktur Produktivitas Digital',
-        credential: 'Profil Pembimbing Fleksibel',
-        focus: 'Microsoft Word, Excel & Google Workspace',
-        resume: {
-            summary:
-                'Mendampingi peserta dari tingkat dasar hingga mampu menghasilkan dokumen resmi, Mail Merge, dashboard Excel interaktif, dan sistem administrasi Google Workspace.',
-            expertise: [
-                'Microsoft Word Profesional & Mail Merge',
-                'Microsoft Excel Rumus, PivotTable & Dashboard',
-                'Google Docs, Sheets, Forms, Slides & Drive',
-            ],
-            highlights: [
-                'Membimbing minimal 10 karya portofolio Excel & 12 karya Workspace',
-                'Evaluasi praktik bertahap setiap pertemuan',
-            ],
-        },
-    },
-    {
-        id: 'tutor-desain',
-        initials: 'DC',
-        name: 'Pembimbing Desain Canva',
-        role: 'Instruktur Desain Grafis & Konten',
-        credential: 'Profil Pembimbing Fleksibel',
-        focus: 'Canva Desain Grafis, Branding & Video',
-        resume: {
-            summary:
-                'Membimbing peserta dalam menyusun desain promosi cetak, konten media sosial, identitas visual merek, slide presentasi, hingga video pendek MP4.',
-            expertise: [
-                'Desain Konten Media Sosial (Feed, Story & Carousel)',
-                'Materi Promosi Cetak & Brand Identity Kit',
-                'Infografis & Video Promosi Digital',
-            ],
-            highlights: [
-                'Pendampingan 20 item checklist karya desain',
-                'Proyek akhir paket branding & promosi siap tunjuk',
-            ],
-        },
-    },
-    {
-        id: 'tutor-iot-robotik',
-        initials: 'IR',
-        name: 'Pembimbing IoT & Robotik',
-        role: 'Instruktur Elektronika & Embedded',
-        credential: 'Profil Pembimbing Fleksibel',
-        focus: 'ESP32, Arduino, Sensor & Robot Kompetisi',
-        resume: {
-            summary:
-                'Mengawal praktik perakitan rangkaian elektronika, pemrograman Arduino IDE, integrasi sensor ke smartphone, serta persiapan simulasi lomba robotik.',
-            expertise: [
-                'Mikrokontroler ESP32, Wi-Fi, HTTP/MQTT & Smart Home',
-                'Sensor Lingkungan (DHT22, LDR, HC-SR04, PIR)',
-                'Robot 2WD, Line Follower, Robot Soccer & Robot Sumo',
-            ],
-            highlights: [
-                'Pendampingan 20 kompetensi IoT & proyek Smart Home',
-                'Pelatih simulasi turnamen internal robotik',
             ],
         },
     },

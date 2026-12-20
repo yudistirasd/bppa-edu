@@ -1,12 +1,21 @@
 <?php
 
+use App\Http\Controllers\Admin\BlogPostController;
+use App\Http\Controllers\Admin\CourseClassController;
+use App\Http\Controllers\Admin\CourseMaterialController;
+use App\Http\Controllers\Admin\CourseScheduleController;
+use App\Http\Controllers\Admin\LandingContentController;
+use App\Http\Controllers\Admin\LandingMediaController;
 use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Services\LandingContentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Laravel\Fortify\Features;
 
-Route::inertia('/', 'Welcome')->name('home');
+Route::get('/', fn (LandingContentService $landingContent) => Inertia::render('Welcome', [
+    'landingContent' => $landingContent->getPublicContent(),
+]))->name('home');
 
 Route::middleware('guest')->group(function () {
     Route::get('admin/login', fn (Request $request) => Inertia::render('auth/AdminLogin', [
@@ -24,5 +33,34 @@ Route::middleware('guest')->group(function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'Dashboard')->name('dashboard');
 });
+
+Route::middleware(['auth', 'verified', 'admin'])
+    ->prefix('admin')
+    ->name('admin.')
+    ->group(function () {
+        Route::get('landing', [LandingContentController::class, 'index'])->name('landing.index');
+        Route::put('landing/{section}', [LandingContentController::class, 'update'])->name('landing.update');
+        Route::post('landing/{section}/reset', [LandingContentController::class, 'reset'])->name('landing.reset');
+        Route::post('landing/media', [LandingMediaController::class, 'store'])->name('landing.media.store');
+
+        Route::get('classes', [CourseClassController::class, 'index'])->name('classes.index');
+        Route::post('classes', [CourseClassController::class, 'store'])->name('classes.store');
+        Route::put('classes/{courseClass}', [CourseClassController::class, 'update'])->name('classes.update');
+        Route::delete('classes/{courseClass}', [CourseClassController::class, 'destroy'])->name('classes.destroy');
+
+        Route::post('classes/{courseClass}/materials', [CourseMaterialController::class, 'store'])->name('classes.materials.store');
+        Route::put('materials/{courseMaterial}', [CourseMaterialController::class, 'update'])->name('materials.update');
+        Route::delete('materials/{courseMaterial}', [CourseMaterialController::class, 'destroy'])->name('materials.destroy');
+        Route::get('materials/{courseMaterial}/download/{type?}', [CourseMaterialController::class, 'download'])->name('materials.download');
+
+        Route::post('classes/{courseClass}/schedules', [CourseScheduleController::class, 'store'])->name('classes.schedules.store');
+        Route::put('schedules/{courseSchedule}', [CourseScheduleController::class, 'update'])->name('schedules.update');
+        Route::delete('schedules/{courseSchedule}', [CourseScheduleController::class, 'destroy'])->name('schedules.destroy');
+
+        Route::get('blog', [BlogPostController::class, 'index'])->name('blog.index');
+        Route::post('blog', [BlogPostController::class, 'store'])->name('blog.store');
+        Route::put('blog/{blogPost}', [BlogPostController::class, 'update'])->name('blog.update');
+        Route::delete('blog/{blogPost}', [BlogPostController::class, 'destroy'])->name('blog.destroy');
+    });
 
 require __DIR__.'/settings.php';

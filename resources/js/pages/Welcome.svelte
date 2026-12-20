@@ -16,8 +16,16 @@
     import ReviewsSection from '@/components/landing/ReviewsSection.svelte';
     import ScheduleSection from '@/components/landing/ScheduleSection.svelte';
     import WaveTimelineSection from '@/components/landing/WaveTimelineSection.svelte';
+    import type { LandingContent } from '@/data/landing';
+
+    let {
+        landingContent,
+    }: {
+        landingContent?: LandingContent;
+    } = $props();
 
     const isAuthenticated = $derived(Boolean(page.props.auth?.user));
+    const sections = $derived(landingContent?.sections);
 
     onMount(() => {
         const sections = Array.from(
@@ -69,22 +77,62 @@
     id="top"
     class="min-h-screen bg-[var(--bbp-bg)] text-[var(--bbp-text)] antialiased"
 >
-    <AnnouncementBar />
-    <LandingNavbar {isAuthenticated} />
+    <div class="sticky top-0 z-40">
+        {#if sections?.announcement?.is_visible ?? true}
+            <AnnouncementBar announcementData={sections?.announcement?.payload} />
+        {/if}
+        <LandingNavbar {isAuthenticated} brand={sections?.brand?.payload} />
+    </div>
 
     <main>
-        <HeroSection {isAuthenticated} />
-        <RegistrationFlowSection />
-        <WaveTimelineSection />
-        <PackagesSection />
-        <CurriculumSection />
-        <ScheduleSection />
-        <FacilitiesAndRequirementsSection />
-        <InstructorsSection />
-        <ReviewsSection />
-        <BlogSection />
-        <FaqSection />
+        <HeroSection
+            {isAuthenticated}
+            brand={sections?.brand?.payload}
+            slides={sections?.hero_slides?.payload}
+        />
+        {#if sections?.registration_steps?.is_visible ?? true}
+            <RegistrationFlowSection
+                steps={sections?.registration_steps?.payload}
+            />
+        {/if}
+        {#if sections?.waves?.is_visible ?? true}
+            <WaveTimelineSection wavesData={sections?.waves?.payload} />
+        {/if}
+        <PackagesSection
+            packages={landingContent?.packages}
+            notes={sections?.payment_notes?.payload}
+        />
+        <CurriculumSection tracks={landingContent?.curricula} />
+        <ScheduleSection
+            schedules={landingContent?.schedules}
+            info={sections?.schedule_info?.payload}
+        />
+        {#if sections?.facilities_requirements?.is_visible ?? true}
+            <FacilitiesAndRequirementsSection
+                brand={sections?.brand?.payload}
+                facilitiesList={sections?.facilities_requirements?.payload
+                    ?.facilities}
+                requirementsList={sections?.facilities_requirements?.payload
+                    ?.requirements}
+            />
+        {/if}
+        {#if sections?.instructors?.is_visible ?? true}
+            <InstructorsSection
+                instructorsList={sections?.instructors?.payload}
+            />
+        {/if}
+        {#if sections?.reviews?.is_visible ?? true}
+            <ReviewsSection reviewsData={sections?.reviews?.payload} />
+        {/if}
+        <BlogSection posts={landingContent?.blogPosts} />
+        {#if sections?.faqs?.is_visible ?? true}
+            <FaqSection items={sections?.faqs?.payload} />
+        {/if}
     </main>
 
-    <HelpdeskAndFooter {isAuthenticated} />
+    <HelpdeskAndFooter
+        {isAuthenticated}
+        brand={sections?.brand?.payload}
+        helpdeskData={sections?.helpdesk?.payload}
+    />
 </div>

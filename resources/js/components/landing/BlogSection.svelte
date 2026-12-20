@@ -7,9 +7,18 @@
         DialogFooter,
         DialogTitle,
     } from '@/components/ui/dialog';
-    import { blogPosts, type BlogPost } from '@/data/landing';
+    import {
+        blogPosts as defaultPosts,
+        type BlogPost,
+    } from '@/data/landing';
 
     type CategoryFilter = 'Semua' | BlogPost['category'];
+
+    let {
+        posts = defaultPosts,
+    }: {
+        posts?: BlogPost[];
+    } = $props();
 
     const categories: CategoryFilter[] = [
         'Semua',
@@ -24,8 +33,8 @@
 
     const filteredPosts = $derived(
         selectedCategory === 'Semua'
-            ? blogPosts
-            : blogPosts.filter((post) => post.category === selectedCategory),
+            ? posts
+            : posts.filter((post) => post.category === selectedCategory),
     );
 
     function openPost(post: BlogPost): void {

@@ -7,28 +7,39 @@
     import ChevronLeft from '@lucide/svelte/icons/chevron-left';
     import ChevronRight from '@lucide/svelte/icons/chevron-right';
     import ShieldCheck from '@lucide/svelte/icons/shield-check';
-    import { academyBrand, heroSlides } from '@/data/landing';
+    import {
+        academyBrand as defaultBrand,
+        heroSlides as defaultSlides,
+        type AcademyBrand,
+        type HeroSlide,
+    } from '@/data/landing';
     import { toUrl } from '@/lib/utils';
     import { dashboard, login } from '@/routes';
 
     let {
         isAuthenticated = false,
+        brand = defaultBrand,
+        slides = defaultSlides,
     }: {
         isAuthenticated?: boolean;
+        brand?: AcademyBrand;
+        slides?: HeroSlide[];
     } = $props();
 
     let currentSlideIndex = $state(0);
     let isPaused = $state(false);
 
-    const activeSlide = $derived(heroSlides[currentSlideIndex] ?? heroSlides[0]);
+    const activeSlide = $derived(slides[currentSlideIndex] ?? slides[0]);
 
     function nextSlide(): void {
-        currentSlideIndex = (currentSlideIndex + 1) % heroSlides.length;
+        if (!slides.length) return;
+        currentSlideIndex = (currentSlideIndex + 1) % slides.length;
     }
 
     function prevSlide(): void {
+        if (!slides.length) return;
         currentSlideIndex =
-            (currentSlideIndex - 1 + heroSlides.length) % heroSlides.length;
+            (currentSlideIndex - 1 + slides.length) % slides.length;
     }
 
     onMount(() => {
@@ -61,16 +72,16 @@
     >
         <div class="lg:col-span-7">
             <p class="text-xs font-semibold uppercase tracking-wide text-amber-300">
-                {academyBrand.guarantee} | {academyBrand.minAge}
+                {brand.guarantee} | {brand.minAge}
             </p>
 
             <h1
                 class="mt-2 text-3xl font-bold tracking-tight text-white sm:text-4xl lg:leading-[1.15]"
             >
-                {academyBrand.shortName} - {academyBrand.name}
+                {brand.shortName} - {brand.name}
             </h1>
             <p class="mt-2 text-base font-medium text-sky-200 sm:text-lg">
-                {academyBrand.tagline}
+                {brand.tagline}
             </p>
 
             <div
@@ -129,7 +140,7 @@
                     role="tablist"
                     aria-label="Pilih sorotan program"
                 >
-                    {#each heroSlides as slide, idx (slide.id)}
+                    {#each slides as slide, idx (slide.id)}
                         <button
                             type="button"
                             role="tab"

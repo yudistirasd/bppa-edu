@@ -1,5 +1,14 @@
 <script lang="ts">
-    import { registrationSteps } from '@/data/landing';
+    import {
+        registrationSteps as defaultSteps,
+        type RegistrationStep,
+    } from '@/data/landing';
+
+    let {
+        steps = defaultSteps,
+    }: {
+        steps?: RegistrationStep[];
+    } = $props();
 </script>
 
 <section
@@ -19,7 +28,7 @@
         </div>
 
         <ol class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {#each registrationSteps as item (item.step)}
+            {#each steps as item (item.step)}
                 <li
                     class="flex flex-col rounded-lg border border-[var(--bbp-border)] bg-[var(--bbp-bg)] p-5"
                 >

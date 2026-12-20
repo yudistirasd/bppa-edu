@@ -1,0 +1,251 @@
+<script module lang="ts">
+    export const layout = {
+        breadcrumbs: [
+            { title: 'Dashboard', href: '/dashboard' },
+            { title: 'Blog & Pengumuman', href: '/admin/blog' },
+        ],
+    };
+</script>
+
+<script lang="ts">
+    import { untrack } from 'svelte';
+    import { page, router } from '@inertiajs/svelte';
+    import Plus from '@lucide/svelte/icons/plus';
+    import Save from '@lucide/svelte/icons/save';
+    import Trash2 from '@lucide/svelte/icons/trash-2';
+    import AppHead from '@/components/AppHead.svelte';
+    import ConfirmDeleteDialog from '@/components/admin/ConfirmDeleteDialog.svelte';
+    import InputError from '@/components/InputError.svelte';
+    import { Button } from '@/components/ui/button';
+    import { Input } from '@/components/ui/input';
+    import { Label } from '@/components/ui/label';
+    import { showErrorToast } from '@/lib/flash-toast';
+
+    interface BlogPostRecord {
+        id: string;
+        slug: string;
+        category: 'Pengumuman' | 'Panduan' | 'Kurikulum';
+        title: string;
+        published_label: string;
+        summary: string;
+        content: string[];
+        is_published: boolean;
+    }
+
+    let {
+        posts,
+    }: {
+        posts: BlogPostRecord[];
+    } = $props();
+
+    const errors = $derived((page.props.errors ?? {}) as Record<string, string>);
+    let selectedId = $state<string>(untrack(() => posts[0]?.id ?? 'new'));
+    let saving = $state(false);
+    let confirmOpen = $state(false);
+    let deleting = $state(false);
+
+    const selectedPost = $derived(posts.find((p) => p.id === selectedId) ?? null);
+
+    let form = $state({
+        title: '',
+        category: 'Pengumuman' as BlogPostRecord['category'],
+        published_label: 'Desember 2026',
+        summary: '',
+        contentText: '',
+        is_published: true,
+    });
+
+    $effect(() => {
+        if (!selectedPost) {
+            form = {
+                title: '',
+                category: 'Pengumuman',
+                published_label: 'Desember 2026',
+                summary: '',
+                contentText: '',
+                is_published: true,
+            };
+            return;
+        }
+
+        form = {
+            title: selectedPost.title,
+            category: selectedPost.category,
+            published_label: selectedPost.published_label,
+            summary: selectedPost.summary,
+            contentText: (selectedPost.content ?? []).join('\n\n'),
+            is_published: selectedPost.is_published,
+        };
+    });
+
+    function savePost(): void {
+        saving = true;
+        const payload = {
+            title: form.title,
+            category: form.category,
+            published_label: form.published_label,
+            summary: form.summary,
+            content: form.contentText
+                .split(/\n{2,}/)
+                .map((s) => s.trim())
+                .filter(Boolean),
+            is_published: form.is_published,
+        };
+
+        if (selectedPost) {
+            router.put(`/admin/blog/${selectedPost.id}`, payload, {
+                preserveScroll: true,
+                onError: (errors) => showErrorToast(errors),
+                onFinish: () => (saving = false),
+            });
+        } else {
+            router.post('/admin/blog', payload, {
+                preserveScroll: true,
+                onSuccess: () => {
+                    selectedId = posts[0]?.id ?? 'new';
+                },
+                onError: (errors) => showErrorToast(errors),
+                onFinish: () => (saving = false),
+            });
+        }
+    }
+
+    function deletePost(): void {
+        if (!selectedPost) return;
+        deleting = true;
+        router.delete(`/admin/blog/${selectedPost.id}`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                confirmOpen = false;
+                selectedId = posts[0]?.id ?? 'new';
+            },
+            onError: (errors) => showErrorToast(errors, 'Gagal menghapus artikel.'),
+            onFinish: () => {
+                deleting = false;
+            },
+        });
+    }
+</script>
+
+<AppHead title="Kelola Blog & Pengumuman" />
+
+<div class="flex flex-1 flex-col gap-6 p-4 md:p-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight">Blog &amp; Pengumuman</h1>
+            <p class="text-sm text-muted-foreground">
+                Kelola artikel informasi pendaftaran, kurikulum, dan panduan peserta.
+            </p>
+        </div>
+        <Button type="button" variant="outline" onclick={() => (selectedId = 'new')}>
+            <Plus class="mr-1.5 size-4" /> Tulis Artikel Baru
+        </Button>
+    </div>
+
+    {#if page.props.flash?.success}
+        <div class="rounded-lg border border-green-500/30 bg-green-500/10 px-4 py-3 text-sm font-medium text-green-700 dark:text-green-300">
+            {page.props.flash.success}
+        </div>
+    {/if}
+
+    <div class="grid gap-6 lg:grid-cols-12">
+        <aside class="space-y-2 lg:col-span-4">
+            {#each posts as post (post.id)}
+                <button
+                    type="button"
+                    onclick={() => (selectedId = post.id)}
+                    class="flex w-full cursor-pointer flex-col rounded-lg border p-3 text-left transition-colors {selectedId === post.id
+                        ? 'border-primary bg-primary/5'
+                        : 'border-border bg-card hover:bg-accent/50'}"
+                >
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold text-primary">{post.category}</span>
+                        <span class="text-[11px] text-muted-foreground">
+                            {post.is_published ? 'Terbit' : 'Draft'}
+                        </span>
+                    </div>
+                    <p class="mt-1 text-sm font-bold">{post.title}</p>
+                    <p class="mt-0.5 text-xs text-muted-foreground">{post.published_label}</p>
+                </button>
+            {/each}
+        </aside>
+
+        <div class="rounded-xl border bg-card p-5 lg:col-span-8">
+            <div class="space-y-4">
+                <div class="grid gap-1.5">
+                    <Label>Judul Artikel</Label>
+                    <Input bind:value={form.title} />
+                    <InputError message={errors.title} />
+                </div>
+
+                <div class="grid gap-4 sm:grid-cols-3">
+                    <div class="grid gap-1.5">
+                        <Label>Kategori</Label>
+                        <select
+                            bind:value={form.category}
+                            class="h-9 rounded-md border bg-background px-3 text-sm"
+                        >
+                            <option value="Pengumuman">Pengumuman</option>
+                            <option value="Panduan">Panduan</option>
+                            <option value="Kurikulum">Kurikulum</option>
+                        </select>
+                        <InputError message={errors.category} />
+                    </div>
+                    <div class="grid gap-1.5">
+                        <Label>Label Tanggal</Label>
+                        <Input bind:value={form.published_label} placeholder="Desember 2026" />
+                        <InputError message={errors.published_label} />
+                    </div>
+                    <div class="flex items-end pb-2">
+                        <label class="flex cursor-pointer items-center gap-2 text-sm font-medium">
+                            <input type="checkbox" bind:checked={form.is_published} class="size-4" />
+                            Terbitkan di Landing
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid gap-1.5">
+                    <Label>Ringkasan</Label>
+                    <textarea
+                        bind:value={form.summary}
+                        rows="2"
+                        class="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                    ></textarea>
+                    <InputError message={errors.summary} />
+                </div>
+
+                <div class="grid gap-1.5">
+                    <Label>Isi Artikel (pisahkan paragraf dengan baris kosong)</Label>
+                    <textarea
+                        bind:value={form.contentText}
+                        rows="10"
+                        class="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                    ></textarea>
+                    <InputError message={errors.content ?? errors['content.0']} />
+                </div>
+
+                <div class="flex items-center justify-between border-t pt-4">
+                    {#if selectedPost}
+                        <Button type="button" variant="destructive" size="sm" onclick={() => (confirmOpen = true)}>
+                            <Trash2 class="mr-1.5 size-4" /> Hapus Artikel
+                        </Button>
+                    {:else}
+                        <div></div>
+                    {/if}
+                    <Button type="button" onclick={savePost} disabled={saving}>
+                        <Save class="mr-1.5 size-4" />
+                        {selectedPost ? 'Simpan Artikel' : 'Terbitkan Artikel'}
+                    </Button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<ConfirmDeleteDialog
+    bind:open={confirmOpen}
+    title="Hapus Artikel Ini?"
+    description={selectedPost ? `Artikel "${selectedPost.title}" akan dihapus permanen.` : 'Artikel akan dihapus permanen.'}
+    loading={deleting}
+    onConfirm={deletePost}
+/>
