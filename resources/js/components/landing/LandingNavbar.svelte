@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
+    import { Link, page } from '@inertiajs/svelte';
     import Menu from '@lucide/svelte/icons/menu';
     import Moon from '@lucide/svelte/icons/moon';
     import Sun from '@lucide/svelte/icons/sun';
@@ -32,6 +32,14 @@
 
     let mobileOpen = $state(false);
 
+    function isActiveRoute(href: string): boolean {
+        const current = page.url.split('?')[0].split('#')[0];
+        if (href === '/') {
+            return current === '/';
+        }
+        return current === href || current.startsWith(`${href}/`);
+    }
+
     function toggleTheme(): void {
         theme.updateAppearance(isDark ? 'light' : 'dark');
     }
@@ -47,8 +55,8 @@
     <div
         class="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8"
     >
-        <a
-            href="#top"
+        <Link
+            href="/"
             class="flex min-h-11 items-center gap-3 rounded-md pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
             <img
@@ -66,19 +74,23 @@
                     {brand.subtitle}
                 </span>
             </div>
-        </a>
+        </Link>
 
         <nav
             aria-label="Navigasi utama"
-            class="hidden items-center gap-0.5 lg:flex"
+            class="hidden items-center gap-1 lg:flex"
         >
             {#each navItems as item (item.href)}
-                <a
+                {@const active = isActiveRoute(item.href)}
+                <Link
                     href={item.href}
-                    class="inline-flex min-h-11 items-center rounded-md px-2.5 text-sm font-medium text-white/90 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    aria-current={active ? 'page' : undefined}
+                    class="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white {active
+                        ? 'bg-white/20 font-semibold text-white'
+                        : 'text-white/90 hover:bg-white/15 hover:text-white'}"
                 >
                     {item.label}
-                </a>
+                </Link>
             {/each}
         </nav>
 
@@ -133,13 +145,17 @@
                         </SheetHeader>
                         <div class="mt-6 flex flex-col gap-1">
                             {#each navItems as item (item.href)}
-                                <a
+                                {@const active = isActiveRoute(item.href)}
+                                <Link
                                     href={item.href}
+                                    aria-current={active ? 'page' : undefined}
                                     onclick={handleMobileNavClick}
-                                    class="flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-[var(--bbp-text)] hover:bg-[var(--bbp-surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bbp-blue)]"
+                                    class="flex min-h-11 items-center rounded-md px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bbp-blue)] {active
+                                        ? 'bg-[var(--bbp-surface)] font-semibold text-[var(--bbp-navy)]'
+                                        : 'text-[var(--bbp-text)] hover:bg-[var(--bbp-surface)]'}"
                                 >
                                     {item.label}
-                                </a>
+                                </Link>
                             {/each}
                             <div class="mt-4 border-t border-[var(--bbp-border)] pt-4">
                                 <Link

@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
+    import { Link, page } from '@inertiajs/svelte';
     import type { Snippet } from 'svelte';
     import Heading from '@/components/Heading.svelte';
     import { Button } from '@/components/ui/button';
@@ -17,7 +17,9 @@
         children?: Snippet;
     } = $props();
 
-    const sidebarNavItems: NavItem[] = [
+    const isAdmin = $derived(page.props.auth?.user?.role === 'admin');
+
+    const sidebarNavItems = $derived<NavItem[]>([
         {
             title: 'Profile',
             href: editProfile(),
@@ -30,7 +32,15 @@
             title: 'Appearance',
             href: editAppearance(),
         },
-    ];
+        ...(isAdmin
+            ? [
+                  {
+                      title: 'Disk Usage',
+                      href: '/settings/disk-usage',
+                  },
+              ]
+            : []),
+    ]);
 
     const url = currentUrlState();
 </script>

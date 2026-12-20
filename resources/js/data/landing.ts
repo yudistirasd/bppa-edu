@@ -74,7 +74,11 @@ export interface CoursePackage {
     tuitionTotal: string;
     registrationFee: string;
     totalFee: string;
+    discountNote?: string | null;
+    quota?: number;
+    hasFinalProject?: boolean;
     summary: string;
+    coverUrl?: string | null;
     outputs: string[];
     featured?: boolean;
 }
@@ -84,6 +88,9 @@ export interface CurriculumTopic {
     title: string;
     targets: string[];
     deliverable: string;
+    coverUrl?: string | null;
+    hasAssignment?: boolean;
+    isFinalProject?: boolean;
 }
 
 export interface CurriculumTrack {
@@ -91,8 +98,19 @@ export interface CurriculumTrack {
     label: string;
     subtitle: string;
     passingScore: string;
+    hasFinalProject?: boolean;
+    finalProjectBrief?: string | null;
+    coverUrl?: string | null;
     documents: string[];
     topics: CurriculumTopic[];
+}
+
+export interface BenefitItem {
+    id: string;
+    title: string;
+    description: string;
+    image: string;
+    imageAlt: string;
 }
 
 export interface ClassSchedule {
@@ -119,13 +137,22 @@ export interface Instructor {
     };
 }
 
+export type BlogContentBlock =
+    | string
+    | { type: 'html'; html: string }
+    | { type: 'paragraph'; text: string }
+    | { type: 'heading'; text: string }
+    | { type: 'image'; url: string; caption?: string }
+    | { type: 'list'; items: string[] };
+
 export interface BlogPost {
     id: string;
+    slug?: string;
     category: 'Pengumuman' | 'Panduan' | 'Kurikulum';
     title: string;
     date: string;
     summary: string;
-    content: string[];
+    content: BlogContentBlock[];
 }
 
 export interface FaqItem {
@@ -265,15 +292,38 @@ export const heroSlides: HeroSlide[] = [
 ];
 
 export const navItems: NavItem[] = [
-    { label: 'Alur', href: '#alur-pendaftaran' },
-    { label: 'Gelombang', href: '#timeline-gelombang' },
-    { label: 'Paket', href: '#paket-kursus' },
-    { label: 'Kurikulum', href: '#kurikulum-materi' },
-    { label: 'Jadwal', href: '#jadwal-kelas' },
-    { label: 'Fasilitas', href: '#fasilitas-persyaratan' },
-    { label: 'Instruktur', href: '#profil-instruktur' },
-    { label: 'Blog', href: '#blog-pengumuman' },
-    { label: 'FAQ', href: '#faq' },
+    { label: 'Beranda', href: '/' },
+    { label: 'Kelas', href: '/kelas' },
+    { label: 'Jadwal', href: '/jadwal' },
+    { label: 'Tentang', href: '/tentang' },
+    { label: 'Blog', href: '/blog' },
+];
+
+export const benefits: BenefitItem[] = [
+    {
+        id: 'kartu-peserta',
+        title: 'Kartu Peserta & Akses Cluster',
+        description:
+            'Kartu resmi absensi siswa yang sekaligus berfungsi sebagai kartu akses masuk cluster ke security.',
+        image: '/images/benefits/kartu-peserta.jpg',
+        imageAlt: 'Kartu peserta BBP Academy',
+    },
+    {
+        id: 'tali-lanyard',
+        title: 'Tali Lanyard Eksklusif BBP',
+        description:
+            'Perlengkapan identitas peserta resmi selama mengikuti kegiatan belajar tatap muka di kelas.',
+        image: '/images/benefits/tali-lanyard.jpg',
+        imageAlt: 'Tali lanyard peserta BBP Academy',
+    },
+    {
+        id: 'sertifikat-transkrip',
+        title: 'Sertifikat Kompetensi & Transkrip Nilai',
+        description:
+            'Dokumen kelulusan resmi beserta transkrip penilaian praktik untuk peserta yang memenuhi standar kelulusan.',
+        image: '/images/benefits/sertifikat-transkrip.jpg',
+        imageAlt: 'Sertifikat kompetensi dan transkrip nilai BBP Academy',
+    },
 ];
 
 export const announcement = {

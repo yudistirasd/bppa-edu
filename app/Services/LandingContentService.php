@@ -14,6 +14,23 @@ class LandingContentService
     public const CACHE_KEY = 'landing.content';
 
     /**
+     * Default local cover images mapped by class slug (imported from raw/).
+     *
+     * @var array<string, string>
+     */
+    private const DEFAULT_COVERS = [
+        'office' => '/images/covers/class-office.jpg',
+        'desain' => '/images/covers/class-canva.jpg',
+        'canva' => '/images/covers/class-canva.jpg',
+        'iot' => '/images/covers/class-iot.jpg',
+        'robotik' => '/images/covers/class-robotik.jpg',
+    ];
+
+    public function __construct(
+        private readonly MediaStorageService $mediaStorage,
+    ) {}
+
+    /**
      * Get the complete landing page payload with cache and config fallback.
      *
      * @return array<string, mixed>
@@ -167,6 +184,7 @@ class LandingContentService
                 'quota' => $class->quota,
                 'hasFinalProject' => $class->has_final_project,
                 'summary' => $class->summary,
+                'coverUrl' => $this->resolveClassCover($class),
                 'outputs' => $class->outputs ?? [],
                 'featured' => $class->is_recommended_package,
             ];
@@ -178,12 +196,14 @@ class LandingContentService
                 'passingScore' => $class->passing_score,
                 'hasFinalProject' => $class->has_final_project,
                 'finalProjectBrief' => $class->final_project_brief,
+                'coverUrl' => $this->resolveClassCover($class),
                 'documents' => $class->graduation_documents ?? [],
-                'topics' => $class->materials->map(fn ($m): array => [
+                'topics' => $class->materials->map(fn ($m, int $index): array => [
                     'meeting' => $m->meeting_label,
                     'title' => $m->title,
                     'targets' => $m->targets ?? [],
                     'deliverable' => $m->deliverable,
+                    'coverUrl' => $this->resolveMaterialCover($m, $class, $index),
                     'hasAssignment' => $m->has_assignment,
                     'isFinalProject' => $m->is_final_project,
                 ])->all(),
@@ -235,6 +255,7 @@ class LandingContentService
                 'quota' => $class['quota'],
                 'hasFinalProject' => $class['has_final_project'],
                 'summary' => $class['summary'],
+                'coverUrl' => $class['cover_url'] ?? (self::DEFAULT_COVERS[$class['slug']] ?? null),
                 'outputs' => $class['outputs'],
                 'featured' => $class['is_recommended_package'],
             ];
@@ -246,15 +267,17 @@ class LandingContentService
                 'passingScore' => $class['passing_score'],
                 'hasFinalProject' => $class['has_final_project'],
                 'finalProjectBrief' => $class['final_project_brief'],
+                'coverUrl' => $class['cover_url'] ?? (self::DEFAULT_COVERS[$class['slug']] ?? null),
                 'documents' => $class['graduation_documents'],
-                'topics' => array_map(fn (array $m): array => [
+                'topics' => array_map(fn (array $m, int $index): array => [
                     'meeting' => $m['meeting_label'],
                     'title' => $m['title'],
                     'targets' => $m['targets'],
                     'deliverable' => $m['deliverable'],
+                    'coverUrl' => $m['cover_url'] ?? ($index === 0 ? ($class['cover_url'] ?? (self::DEFAULT_COVERS[$class['slug']] ?? null)) : null),
                     'hasAssignment' => $m['has_assignment'],
                     'isFinalProject' => $m['is_final_project'],
-                ], $class['materials']),
+                ], $class['materials'], array_keys($class['materials'])),
             ];
 
             $schedules[] = [
@@ -324,5 +347,31 @@ class LandingContentService
     private function formatRupiah(int $amount): string
     {
         return 'Rp '.number_format($amount, 0, ',', '.');
+    }
+
+    private function resolveClassCover(CourseClass $class): ?string
+    {
+        $resolved = $this->mediaStorage->url($class->cover_disk, $class->cover_path, $class->cover_url);
+
+        if ($resolved !== null) {
+            return $resolved;
+        }
+
+        return self::DEFAULT_COVERS[$class->slug] ?? null;
+    }
+
+    private function resolveMaterialCover(\App\Models\CourseMaterial $material, CourseClass $class, int $index): ?string
+    {
+        $resolved = $this->mediaStorage->url($material->cover_disk, $material->cover_path, $material->cover_url);
+
+        if ($resolved !== null) {
+            return $resolved;
+        }
+
+        if ($index === 0) {
+            return $this->resolveClassCover($class);
+        }
+
+        return null;
     }
 }

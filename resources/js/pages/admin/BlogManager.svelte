@@ -14,7 +14,9 @@
     import Save from '@lucide/svelte/icons/save';
     import Trash2 from '@lucide/svelte/icons/trash-2';
     import AppHead from '@/components/AppHead.svelte';
+    import BlogWysiwygEditor from '@/components/admin/BlogWysiwygEditor.svelte';
     import ConfirmDeleteDialog from '@/components/admin/ConfirmDeleteDialog.svelte';
+    import type { BlogContentBlock } from '@/data/landing';
     import InputError from '@/components/InputError.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
@@ -28,7 +30,7 @@
         title: string;
         published_label: string;
         summary: string;
-        content: string[];
+        content: BlogContentBlock[];
         is_published: boolean;
     }
 
@@ -46,12 +48,44 @@
 
     const selectedPost = $derived(posts.find((p) => p.id === selectedId) ?? null);
 
+    function escapeHtml(text: string): string {
+        return text
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function blocksToHtml(raw: BlogContentBlock[]): string {
+        return raw
+            .map((item) => {
+                if (typeof item === 'string') {
+                    return `<p>${escapeHtml(item)}</p>`;
+                }
+                if (item.type === 'html') {
+                    return item.html;
+                }
+                if (item.type === 'heading') {
+                    return `<h2>${escapeHtml(item.text)}</h2>`;
+                }
+                if (item.type === 'image') {
+                    return `<img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.caption ?? '')}" />`;
+                }
+                if (item.type === 'list') {
+                    const lis = item.items.map((li) => `<li>${escapeHtml(li)}</li>`).join('');
+                    return `<ul>${lis}</ul>`;
+                }
+                return `<p>${escapeHtml(item.text ?? '')}</p>`;
+            })
+            .join('');
+    }
+
     let form = $state({
         title: '',
         category: 'Pengumuman' as BlogPostRecord['category'],
         published_label: 'Desember 2026',
         summary: '',
-        contentText: '',
+        html: '',
         is_published: true,
     });
 
@@ -62,7 +96,7 @@
                 category: 'Pengumuman',
                 published_label: 'Desember 2026',
                 summary: '',
-                contentText: '',
+                html: '',
                 is_published: true,
             };
             return;
@@ -73,7 +107,7 @@
             category: selectedPost.category,
             published_label: selectedPost.published_label,
             summary: selectedPost.summary,
-            contentText: (selectedPost.content ?? []).join('\n\n'),
+            html: blocksToHtml(selectedPost.content ?? []),
             is_published: selectedPost.is_published,
         };
     });
@@ -85,10 +119,7 @@
             category: form.category,
             published_label: form.published_label,
             summary: form.summary,
-            content: form.contentText
-                .split(/\n{2,}/)
-                .map((s) => s.trim())
-                .filter(Boolean),
+            content: [{ type: 'html', html: form.html }],
             is_published: form.is_published,
         };
 
@@ -215,12 +246,8 @@
                 </div>
 
                 <div class="grid gap-1.5">
-                    <Label>Isi Artikel (pisahkan paragraf dengan baris kosong)</Label>
-                    <textarea
-                        bind:value={form.contentText}
-                        rows="10"
-                        class="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                    ></textarea>
+                    <Label>Isi Artikel</Label>
+                    <BlogWysiwygEditor bind:value={form.html} />
                     <InputError message={errors.content ?? errors['content.0']} />
                 </div>
 

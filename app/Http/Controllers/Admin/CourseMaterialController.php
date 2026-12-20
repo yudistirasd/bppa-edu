@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CourseClass;
 use App\Models\CourseMaterial;
 use App\Services\LandingContentService;
+use App\Services\MediaStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -16,12 +17,12 @@ class CourseMaterialController extends Controller
 {
     public function __construct(
         private readonly LandingContentService $landingContent,
+        private readonly MediaStorageService $mediaStorage,
     ) {}
 
     public function store(Request $request, CourseClass $courseClass): RedirectResponse
     {
         $validated = $this->validateMaterial($request);
-        $disk = config('filesystems.default', 'local');
 
         $data = [
             'course_class_id' => $courseClass->id,
@@ -35,17 +36,38 @@ class CourseMaterialController extends Controller
             'sort_order' => (int) ($validated['sort_order'] ?? $courseClass->materials()->count()),
         ];
 
+        if ($request->hasFile('cover_image')) {
+            $uploaded = $this->mediaStorage->uploadImage(
+                $request->file('cover_image'),
+                "materials/{$courseClass->slug}/covers",
+                'cover_image',
+            );
+            $data['cover_disk'] = $uploaded['disk'];
+            $data['cover_path'] = $uploaded['path'];
+            $data['cover_url'] = null;
+        }
+
         if ($request->hasFile('material_file')) {
             $file = $request->file('material_file');
-            $data['material_file_disk'] = $disk;
-            $data['material_file_path'] = $file->store("materials/{$courseClass->slug}", $disk);
+            $uploaded = $this->mediaStorage->upload(
+                $file,
+                "materials/{$courseClass->slug}",
+                'material_file',
+            );
+            $data['material_file_disk'] = $uploaded['disk'];
+            $data['material_file_path'] = $uploaded['path'];
             $data['material_file_name'] = $file->getClientOriginalName();
         }
 
         if ($request->hasFile('assignment_file')) {
             $file = $request->file('assignment_file');
-            $data['material_file_disk'] ??= $disk;
-            $data['assignment_file_path'] = $file->store("assignments/{$courseClass->slug}", $disk);
+            $uploaded = $this->mediaStorage->upload(
+                $file,
+                "assignments/{$courseClass->slug}",
+                'assignment_file',
+            );
+            $data['material_file_disk'] ??= $uploaded['disk'];
+            $data['assignment_file_path'] = $uploaded['path'];
             $data['assignment_file_name'] = $file->getClientOriginalName();
         }
 
@@ -60,7 +82,6 @@ class CourseMaterialController extends Controller
     public function update(Request $request, CourseMaterial $courseMaterial): RedirectResponse
     {
         $validated = $this->validateMaterial($request);
-        $disk = config('filesystems.default', 'local');
 
         $data = [
             'meeting_label' => $validated['meeting_label'],
@@ -73,19 +94,41 @@ class CourseMaterialController extends Controller
             'sort_order' => (int) ($validated['sort_order'] ?? $courseMaterial->sort_order),
         ];
 
+        if ($request->hasFile('cover_image')) {
+            $this->mediaStorage->delete($courseMaterial->cover_disk, $courseMaterial->cover_path);
+            $uploaded = $this->mediaStorage->uploadImage(
+                $request->file('cover_image'),
+                "materials/{$courseMaterial->courseClass->slug}/covers",
+                'cover_image',
+            );
+            $data['cover_disk'] = $uploaded['disk'];
+            $data['cover_path'] = $uploaded['path'];
+            $data['cover_url'] = null;
+        }
+
         if ($request->hasFile('material_file')) {
-            $this->deleteStoredFile($courseMaterial->material_file_disk, $courseMaterial->material_file_path);
+            $this->mediaStorage->delete($courseMaterial->material_file_disk, $courseMaterial->material_file_path);
             $file = $request->file('material_file');
-            $data['material_file_disk'] = $disk;
-            $data['material_file_path'] = $file->store("materials/{$courseMaterial->courseClass->slug}", $disk);
+            $uploaded = $this->mediaStorage->upload(
+                $file,
+                "materials/{$courseMaterial->courseClass->slug}",
+                'material_file',
+            );
+            $data['material_file_disk'] = $uploaded['disk'];
+            $data['material_file_path'] = $uploaded['path'];
             $data['material_file_name'] = $file->getClientOriginalName();
         }
 
         if ($request->hasFile('assignment_file')) {
-            $this->deleteStoredFile($courseMaterial->material_file_disk, $courseMaterial->assignment_file_path);
+            $this->mediaStorage->delete($courseMaterial->material_file_disk, $courseMaterial->assignment_file_path);
             $file = $request->file('assignment_file');
-            $data['material_file_disk'] ??= $disk;
-            $data['assignment_file_path'] = $file->store("assignments/{$courseMaterial->courseClass->slug}", $disk);
+            $uploaded = $this->mediaStorage->upload(
+                $file,
+                "assignments/{$courseMaterial->courseClass->slug}",
+                'assignment_file',
+            );
+            $data['material_file_disk'] ??= $uploaded['disk'];
+            $data['assignment_file_path'] = $uploaded['path'];
             $data['assignment_file_name'] = $file->getClientOriginalName();
         }
 
@@ -99,8 +142,9 @@ class CourseMaterialController extends Controller
 
     public function destroy(CourseMaterial $courseMaterial): RedirectResponse
     {
-        $this->deleteStoredFile($courseMaterial->material_file_disk, $courseMaterial->material_file_path);
-        $this->deleteStoredFile($courseMaterial->material_file_disk, $courseMaterial->assignment_file_path);
+        $this->mediaStorage->delete($courseMaterial->cover_disk, $courseMaterial->cover_path);
+        $this->mediaStorage->delete($courseMaterial->material_file_disk, $courseMaterial->material_file_path);
+        $this->mediaStorage->delete($courseMaterial->material_file_disk, $courseMaterial->assignment_file_path);
 
         $courseMaterial->delete();
         $this->landingContent->forgetCache();
@@ -140,15 +184,9 @@ class CourseMaterialController extends Controller
             'assignment_instruction' => ['nullable', 'string', 'max:2000'],
             'is_final_project' => ['boolean'],
             'sort_order' => ['integer', 'min:0'],
+            'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:1024'],
             'material_file' => ['nullable', 'file', 'mimes:pdf,ppt,pptx,doc,docx,zip', 'max:20480'],
             'assignment_file' => ['nullable', 'file', 'mimes:pdf,doc,docx,zip', 'max:20480'],
         ]);
-    }
-
-    private function deleteStoredFile(?string $disk, ?string $path): void
-    {
-        if ($disk && $path && Storage::disk($disk)->exists($path)) {
-            Storage::disk($disk)->delete($path);
-        }
     }
 }

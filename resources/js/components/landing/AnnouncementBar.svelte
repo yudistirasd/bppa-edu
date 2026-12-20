@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
+    import { Link } from '@inertiajs/svelte';
     import Megaphone from '@lucide/svelte/icons/megaphone';
     import {
         announcement as defaultAnnouncement,
@@ -21,6 +22,11 @@
     }
 
     let countdown = $state<CountdownState | null>(null);
+    const resolvedCtaHref = $derived(
+        announcementData.ctaHref?.startsWith('#')
+            ? '/jadwal'
+            : (announcementData.ctaHref || '/jadwal'),
+    );
 
     function computeRemaining(): CountdownState | null {
         const targetMs = new Date(announcementData.targetIsoDate).getTime();
@@ -55,46 +61,50 @@
     });
 </script>
 
-<div class="border-b border-[var(--bbp-border)] bg-[var(--bbp-surface)]">
+<div class="border-b border-amber-500/40 bg-[#072255] text-white">
     <div
-        class="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-2.5 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8"
+        class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6 lg:px-8"
     >
-        <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
             <span
-                class="inline-flex shrink-0 items-center gap-1.5 rounded bg-[var(--bbp-gold-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--bbp-gold)]"
+                class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-amber-400 px-2.5 py-0.5 text-xs font-bold text-slate-950"
             >
+                <span class="size-1.5 animate-pulse rounded-full bg-red-600" aria-hidden="true"></span>
                 <Megaphone class="size-3.5" aria-hidden="true" />
                 {announcementData.badge}
             </span>
-            <p class="text-[var(--bbp-text)]">
+
+            <p class="hidden text-xs font-medium text-slate-100 md:block">
                 {announcementData.text}
             </p>
-            {#if countdown}
-                {#if countdown.expired}
-                    <span class="text-xs font-semibold text-[var(--bbp-muted)]">
-                        (Periode sesuai jadwal lembaga)
-                    </span>
-                {:else}
-                    <span
-                        class="inline-flex items-center gap-1 rounded-md border border-[var(--bbp-border)] bg-[var(--bbp-bg)] px-2 py-0.5 text-xs font-bold text-[var(--bbp-navy)] tabular-nums"
-                        aria-label="Hitung mundur batas pendaftaran"
-                    >
-                        <span>{countdown.days}h</span>
-                        <span class="text-[var(--bbp-muted)]">:</span>
-                        <span>{countdown.hours}j</span>
-                        <span class="text-[var(--bbp-muted)]">:</span>
-                        <span>{countdown.minutes}m</span>
-                        <span class="text-[var(--bbp-muted)]">:</span>
-                        <span>{countdown.seconds}d</span>
-                    </span>
-                {/if}
-            {/if}
         </div>
-        <a
-            href={announcementData.ctaHref}
-            class="inline-flex min-h-11 shrink-0 items-center font-semibold text-[var(--bbp-navy)] underline underline-offset-4 hover:text-[var(--bbp-blue)] sm:min-h-0"
-        >
-            {announcementData.ctaLabel}
-        </a>
+
+        <div class="flex items-center gap-2.5">
+            {#if countdown && !countdown.expired}
+                <span
+                    class="inline-flex shrink-0 items-center gap-1 rounded-md border border-amber-400/50 bg-[#0B3D91] px-2.5 py-0.5 text-xs font-extrabold tracking-tight text-amber-300 tabular-nums"
+                    aria-label="Hitung mundur batas pendaftaran"
+                >
+                    <span>{countdown.days}H</span>
+                    <span class="text-white/50">:</span>
+                    <span>{countdown.hours}J</span>
+                    <span class="text-white/50">:</span>
+                    <span>{countdown.minutes}M</span>
+                    <span class="text-white/50">:</span>
+                    <span>{countdown.seconds}D</span>
+                </span>
+            {:else if countdown?.expired}
+                <span class="text-xs font-medium text-amber-200">
+                    Periode pendaftaran sesuai jadwal lembaga
+                </span>
+            {/if}
+
+            <Link
+                href={resolvedCtaHref}
+                class="shrink-0 text-xs font-bold text-amber-300 underline underline-offset-4 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+            >
+                {announcementData.ctaLabel}
+            </Link>
+        </div>
     </div>
 </div>

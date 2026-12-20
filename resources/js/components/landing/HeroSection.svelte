@@ -165,12 +165,12 @@
                         ? 'Buka Portal Peserta'
                         : 'Daftar Sekarang'}
                 </Link>
-                <a
-                    href="#paket-kursus"
+                <Link
+                    href="/kelas"
                     class="inline-flex min-h-11 items-center justify-center rounded-md border border-white/35 bg-white/10 px-6 text-sm font-semibold text-white transition-all duration-200 hover:bg-white/20 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                 >
                     Lihat Paket &amp; Biaya
-                </a>
+                </Link>
             </div>
 
             <div
@@ -271,12 +271,18 @@
                         {/if}
                     </div>
 
-                    <a
-                        href={activeSlide.promo.ctaHref}
+                    <Link
+                        href={activeSlide.promo.ctaHref.startsWith('#paket')
+                            ? '/kelas'
+                            : activeSlide.promo.ctaHref.startsWith('#timeline')
+                              ? '/jadwal'
+                              : activeSlide.promo.ctaHref.startsWith('#kurikulum')
+                                ? '/kelas'
+                                : activeSlide.promo.ctaHref}
                         class="mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-md bg-[#0B3D91] px-4 text-sm font-semibold text-white transition-all duration-200 hover:bg-[#082E70] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--bbp-blue)"
                     >
                         {activeSlide.promo.ctaLabel}
-                    </a>
+                    </Link>
                 </div>
             {/key}
         </aside>

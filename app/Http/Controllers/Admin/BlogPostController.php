@@ -113,7 +113,35 @@ class BlogPostController extends Controller
             'published_label' => ['required', 'string', 'max:60'],
             'summary' => ['required', 'string', 'max:400'],
             'content' => ['required', 'array', 'min:1'],
-            'content.*' => ['required', 'string', 'max:5000'],
+            'content.*' => [
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (is_string($value)) {
+                        if (trim($value) === '' || mb_strlen($value) > 5000) {
+                            $fail('Setiap paragraf harus berisi teks maksimal 5000 karakter.');
+                        }
+
+                        return;
+                    }
+
+                    if (! is_array($value) || ! isset($value['type'])) {
+                        $fail('Format blok konten artikel tidak valid.');
+
+                        return;
+                    }
+
+                    match ($value['type']) {
+                        'html' => (is_string($value['html'] ?? null) && trim(strip_tags($value['html'], '<img>')) !== '')
+                            ?: $fail('Isi artikel wajib diisi.'),
+                        'paragraph', 'heading' => (is_string($value['text'] ?? null) && trim($value['text']) !== '' && mb_strlen($value['text']) <= 5000)
+                            ?: $fail('Blok teks/subjudul wajib diisi (maks. 5000 karakter).'),
+                        'image' => (is_string($value['url'] ?? null) && trim($value['url']) !== '' && mb_strlen($value['url']) <= 2048)
+                            ?: $fail('Blok gambar wajib memiliki gambar yang valid.'),
+                        'list' => (is_array($value['items'] ?? null) && count(array_filter($value['items'], fn ($item) => is_string($item) && trim($item) !== '')) > 0)
+                            ?: $fail('Blok daftar poin minimal berisi 1 item.'),
+                        default => $fail('Tipe blok konten tidak dikenali.'),
+                    };
+                },
+            ],
             'is_published' => ['boolean'],
         ]);
     }

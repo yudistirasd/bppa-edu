@@ -175,12 +175,12 @@
                 <ul class="mt-3 grid grid-cols-2 gap-1.5 text-xs">
                     {#each navItems as item (item.href)}
                         <li>
-                            <a
+                            <Link
                                 href={item.href}
                                 class="inline-flex min-h-11 items-center hover:text-[var(--bbp-navy)] hover:underline md:min-h-0"
                             >
                                 {item.label}
-                            </a>
+                            </Link>
                         </li>
                     {/each}
                 </ul>

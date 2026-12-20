@@ -7,15 +7,20 @@ use App\Http\Controllers\Admin\CourseScheduleController;
 use App\Http\Controllers\Admin\LandingContentController;
 use App\Http\Controllers\Admin\LandingMediaController;
 use App\Http\Controllers\Auth\GoogleAuthController;
-use App\Services\LandingContentService;
+use App\Http\Controllers\BlogController;
+use App\Http\Controllers\PublicPageController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Laravel\Fortify\Features;
 
-Route::get('/', fn (LandingContentService $landingContent) => Inertia::render('Welcome', [
-    'landingContent' => $landingContent->getPublicContent(),
-]))->name('home');
+Route::get('/', [PublicPageController::class, 'home'])->name('home');
+Route::get('kelas', [PublicPageController::class, 'classes'])->name('classes.index');
+Route::get('kelas/{slug}', [PublicPageController::class, 'classDetail'])->name('classes.show');
+Route::get('jadwal', [PublicPageController::class, 'schedules'])->name('schedules.index');
+Route::get('tentang', [PublicPageController::class, 'about'])->name('about.index');
+Route::get('blog', [PublicPageController::class, 'blog'])->name('blog.index');
+Route::get('blog/{slug}', [BlogController::class, 'show'])->name('blog.show');
 
 Route::middleware('guest')->group(function () {
     Route::get('admin/login', fn (Request $request) => Inertia::render('auth/AdminLogin', [

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\CourseClass;
 use App\Services\LandingContentService;
+use App\Services\MediaStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -15,6 +16,7 @@ class CourseClassController extends Controller
 {
     public function __construct(
         private readonly LandingContentService $landingContent,
+        private readonly MediaStorageService $mediaStorage,
     ) {}
 
     public function index(): Response
@@ -23,11 +25,31 @@ class CourseClassController extends Controller
             ->with(['materials', 'schedules'])
             ->orderBy('sort_order')
             ->orderBy('name')
-            ->get();
+            ->get()
+            ->map(function (CourseClass $class): array {
+                $data = $class->toArray();
+                $data['resolved_cover_url'] = $this->mediaStorage->url(
+                    $class->cover_disk,
+                    $class->cover_path,
+                    $class->cover_url,
+                );
+                $data['materials'] = $class->materials->map(function ($m): array {
+                    $mData = $m->toArray();
+                    $mData['resolved_cover_url'] = $this->mediaStorage->url(
+                        $m->cover_disk,
+                        $m->cover_path,
+                        $m->cover_url,
+                    );
+
+                    return $mData;
+                })->all();
+
+                return $data;
+            });
 
         return Inertia::render('admin/ClassesManager', [
             'classes' => $classes,
-            'materialsDisk' => config('filesystems.default', 'local'),
+            'materialsDisk' => $this->mediaStorage->disk(),
         ]);
     }
 
@@ -35,6 +57,18 @@ class CourseClassController extends Controller
     {
         $validated = $this->validateClass($request);
         $validated['slug'] = $this->generateUniqueSlug($validated['name']);
+        unset($validated['cover_image']);
+
+        if ($request->hasFile('cover_image')) {
+            $uploaded = $this->mediaStorage->uploadImage(
+                $request->file('cover_image'),
+                "classes/{$validated['slug']}",
+                'cover_image',
+            );
+            $validated['cover_disk'] = $uploaded['disk'];
+            $validated['cover_path'] = $uploaded['path'];
+            $validated['cover_url'] = null;
+        }
 
         CourseClass::query()->create($validated);
         $this->landingContent->forgetCache();
@@ -48,6 +82,20 @@ class CourseClassController extends Controller
     {
         $validated = $this->validateClass($request);
         $validated['slug'] = $courseClass->slug ?: $this->generateUniqueSlug($validated['name'], $courseClass->id);
+        unset($validated['cover_image']);
+
+        if ($request->hasFile('cover_image')) {
+            $this->mediaStorage->delete($courseClass->cover_disk, $courseClass->cover_path);
+            $uploaded = $this->mediaStorage->uploadImage(
+                $request->file('cover_image'),
+                "classes/{$validated['slug']}",
+                'cover_image',
+            );
+            $validated['cover_disk'] = $uploaded['disk'];
+            $validated['cover_path'] = $uploaded['path'];
+            $validated['cover_url'] = null;
+        }
+
         $courseClass->update($validated);
         $this->landingContent->forgetCache();
 
@@ -58,6 +106,7 @@ class CourseClassController extends Controller
 
     public function destroy(CourseClass $courseClass): RedirectResponse
     {
+        $this->mediaStorage->delete($courseClass->cover_disk, $courseClass->cover_path);
         $courseClass->delete();
         $this->landingContent->forgetCache();
 
@@ -104,6 +153,7 @@ class CourseClassController extends Controller
             'has_final_project' => ['boolean'],
             'final_project_brief' => ['nullable', 'string', 'max:1000'],
             'summary' => ['required', 'string', 'max:500'],
+            'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:1024'],
             'outputs' => ['required', 'array', 'min:1'],
             'outputs.*' => ['required', 'string', 'max:255'],
             'graduation_documents' => ['required', 'array', 'min:1'],

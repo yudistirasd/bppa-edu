@@ -32,6 +32,7 @@
         deliverable: string;
         material_file_path: string | null;
         material_file_name: string | null;
+        resolved_cover_url?: string | null;
         has_assignment: boolean;
         assignment_instruction: string | null;
         assignment_file_path: string | null;
@@ -65,6 +66,7 @@
         has_final_project: boolean;
         final_project_brief: string | null;
         summary: string;
+        resolved_cover_url?: string | null;
         outputs: string[];
         graduation_documents: string[];
         sort_order: number;
@@ -111,6 +113,7 @@
         has_final_project: false,
         final_project_brief: '',
         summary: '',
+        cover_image: null as File | null,
         outputsText: '',
         docsText: 'Sertifikat\nTranskrip Nilai\nPortofolio',
         sort_order: 0,
@@ -125,6 +128,7 @@
         has_assignment: true,
         assignment_instruction: '',
         is_final_project: false,
+        cover_image: null as File | null,
         material_file: null as File | null,
         assignment_file: null as File | null,
     });
@@ -153,6 +157,7 @@
                 has_final_project: false,
                 final_project_brief: '',
                 summary: '',
+                cover_image: null,
                 outputsText: '',
                 docsText: 'Sertifikat\nTranskrip Nilai\nPortofolio',
                 sort_order: classes.length,
@@ -175,6 +180,7 @@
             has_final_project: cls.has_final_project,
             final_project_brief: cls.final_project_brief ?? '',
             summary: cls.summary,
+            cover_image: null,
             outputsText: (cls.outputs ?? []).join('\n'),
             docsText: (cls.graduation_documents ?? []).join('\n'),
             sort_order: cls.sort_order,
@@ -202,6 +208,7 @@
             has_final_project: form.has_final_project,
             final_project_brief: form.final_project_brief || null,
             summary: form.summary,
+            ...(form.cover_image ? { cover_image: form.cover_image } : {}),
             outputs: form.outputsText.split('\n').map((s) => s.trim()).filter(Boolean),
             graduation_documents: form.docsText.split('\n').map((s) => s.trim()).filter(Boolean),
             sort_order: Number(form.sort_order),
@@ -209,15 +216,25 @@
         };
 
         if (selectedClass) {
-            router.put(`/admin/classes/${selectedClass.id}`, payload, {
-                preserveScroll: true,
-                onError: (errors) => showErrorToast(errors),
-                onFinish: () => (saving = false),
-            });
+            router.post(
+                `/admin/classes/${selectedClass.id}`,
+                { ...payload, _method: 'put' },
+                {
+                    forceFormData: true,
+                    preserveScroll: true,
+                    onSuccess: () => {
+                        form.cover_image = null;
+                    },
+                    onError: (errors) => showErrorToast(errors),
+                    onFinish: () => (saving = false),
+                },
+            );
         } else {
             router.post('/admin/classes', payload, {
+                forceFormData: true,
                 preserveScroll: true,
                 onSuccess: () => {
+                    form.cover_image = null;
                     selectedId = classes[0]?.id ?? 'new';
                 },
                 onError: (errors) => showErrorToast(errors),
@@ -264,6 +281,7 @@
                 has_assignment: newMaterial.has_assignment,
                 assignment_instruction: newMaterial.assignment_instruction || null,
                 is_final_project: newMaterial.is_final_project,
+                cover_image: newMaterial.cover_image,
                 material_file: newMaterial.material_file,
                 assignment_file: newMaterial.assignment_file,
             },
@@ -279,6 +297,7 @@
                         has_assignment: true,
                         assignment_instruction: '',
                         is_final_project: false,
+                        cover_image: null,
                         material_file: null,
                         assignment_file: null,
                     };
@@ -513,6 +532,32 @@
                         <InputError message={errors.summary} />
                     </div>
 
+                    <div class="grid gap-3 rounded-lg border bg-muted/20 p-3.5 sm:grid-cols-[110px_1fr] sm:items-center">
+                        {#if selectedClass?.resolved_cover_url}
+                            <img
+                                src={selectedClass.resolved_cover_url}
+                                alt={`Cover ${selectedClass.name}`}
+                                class="aspect-[1055/1491] w-full rounded-md border bg-slate-900 object-contain"
+                            />
+                        {:else}
+                            <div class="flex aspect-[1055/1491] w-full items-center justify-center rounded-md border border-dashed text-center text-xs text-muted-foreground">
+                                Tanpa Cover
+                            </div>
+                        {/if}
+                        <div class="grid gap-1.5">
+                            <Label>Cover Kelas (Upload ke R2, rasio 1055:1491 / A4, maks. 1MB)</Label>
+                            <input
+                                type="file"
+                                accept=".jpg,.jpeg,.png,.webp"
+                                onchange={(e) => {
+                                    form.cover_image = (e.target as HTMLInputElement).files?.[0] ?? null;
+                                }}
+                                class="text-xs"
+                            />
+                            <InputError message={errors.cover_image} />
+                        </div>
+                    </div>
+
                     <div class="flex flex-wrap gap-6 py-1">
                         <label class="flex cursor-pointer items-center gap-2 text-sm font-medium">
                             <input type="checkbox" bind:checked={form.is_recommended_package} class="size-4" />
@@ -573,7 +618,15 @@
                     <div class="space-y-3">
                         {#each selectedClass.materials as mat (mat.id)}
                             <div class="flex flex-col justify-between gap-3 rounded-lg border p-4 sm:flex-row sm:items-start">
-                                <div class="space-y-1">
+                                <div class="flex flex-col gap-3 sm:flex-row sm:items-start">
+                                    {#if mat.resolved_cover_url}
+                                        <img
+                                            src={mat.resolved_cover_url}
+                                            alt={`Cover ${mat.title}`}
+                                            class="aspect-[1055/1491] w-20 shrink-0 rounded-md border bg-slate-900 object-contain"
+                                        />
+                                    {/if}
+                                    <div class="space-y-1">
                                     <div class="flex flex-wrap items-center gap-2">
                                         <span class="rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
                                             {mat.meeting_label}
@@ -606,6 +659,7 @@
                                             </a>
                                         {/if}
                                     </div>
+                                </div>
                                 </div>
                                 <Button type="button" variant="ghost" size="icon" onclick={() => requestDeleteMaterial(mat)}>
                                     <Trash2 class="size-4 text-destructive" />
@@ -663,7 +717,19 @@
                                 <InputError message={errors.assignment_instruction} />
                             </div>
                         {/if}
-                        <div class="grid gap-3 sm:grid-cols-2">
+                        <div class="grid gap-3 sm:grid-cols-3">
+                            <div class="grid gap-1">
+                                <Label>Cover Materi (JPG/PNG/WebP, maks. 1MB)</Label>
+                                <input
+                                    type="file"
+                                    accept=".jpg,.jpeg,.png,.webp"
+                                    onchange={(e) => {
+                                        newMaterial.cover_image = (e.target as HTMLInputElement).files?.[0] ?? null;
+                                    }}
+                                    class="text-xs"
+                                />
+                                <InputError message={errors.cover_image} />
+                            </div>
                             <div class="grid gap-1">
                                 <Label>File Modul (PDF/PPT/DOC/ZIP)</Label>
                                 <input
