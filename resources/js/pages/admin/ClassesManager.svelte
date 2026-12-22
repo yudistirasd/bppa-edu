@@ -18,6 +18,7 @@
     import Trash2 from '@lucide/svelte/icons/trash-2';
     import AppHead from '@/components/AppHead.svelte';
     import ConfirmDeleteDialog from '@/components/admin/ConfirmDeleteDialog.svelte';
+    import FileUploadField from '@/components/admin/FileUploadField.svelte';
     import InputError from '@/components/InputError.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
@@ -98,6 +99,11 @@
     const selectedClass = $derived(
         classes.find((c) => c.id === selectedId) ?? null,
     );
+
+    let classCoverFiles = $state<File[]>([]);
+    let materialCoverFiles = $state<File[]>([]);
+    let materialDocFiles = $state<File[]>([]);
+    let assignmentDocFiles = $state<File[]>([]);
 
     let form = $state({
         name: '',
@@ -224,6 +230,7 @@
                     preserveScroll: true,
                     onSuccess: () => {
                         form.cover_image = null;
+                        classCoverFiles = [];
                     },
                     onError: (errors) => showErrorToast(errors),
                     onFinish: () => (saving = false),
@@ -235,6 +242,7 @@
                 preserveScroll: true,
                 onSuccess: () => {
                     form.cover_image = null;
+                    classCoverFiles = [];
                     selectedId = classes[0]?.id ?? 'new';
                 },
                 onError: (errors) => showErrorToast(errors),
@@ -301,6 +309,9 @@
                         material_file: null,
                         assignment_file: null,
                     };
+                    materialCoverFiles = [];
+                    materialDocFiles = [];
+                    assignmentDocFiles = [];
                 },
                 onError: (errors) => showErrorToast(errors),
                 onFinish: () => (saving = false),
@@ -532,31 +543,19 @@
                         <InputError message={errors.summary} />
                     </div>
 
-                    <div class="grid gap-3 rounded-lg border bg-muted/20 p-3.5 sm:grid-cols-[110px_1fr] sm:items-center">
-                        {#if selectedClass?.resolved_cover_url}
-                            <img
-                                src={selectedClass.resolved_cover_url}
-                                alt={`Cover ${selectedClass.name}`}
-                                class="aspect-[1055/1491] w-full rounded-md border bg-slate-900 object-contain"
-                            />
-                        {:else}
-                            <div class="flex aspect-[1055/1491] w-full items-center justify-center rounded-md border border-dashed text-center text-xs text-muted-foreground">
-                                Tanpa Cover
-                            </div>
-                        {/if}
-                        <div class="grid gap-1.5">
-                            <Label>Cover Kelas (Upload ke R2, rasio 1055:1491 / A4, maks. 1MB)</Label>
-                            <input
-                                type="file"
-                                accept=".jpg,.jpeg,.png,.webp"
-                                onchange={(e) => {
-                                    form.cover_image = (e.target as HTMLInputElement).files?.[0] ?? null;
-                                }}
-                                class="text-xs"
-                            />
-                            <InputError message={errors.cover_image} />
-                        </div>
-                    </div>
+                    <FileUploadField
+                        label="Cover Kelas (rasio 1055:1491 / A4)"
+                        hint="JPG, PNG, atau WebP · Maks. 1 MB · Otomatis dikompres ke WebP"
+                        accept=".jpg,.jpeg,.png,.webp"
+                        maxSizeMb={1}
+                        previewAspectClass="aspect-[1055/1491]"
+                        existingUrl={selectedClass?.resolved_cover_url ?? null}
+                        error={errors.cover_image}
+                        bind:files={classCoverFiles}
+                        onchange={(selected) => {
+                            form.cover_image = selected[0] ?? null;
+                        }}
+                    />
 
                     <div class="flex flex-wrap gap-6 py-1">
                         <label class="flex cursor-pointer items-center gap-2 text-sm font-medium">
@@ -717,43 +716,41 @@
                                 <InputError message={errors.assignment_instruction} />
                             </div>
                         {/if}
-                        <div class="grid gap-3 sm:grid-cols-3">
-                            <div class="grid gap-1">
-                                <Label>Cover Materi (JPG/PNG/WebP, maks. 1MB)</Label>
-                                <input
-                                    type="file"
-                                    accept=".jpg,.jpeg,.png,.webp"
-                                    onchange={(e) => {
-                                        newMaterial.cover_image = (e.target as HTMLInputElement).files?.[0] ?? null;
-                                    }}
-                                    class="text-xs"
-                                />
-                                <InputError message={errors.cover_image} />
-                            </div>
-                            <div class="grid gap-1">
-                                <Label>File Modul (PDF/PPT/DOC/ZIP)</Label>
-                                <input
-                                    type="file"
-                                    accept=".pdf,.ppt,.pptx,.doc,.docx,.zip"
-                                    onchange={(e) => {
-                                        newMaterial.material_file = (e.target as HTMLInputElement).files?.[0] ?? null;
-                                    }}
-                                    class="text-xs"
-                                />
-                                <InputError message={errors.material_file} />
-                            </div>
-                            <div class="grid gap-1">
-                                <Label>File Lampiran Tugas (opsional)</Label>
-                                <input
-                                    type="file"
-                                    accept=".pdf,.doc,.docx,.zip"
-                                    onchange={(e) => {
-                                        newMaterial.assignment_file = (e.target as HTMLInputElement).files?.[0] ?? null;
-                                    }}
-                                    class="text-xs"
-                                />
-                                <InputError message={errors.assignment_file} />
-                            </div>
+                        <div class="grid gap-4 sm:grid-cols-3">
+                            <FileUploadField
+                                label="Cover Materi (opsional)"
+                                hint="JPG/PNG/WebP · Maks. 1 MB"
+                                accept=".jpg,.jpeg,.png,.webp"
+                                maxSizeMb={1}
+                                previewAspectClass="aspect-[1055/1491]"
+                                error={errors.cover_image}
+                                bind:files={materialCoverFiles}
+                                onchange={(selected) => {
+                                    newMaterial.cover_image = selected[0] ?? null;
+                                }}
+                            />
+                            <FileUploadField
+                                label="File Modul (opsional)"
+                                hint="PDF/PPT/DOC/ZIP · Maks. 20 MB"
+                                accept=".pdf,.ppt,.pptx,.doc,.docx,.zip"
+                                maxSizeMb={20}
+                                error={errors.material_file}
+                                bind:files={materialDocFiles}
+                                onchange={(selected) => {
+                                    newMaterial.material_file = selected[0] ?? null;
+                                }}
+                            />
+                            <FileUploadField
+                                label="File Lampiran Tugas (opsional)"
+                                hint="PDF/DOC/ZIP · Maks. 20 MB"
+                                accept=".pdf,.doc,.docx,.zip"
+                                maxSizeMb={20}
+                                error={errors.assignment_file}
+                                bind:files={assignmentDocFiles}
+                                onchange={(selected) => {
+                                    newMaterial.assignment_file = selected[0] ?? null;
+                                }}
+                            />
                         </div>
                         <Button type="button" onclick={addMaterial} disabled={saving}>
                             <Plus class="mr-1.5 size-4" /> Tambah Materi

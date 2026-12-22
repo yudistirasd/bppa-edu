@@ -16,9 +16,9 @@
     import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
     import Save from '@lucide/svelte/icons/save';
     import Trash2 from '@lucide/svelte/icons/trash-2';
-    import Upload from '@lucide/svelte/icons/upload';
     import AppHead from '@/components/AppHead.svelte';
     import ConfirmDeleteDialog from '@/components/admin/ConfirmDeleteDialog.svelte';
+    import FileUploadField from '@/components/admin/FileUploadField.svelte';
     import CtaTargetSelect from '@/components/admin/CtaTargetSelect.svelte';
     import InputError from '@/components/InputError.svelte';
     import { Button } from '@/components/ui/button';
@@ -221,9 +221,11 @@
         );
     }
 
-    async function uploadMedia(event: Event, onUploaded: (url: string) => void, idx: number): Promise<void> {
-        const input = event.target as HTMLInputElement;
-        const file = input.files?.[0];
+    async function uploadMediaFile(
+        file: File | undefined,
+        onUploaded: (url: string) => void,
+        idx: number,
+    ): Promise<void> {
         if (!file) return;
 
         uploadingIndex = idx;
@@ -258,13 +260,15 @@
                 onUploaded(data.url);
                 toast.success('Gambar berhasil diunggah.');
             } else {
-                toast.error('Gagal mengunggah gambar.');
+                const err = (await response.json().catch(() => null)) as {
+                    message?: string;
+                } | null;
+                toast.error(err?.message || 'Gagal mengunggah gambar.');
             }
         } catch {
             toast.error('Terjadi kesalahan saat mengunggah gambar.');
         } finally {
             uploadingIndex = null;
-            input.value = '';
         }
     }
 </script>
@@ -578,48 +582,33 @@
                                     <Label>Promo Deskripsi</Label>
                                     <Input bind:value={slide.promo.description} />
                                 </div>
-                                <div class="grid gap-3 sm:grid-cols-2">
-                                    <div class="grid gap-1">
-                                        <Label>URL Gambar Promo (opsional)</Label>
-                                        <div class="flex gap-2">
-                                            <Input
-                                                bind:value={slide.promo.image}
-                                                placeholder="Kosongkan untuk mode teks saja"
-                                            />
-                                            <label class="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border px-3 text-xs font-medium hover:bg-accent">
-                                                <Upload class="size-3.5" />
-                                                {uploadingIndex === idx ? '...' : 'Upload'}
-                                                <input
-                                                    type="file"
-                                                    accept="image/*"
-                                                    class="hidden"
-                                                    onchange={(e) =>
-                                                        uploadMedia(
-                                                            e,
-                                                            (url) => {
-                                                                slide.promo.image = url;
-                                                            },
-                                                            idx,
-                                                        )}
-                                                />
-                                            </label>
-                                        </div>
-                                        {#if slide.promo.image}
-                                            <div class="mt-2 overflow-hidden rounded-md border bg-muted/30">
-                                                <img
-                                                    src={slide.promo.image}
-                                                    alt={slide.promo.title || `Preview promo ${idx + 1}`}
-                                                    class="h-32 w-full object-cover"
-                                                />
-                                            </div>
-                                        {/if}
+                                <div class="space-y-4">
+                                    <div class="grid gap-2">
+                                        <Label>Gambar Promo (opsional)</Label>
+                                        <FileUploadField
+                                            hint="JPG, PNG, atau WebP · Maks. 5 MB · Otomatis dikompres ke WebP"
+                                            accept=".jpg,.jpeg,.png,.webp"
+                                            maxSizeMb={5}
+                                            uploading={uploadingIndex === idx}
+                                            existingUrl={slide.promo.image || null}
+                                            previewAspectClass="aspect-[16/10]"
+                                            onchange={(selected) => {
+                                                void uploadMediaFile(
+                                                    selected[0],
+                                                    (url) => {
+                                                        slide.promo.image = url;
+                                                    },
+                                                    idx,
+                                                );
+                                            }}
+                                        />
                                     </div>
                                     <div class="grid gap-3 sm:grid-cols-2">
-                                        <div class="grid gap-1">
+                                        <div class="grid gap-1.5">
                                             <Label>Teks Tombol CTA</Label>
                                             <Input bind:value={slide.promo.ctaLabel} placeholder="Lihat Paket & Biaya" />
                                         </div>
-                                        <div class="grid gap-1">
+                                        <div class="grid gap-1.5">
                                             <Label>Tujuan Tombol CTA</Label>
                                             <CtaTargetSelect bind:value={slide.promo.ctaHref} />
                                         </div>
@@ -724,28 +713,25 @@
                                             </div>
                                         {/if}
 
-                                        <div class="flex flex-wrap items-center gap-2">
-                                            <label class="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-md border bg-background px-3 text-xs font-medium hover:bg-accent">
-                                                <Upload class="size-3.5" />
-                                                {uploadingIndex === idx
-                                                    ? 'Mengunggah...'
-                                                    : person.photo
-                                                      ? 'Ganti Foto'
-                                                      : 'Upload Foto'}
-                                                <input
-                                                    type="file"
-                                                    accept="image/*"
-                                                    class="hidden"
-                                                    onchange={(e) =>
-                                                        uploadMedia(
-                                                            e,
-                                                            (url) => {
-                                                                person.photo = url;
-                                                            },
-                                                            idx,
-                                                        )}
-                                                />
-                                            </label>
+                                        <div class="w-full max-w-md space-y-2">
+                                            <FileUploadField
+                                                label={person.photo ? 'Ganti Foto Profil' : 'Upload Foto Profil'}
+                                                hint="JPG, PNG, atau WebP · Maks. 5 MB · Otomatis dikompres ke WebP"
+                                                accept=".jpg,.jpeg,.png,.webp"
+                                                maxSizeMb={5}
+                                                uploading={uploadingIndex === idx}
+                                                existingUrl={person.photo || null}
+                                                previewAspectClass="aspect-square"
+                                                onchange={(selected) => {
+                                                    void uploadMediaFile(
+                                                        selected[0],
+                                                        (url) => {
+                                                            person.photo = url;
+                                                        },
+                                                        idx,
+                                                    );
+                                                }}
+                                            />
 
                                             {#if person.photo}
                                                 <Button

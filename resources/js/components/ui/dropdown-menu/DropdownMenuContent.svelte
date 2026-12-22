@@ -20,10 +20,16 @@
 
     const { open, setOpen } = getContext<DropdownMenuContext>(DROPDOWN_MENU_CONTEXT);
 
-    const alignClasses: Record<string, string> = {
+    const horizontalAlignClasses: Record<string, string> = {
         start: 'left-0',
         center: 'left-1/2 -translate-x-1/2',
         end: 'right-0',
+    };
+
+    const verticalAlignClasses: Record<string, string> = {
+        start: 'top-0',
+        center: 'top-1/2 -translate-y-1/2',
+        end: 'bottom-0',
     };
 
     const sideClasses: Record<string, string> = {
@@ -31,6 +37,13 @@
         top: 'bottom-full',
         left: 'right-full',
         right: 'left-full',
+    };
+
+    const alignClass = () => {
+        if (side === 'left' || side === 'right') {
+            return verticalAlignClasses[align] ?? verticalAlignClasses.start;
+        }
+        return horizontalAlignClasses[align] ?? horizontalAlignClasses.start;
     };
 
     const close = () => setOpen(false);
@@ -53,7 +66,7 @@
     <div
         class={cn(
             'absolute z-50 min-w-48 rounded-md border bg-popover p-2 text-popover-foreground shadow-md',
-            alignClasses[align] ?? alignClasses.start,
+            alignClass(),
             sideClasses[side] ?? sideClasses.bottom,
             className,
         )}

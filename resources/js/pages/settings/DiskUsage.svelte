@@ -122,7 +122,7 @@
     <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <Heading
             variant="small"
-            title="Disk Usage (Cloudflare R2)"
+            title="Disk Usage"
             description="Pantau pemakaian penyimpanan media website dengan batas kuota maksimal 5 GB."
         />
 
@@ -196,7 +196,7 @@
                 aria-valuenow={usage.percentage}
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-label="Persentase penggunaan penyimpanan R2"
+                aria-label="Persentase penggunaan penyimpanan"
             >
                 <div
                     class="h-full rounded-full transition-all duration-500 {barColorClass}"

@@ -47,14 +47,14 @@ class MediaStorageService
         $usage = $this->getUsage();
         if ($usage['error'] === null && ($usage['used_bytes'] + $size) > self::MAX_QUOTA_BYTES) {
             throw ValidationException::withMessages([
-                $errorField => 'Kuota penyimpanan R2 penuh (batas maksimal 5 GB). Hapus media lama terlebih dahulu.',
+                $errorField => 'Kuota penyimpanan media penuh (batas maksimal 5 GB). Hapus media lama terlebih dahulu.',
             ]);
         }
 
         $path = $file->store(trim($directory, '/'), $disk);
         if ($path === false) {
             throw ValidationException::withMessages([
-                $errorField => 'Gagal mengunggah file ke penyimpanan R2. Periksa konfigurasi disk.',
+                $errorField => 'Gagal mengunggah file ke penyimpanan media. Periksa konfigurasi penyimpanan.',
             ]);
         }
 
@@ -93,7 +93,7 @@ class MediaStorageService
         $usage = $this->getUsage();
         if ($usage['error'] === null && ($usage['used_bytes'] + $size) > self::MAX_QUOTA_BYTES) {
             throw ValidationException::withMessages([
-                $errorField => 'Kuota penyimpanan R2 penuh (batas maksimal 5 GB). Hapus media lama terlebih dahulu.',
+                $errorField => 'Kuota penyimpanan media penuh (batas maksimal 5 GB). Hapus media lama terlebih dahulu.',
             ]);
         }
 
@@ -102,7 +102,7 @@ class MediaStorageService
 
         if (! $stored) {
             throw ValidationException::withMessages([
-                $errorField => 'Gagal mengunggah gambar terkompresi ke penyimpanan R2. Periksa konfigurasi disk.',
+                $errorField => 'Gagal mengunggah gambar terkompresi ke penyimpanan media. Periksa konfigurasi penyimpanan.',
             ]);
         }
 
