@@ -374,6 +374,7 @@ class LandingContentService
             'title' => $post->title,
             'date' => $post->published_label,
             'summary' => $post->summary,
+            'coverUrl' => $this->mediaStorage->url($post->cover_disk, $post->cover_path, $post->cover_url),
             'content' => $post->content ?? [],
         ])->all();
     }
@@ -390,6 +391,7 @@ class LandingContentService
             'title' => $post['title'],
             'date' => $post['published_label'],
             'summary' => $post['summary'],
+            'coverUrl' => $post['cover_url'] ?? null,
             'content' => $post['content'],
         ], $defaultPosts);
     }

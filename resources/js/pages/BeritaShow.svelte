@@ -45,6 +45,7 @@
     function isStringBlock(block: BlogContentBlock): block is string {
         return typeof block === 'string';
     }
+    const ogImageUrl = $derived(post.coverUrl ?? firstImageUrl);
 </script>
 
 <svelte:head>
@@ -53,8 +54,8 @@
     <meta property="og:type" content="article" />
     <meta property="og:title" content={post.title} />
     <meta property="og:description" content={post.summary} />
-    {#if firstImageUrl}
-        <meta property="og:image" content={firstImageUrl} />
+    {#if ogImageUrl}
+        <meta property="og:image" content={ogImageUrl} />
     {/if}
 </svelte:head>
 

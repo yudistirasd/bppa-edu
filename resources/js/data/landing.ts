@@ -158,6 +158,7 @@ export interface BlogPost {
     title: string;
     date: string;
     summary: string;
+    coverUrl?: string | null;
     content: BlogContentBlock[];
 }
 

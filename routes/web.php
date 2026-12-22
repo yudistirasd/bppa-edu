@@ -63,10 +63,10 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::put('schedules/{courseSchedule}', [CourseScheduleController::class, 'update'])->name('schedules.update');
         Route::delete('schedules/{courseSchedule}', [CourseScheduleController::class, 'destroy'])->name('schedules.destroy');
 
-        Route::get('blog', [BlogPostController::class, 'index'])->name('blog.index');
-        Route::post('blog', [BlogPostController::class, 'store'])->name('blog.store');
-        Route::put('blog/{blogPost}', [BlogPostController::class, 'update'])->name('blog.update');
-        Route::delete('blog/{blogPost}', [BlogPostController::class, 'destroy'])->name('blog.destroy');
+        Route::get('berita', [BlogPostController::class, 'index'])->name('berita.index');
+        Route::post('berita', [BlogPostController::class, 'store'])->name('berita.store');
+        Route::put('berita/{blogPost}', [BlogPostController::class, 'update'])->name('berita.update');
+        Route::delete('berita/{blogPost}', [BlogPostController::class, 'destroy'])->name('berita.destroy');
     });
 
 require __DIR__.'/settings.php';

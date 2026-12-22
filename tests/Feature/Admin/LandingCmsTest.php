@@ -31,7 +31,7 @@ class LandingCmsTest extends TestCase
         $this->get('/admin/landing')->assertRedirect(route('login'));
         $this->actingAs($peserta)->get('/admin/landing')->assertForbidden();
         $this->actingAs($peserta)->get('/admin/classes')->assertForbidden();
-        $this->actingAs($peserta)->get('/admin/blog')->assertForbidden();
+        $this->actingAs($peserta)->get('/admin/berita')->assertForbidden();
     }
 
     public function test_admin_can_update_and_reset_landing_section_and_reflect_on_home(): void
@@ -162,7 +162,7 @@ class LandingCmsTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
 
         $this->actingAs($admin)
-            ->post('/admin/blog', [
+            ->post('/admin/berita', [
                 'slug' => 'pembukaan-kelas-baru',
                 'category' => 'Pengumuman',
                 'title' => 'Pembukaan Kelas Baru 2027',
@@ -182,7 +182,7 @@ class LandingCmsTest extends TestCase
             );
 
         $this->actingAs($admin)
-            ->delete("/admin/blog/{$post->id}")
+            ->delete("/admin/berita/{$post->id}")
             ->assertRedirect();
 
         $this->assertDatabaseMissing('blog_posts', ['id' => $post->id]);

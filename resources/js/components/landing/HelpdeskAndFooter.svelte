@@ -78,7 +78,7 @@
             <div class="md:col-span-5">
                 <div class="flex items-center gap-3">
                     <img
-                        src="/logo.jpeg"
+                        src="/logo.webp"
                         alt="Logo BBP Academy Berkah Bina Prestasi"
                         class="h-11 w-auto rounded bg-white p-0.5 object-contain"
                     />
@@ -97,9 +97,6 @@
                 </p>
                 <p class="mt-1 text-xs italic">
                     "{brand.motto}"
-                </p>
-                <p class="mt-2 text-xs font-medium text-(--bbp-text)">
-                    {brand.permitNumber}
                 </p>
 
                 <div class="mt-4 flex items-start gap-2 text-xs leading-relaxed">
@@ -207,7 +204,9 @@
             <span>
                 &copy; {new Date().getFullYear()} {brand.shortName} ({brand.name}).
             </span>
-            <span>{brand.permitNumber}</span>
+            <span class="text-(--bbp-text)">
+                {brand.permitNumber}
+            </span>
         </div>
     </div>
 </footer>

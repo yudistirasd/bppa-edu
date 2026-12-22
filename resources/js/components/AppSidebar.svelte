@@ -48,8 +48,8 @@
                       icon: BookOpenCheck,
                   },
                   {
-                      title: 'Blog & Pengumuman',
-                      href: '/admin/blog',
+                      title: 'Berita',
+                      href: '/admin/berita',
                       icon: Newspaper,
                   },
               ]

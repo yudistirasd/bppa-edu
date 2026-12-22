@@ -81,47 +81,76 @@
                 Belum ada artikel pada kategori {selectedCategory}.
             </div>
         {:else}
-            <div class="mt-8 grid gap-5 md:grid-cols-3">
+            <div class="mt-8 grid gap-6 md:grid-cols-3">
                 {#each filteredPosts as post (post.id)}
                     <article
-                        class="flex flex-col justify-between rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-5"
+                        class="group flex flex-col overflow-hidden rounded-2xl border border-(--bbp-border) bg-(--bbp-surface) shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-(--bbp-blue) hover:shadow-md"
                     >
-                        <div>
-                            <div class="flex items-center justify-between gap-2 text-xs">
-                                <span
-                                    class="inline-flex items-center gap-1.5 rounded bg-(--bbp-bg) px-2.5 py-1 font-semibold text-(--bbp-navy)"
-                                >
-                                    <Newspaper
-                                        class="size-3.5"
-                                        aria-hidden="true"
-                                    />
-                                    {post.category}
-                                </span>
-                                <span class="text-(--bbp-muted)">
-                                    {post.date}
-                                </span>
-                            </div>
-
-                            <h3 class="mt-3 text-lg font-bold text-(--bbp-text)">
-                                <Link
-                                    href={`/berita/${post.slug ?? post.id}`}
-                                    class="hover:text-(--bbp-navy) hover:underline"
-                                >
-                                    {post.title}
-                                </Link>
-                            </h3>
-                            <p class="mt-2 text-sm leading-relaxed text-(--bbp-muted)">
-                                {post.summary}
-                            </p>
-                        </div>
-
                         <Link
                             href={`/berita/${post.slug ?? post.id}`}
-                            class="mt-5 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md border border-(--bbp-navy) px-4 text-sm font-semibold text-(--bbp-navy) transition-colors hover:bg-[#0B3D91] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--bbp-blue)"
+                            class="relative block aspect-video w-full overflow-hidden bg-(--bbp-surface)"
+                            tabindex={-1}
+                            aria-hidden="true"
                         >
-                            Baca Selengkapnya
-                            <ArrowRight class="size-4" aria-hidden="true" />
+                            {#if post.coverUrl}
+                                <img
+                                    src={post.coverUrl}
+                                    alt={`Cover berita ${post.title}`}
+                                    loading="lazy"
+                                    class="h-full w-full object-cover object-center transition-transform duration-300 group-hover:scale-[1.02]"
+                                />
+                            {:else}
+                                <div
+                                    class="flex h-full w-full items-center justify-center bg-(--bbp-surface) p-6"
+                                >
+                                    <img
+                                        src="/logo-transparan.webp"
+                                        alt=""
+                                        loading="lazy"
+                                        class="h-auto w-1/2 max-w-36 object-contain opacity-90 transition-transform duration-300 group-hover:scale-[1.02]"
+                                    />
+                                </div>
+                            {/if}
                         </Link>
+
+                        <div class="flex flex-1 flex-col justify-between p-5">
+                            <div>
+                                <div class="flex items-center justify-between gap-2 text-xs">
+                                    <span
+                                        class="inline-flex items-center gap-1.5 rounded bg-(--bbp-bg) px-2.5 py-1 font-semibold text-(--bbp-navy)"
+                                    >
+                                        <Newspaper
+                                            class="size-3.5"
+                                            aria-hidden="true"
+                                        />
+                                        {post.category}
+                                    </span>
+                                    <span class="text-(--bbp-muted)">
+                                        {post.date}
+                                    </span>
+                                </div>
+
+                                <h3 class="mt-3 text-lg font-bold text-(--bbp-text)">
+                                    <Link
+                                        href={`/berita/${post.slug ?? post.id}`}
+                                        class="hover:text-(--bbp-navy) hover:underline"
+                                    >
+                                        {post.title}
+                                    </Link>
+                                </h3>
+                                <p class="mt-2 text-sm leading-relaxed text-(--bbp-muted)">
+                                    {post.summary}
+                                </p>
+                            </div>
+
+                            <Link
+                                href={`/berita/${post.slug ?? post.id}`}
+                                class="mt-5 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md border border-(--bbp-navy) px-4 text-sm font-semibold text-(--bbp-navy) transition-colors hover:bg-[#0B3D91] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--bbp-blue)"
+                            >
+                                Baca Selengkapnya
+                                <ArrowRight class="size-4" aria-hidden="true" />
+                            </Link>
+                        </div>
                     </article>
                 {/each}
             </div>

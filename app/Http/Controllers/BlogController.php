@@ -4,13 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Models\BlogPost;
 use App\Services\LandingContentService;
+use App\Services\MediaStorageService;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class BlogController extends Controller
 {
-    public function show(string $slug, LandingContentService $landingContent): Response
-    {
+    public function show(
+        string $slug,
+        LandingContentService $landingContent,
+        MediaStorageService $mediaStorage,
+    ): Response {
         $publicContent = $landingContent->getPublicContent();
         $sections = $publicContent['sections'];
 
@@ -27,6 +31,7 @@ class BlogController extends Controller
                 'title' => $dbPost->title,
                 'date' => $dbPost->published_label,
                 'summary' => $dbPost->summary,
+                'coverUrl' => $mediaStorage->url($dbPost->cover_disk, $dbPost->cover_path, $dbPost->cover_url),
                 'content' => $dbPost->content ?? [],
             ];
 
@@ -44,6 +49,7 @@ class BlogController extends Controller
                     'title' => $item->title,
                     'date' => $item->published_label,
                     'summary' => $item->summary,
+                    'coverUrl' => $mediaStorage->url($item->cover_disk, $item->cover_path, $item->cover_url),
                     'content' => $item->content ?? [],
                 ])
                 ->all();
