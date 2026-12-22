@@ -12,33 +12,465 @@
 </script>
 
 <script lang="ts">
+    import { Link, page } from '@inertiajs/svelte';
+    import ArrowRight from '@lucide/svelte/icons/arrow-right';
+    import BookOpenCheck from '@lucide/svelte/icons/book-open-check';
+    import CalendarClock from '@lucide/svelte/icons/calendar-clock';
+    import FileText from '@lucide/svelte/icons/file-text';
+    import LayoutTemplate from '@lucide/svelte/icons/layout-template';
+    import Newspaper from '@lucide/svelte/icons/newspaper';
+    import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
+    import Star from '@lucide/svelte/icons/star';
+    import Users from '@lucide/svelte/icons/users';
     import AppHead from '@/components/AppHead.svelte';
-    import PlaceholderPattern from '@/components/PlaceholderPattern.svelte';
+
+    interface DashboardStats {
+        classesTotal: number;
+        classesActive: number;
+        classesRecommended: number;
+        materialsTotal: number;
+        materialsWithFile: number;
+        materialsWithAssignment: number;
+        materialsFinalProject: number;
+        schedulesActive: number;
+        postsTotal: number;
+        postsPublished: number;
+        postsDraft: number;
+        landingSectionsTotal: number;
+        landingSectionsVisible: number;
+        usersTotal: number;
+        usersAdmin: number;
+    }
+
+    interface ClassSummary {
+        id: string;
+        slug: string;
+        name: string;
+        category: string;
+        total_meetings: number;
+        quota: number;
+        is_active: boolean;
+        is_recommended_package: boolean;
+        materials_count: number;
+        schedules_count: number;
+    }
+
+    interface ScheduleSummary {
+        id: string;
+        className: string;
+        classSlug: string | null;
+        session1Day: string;
+        session1Slots: string[];
+        session2Day: string;
+        session2Time: string;
+    }
+
+    interface PostSummary {
+        id: string;
+        slug: string;
+        title: string;
+        category: string;
+        published_label: string;
+        is_published: boolean;
+    }
+
+    let {
+        isAdmin = false,
+        stats = null,
+        recentClasses = [],
+        activeSchedules = [],
+        recentPosts = [],
+    }: {
+        isAdmin?: boolean;
+        stats?: DashboardStats | null;
+        recentClasses?: ClassSummary[];
+        activeSchedules?: ScheduleSummary[];
+        recentPosts?: PostSummary[];
+    } = $props();
+
+    const user = $derived(page.props.auth?.user);
+    const firstName = $derived(user?.name?.split(' ')[0] ?? 'Admin');
+
+    const kpiCards = $derived(
+        stats
+            ? [
+                  {
+                      label: 'Kelas Aktif',
+                      value: stats.classesActive,
+                      detail: `${stats.classesTotal} total kelas · ${stats.classesRecommended} rekomendasi`,
+                      href: '/admin/classes',
+                      icon: BookOpenCheck,
+                  },
+                  {
+                      label: 'Materi & Tugas',
+                      value: stats.materialsTotal,
+                      detail: `${stats.materialsWithFile} berfile · ${stats.materialsWithAssignment} tugas · ${stats.materialsFinalProject} proyek akhir`,
+                      href: '/admin/classes',
+                      icon: FileText,
+                  },
+                  {
+                      label: 'Jadwal Aktif',
+                      value: stats.schedulesActive,
+                      detail: 'Slot sesi berjalan saat ini',
+                      href: '/admin/classes',
+                      icon: CalendarClock,
+                  },
+                  {
+                      label: 'Berita Publik',
+                      value: stats.postsPublished,
+                      detail: `${stats.postsTotal} total · ${stats.postsDraft} draft`,
+                      href: '/admin/berita',
+                      icon: Newspaper,
+                  },
+              ]
+            : [],
+    );
 </script>
 
 <AppHead title="Dashboard" />
 
-<div class="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
-    <div class="grid auto-rows-min gap-4 md:grid-cols-3">
-        <div
-            class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
+<div class="flex flex-1 flex-col gap-5 bg-(--bbp-bg) p-4 sm:p-6">
+    {#if isAdmin && stats}
+        <section
+            class="rounded-xl border border-[#082E70] bg-[#0B3D91] p-5 text-white shadow-sm sm:p-6"
         >
-            <PlaceholderPattern />
-        </div>
-        <div
-            class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
+            <div
+                class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between"
+            >
+                <div class="space-y-1.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span
+                            class="inline-flex items-center rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-amber-300"
+                        >
+                            Portal Admin
+                        </span>
+                        <span class="text-xs text-slate-200">
+                            Berkah Bina Prestasi Academy
+                        </span>
+                    </div>
+                    <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">
+                        Selamat datang, {firstName}
+                    </h1>
+                    <p class="max-w-2xl text-sm text-slate-200">
+                        Ringkasan kelas, materi, jadwal aktif, berita, dan
+                        konten landing page dari data saat ini.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    <Link
+                        href="/admin/classes"
+                        class="inline-flex h-9 items-center gap-1.5 rounded-md bg-white px-3.5 text-sm font-semibold text-[#0B3D91] transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    >
+                        <BookOpenCheck class="size-4" aria-hidden="true" />
+                        Kelola Kelas
+                    </Link>
+                    <Link
+                        href="/admin/berita"
+                        class="inline-flex h-9 items-center gap-1.5 rounded-md border border-white/35 bg-white/10 px-3.5 text-sm font-medium text-white transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    >
+                        <Newspaper class="size-4" aria-hidden="true" />
+                        Kelola Berita
+                    </Link>
+                    <Link
+                        href="/admin/landing"
+                        class="inline-flex h-9 items-center gap-1.5 rounded-md border border-white/35 bg-white/10 px-3.5 text-sm font-medium text-white transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    >
+                        <SlidersHorizontal class="size-4" aria-hidden="true" />
+                        Konten Landing
+                    </Link>
+                </div>
+            </div>
+        </section>
+
+        <section
+            aria-label="Ringkasan statistik"
+            class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
         >
-            <PlaceholderPattern />
+            {#each kpiCards as card (card.label)}
+                <Link
+                    href={card.href}
+                    class="group rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-4 transition-colors hover:border-(--bbp-blue) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--bbp-blue)"
+                >
+                    <div class="flex items-start justify-between gap-3">
+                        <p class="text-sm font-medium text-(--bbp-muted)">
+                            {card.label}
+                        </p>
+                        <div
+                            class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-(--bbp-navy)/10 text-(--bbp-navy)"
+                        >
+                            <card.icon class="size-4" aria-hidden="true" />
+                        </div>
+                    </div>
+                    <p
+                        class="mt-2 text-3xl font-bold tracking-tight text-(--bbp-text)"
+                    >
+                        {card.value}
+                    </p>
+                    <p class="mt-1 text-xs text-(--bbp-muted)">
+                        {card.detail}
+                    </p>
+                </Link>
+            {/each}
+        </section>
+
+        <section class="grid gap-4 sm:grid-cols-2">
+            <Link
+                href="/admin/landing"
+                class="flex items-center justify-between gap-4 rounded-xl border border-(--bbp-border) bg-(--bbp-bg) px-4 py-3.5 transition-colors hover:border-(--bbp-blue) hover:bg-(--bbp-surface)/60"
+            >
+                <div class="flex items-center gap-3">
+                    <div
+                        class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-(--bbp-navy)/10 text-(--bbp-navy)"
+                    >
+                        <LayoutTemplate class="size-4" aria-hidden="true" />
+                    </div>
+                    <div>
+                        <p class="text-sm font-semibold text-(--bbp-text)">
+                            Section Landing Page
+                        </p>
+                        <p class="text-xs text-(--bbp-muted)">
+                            {stats.landingSectionsVisible} tampil dari {stats.landingSectionsTotal}
+                            section
+                        </p>
+                    </div>
+                </div>
+                <ArrowRight
+                    class="size-4 shrink-0 text-(--bbp-muted)"
+                    aria-hidden="true"
+                />
+            </Link>
+
+            <div
+                class="flex items-center justify-between gap-4 rounded-xl border border-(--bbp-border) bg-(--bbp-bg) px-4 py-3.5"
+            >
+                <div class="flex items-center gap-3">
+                    <div
+                        class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-(--bbp-gold-soft) text-(--bbp-gold)"
+                    >
+                        <Users class="size-4" aria-hidden="true" />
+                    </div>
+                    <div>
+                        <p class="text-sm font-semibold text-(--bbp-text)">
+                            Pengguna Terdaftar
+                        </p>
+                        <p class="text-xs text-(--bbp-muted)">
+                            {stats.usersTotal} total · {stats.usersAdmin} admin
+                        </p>
+                    </div>
+                </div>
+                <span
+                    class="rounded-full bg-(--bbp-surface) px-2.5 py-1 text-xs font-semibold text-(--bbp-navy)"
+                >
+                    {stats.usersTotal}
+                </span>
+            </div>
+        </section>
+
+        <div class="grid gap-5 lg:grid-cols-12">
+            <section
+                class="rounded-xl border border-(--bbp-border) bg-(--bbp-bg) lg:col-span-7"
+            >
+                <div
+                    class="flex items-center justify-between border-b border-(--bbp-border) px-4 py-3.5 sm:px-5"
+                >
+                    <div>
+                        <h2 class="text-base font-bold text-(--bbp-navy)">
+                            Program &amp; Kelas
+                        </h2>
+                        <p class="text-xs text-(--bbp-muted)">
+                            Daftar kelas terbaru beserta jumlah materi dan jadwal
+                        </p>
+                    </div>
+                    <Link
+                        href="/admin/classes"
+                        class="inline-flex items-center gap-1 text-xs font-semibold text-(--bbp-blue) hover:underline"
+                    >
+                        Kelola
+                        <ArrowRight class="size-3.5" aria-hidden="true" />
+                    </Link>
+                </div>
+
+                {#if recentClasses.length === 0}
+                    <div
+                        class="px-5 py-10 text-center text-sm text-(--bbp-muted)"
+                    >
+                        Belum ada data kelas. Tambahkan kelas pertama di menu
+                        Kelas &amp; Jadwal.
+                    </div>
+                {:else}
+                    <div class="divide-y divide-(--bbp-border)/70">
+                        {#each recentClasses as item (item.id)}
+                            <Link
+                                href="/admin/classes"
+                                class="flex flex-col gap-2 px-4 py-3.5 transition-colors hover:bg-(--bbp-surface) sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                            >
+                                <div class="min-w-0 space-y-1">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span
+                                            class="truncate text-sm font-semibold text-(--bbp-text)"
+                                        >
+                                            {item.name}
+                                        </span>
+                                        {#if item.is_recommended_package}
+                                            <span
+                                                class="inline-flex items-center gap-1 rounded-full bg-(--bbp-gold-soft) px-2 py-0.5 text-[11px] font-semibold text-(--bbp-gold)"
+                                            >
+                                                <Star
+                                                    class="size-3"
+                                                    aria-hidden="true"
+                                                />
+                                                Rekomendasi
+                                            </span>
+                                        {/if}
+                                    </div>
+                                    <p class="text-xs text-(--bbp-muted)">
+                                        {item.category} · {item.total_meetings}
+                                        pertemuan · kuota {item.quota}
+                                    </p>
+                                </div>
+
+                                <div
+                                    class="flex shrink-0 flex-wrap items-center gap-2 text-xs"
+                                >
+                                    <span
+                                        class="rounded-md bg-(--bbp-surface) px-2 py-1 font-medium text-(--bbp-text)"
+                                    >
+                                        {item.materials_count} materi
+                                    </span>
+                                    <span
+                                        class="rounded-md bg-(--bbp-surface) px-2 py-1 font-medium text-(--bbp-text)"
+                                    >
+                                        {item.schedules_count} jadwal
+                                    </span>
+                                    <span
+                                        class="rounded-full px-2 py-0.5 text-[11px] font-semibold {item.is_active
+                                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                            : 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-300'}"
+                                    >
+                                        {item.is_active ? 'Aktif' : 'Nonaktif'}
+                                    </span>
+                                </div>
+                            </Link>
+                        {/each}
+                    </div>
+                {/if}
+            </section>
+
+            <div class="flex flex-col gap-5 lg:col-span-5">
+                <section
+                    class="rounded-xl border border-(--bbp-border) bg-(--bbp-bg)"
+                >
+                    <div
+                        class="flex items-center justify-between border-b border-(--bbp-border) px-4 py-3.5 sm:px-5"
+                    >
+                        <h2 class="text-base font-bold text-(--bbp-navy)">
+                            Jadwal Aktif
+                        </h2>
+                        <Link
+                            href="/admin/classes"
+                            class="text-xs font-semibold text-(--bbp-blue) hover:underline"
+                        >
+                            Lihat
+                        </Link>
+                    </div>
+
+                    {#if activeSchedules.length === 0}
+                        <div
+                            class="px-5 py-8 text-center text-sm text-(--bbp-muted)"
+                        >
+                            Belum ada jadwal aktif.
+                        </div>
+                    {:else}
+                        <ul class="divide-y divide-(--bbp-border)/70">
+                            {#each activeSchedules as schedule (schedule.id)}
+                                <li class="px-4 py-3 sm:px-5">
+                                    <p
+                                        class="truncate text-sm font-semibold text-(--bbp-text)"
+                                    >
+                                        {schedule.className}
+                                    </p>
+                                    <p class="mt-0.5 text-xs text-(--bbp-muted)">
+                                        {schedule.session1Day}
+                                        {#if schedule.session1Slots.length > 0}
+                                            ({schedule.session1Slots.join(', ')})
+                                        {/if}
+                                    </p>
+                                    <p class="text-xs text-(--bbp-muted)">
+                                        {schedule.session2Day}: {schedule.session2Time}
+                                    </p>
+                                </li>
+                            {/each}
+                        </ul>
+                    {/if}
+                </section>
+
+                <section
+                    class="rounded-xl border border-(--bbp-border) bg-(--bbp-bg)"
+                >
+                    <div
+                        class="flex items-center justify-between border-b border-(--bbp-border) px-4 py-3.5 sm:px-5"
+                    >
+                        <h2 class="text-base font-bold text-(--bbp-navy)">
+                            Berita Terbaru
+                        </h2>
+                        <Link
+                            href="/admin/berita"
+                            class="text-xs font-semibold text-(--bbp-blue) hover:underline"
+                        >
+                            Kelola
+                        </Link>
+                    </div>
+
+                    {#if recentPosts.length === 0}
+                        <div
+                            class="px-5 py-8 text-center text-sm text-(--bbp-muted)"
+                        >
+                            Belum ada artikel berita.
+                        </div>
+                    {:else}
+                        <ul class="divide-y divide-(--bbp-border)/70">
+                            {#each recentPosts as post (post.id)}
+                                <li class="px-4 py-3 sm:px-5">
+                                    <div
+                                        class="flex items-start justify-between gap-2"
+                                    >
+                                        <p
+                                            class="line-clamp-2 text-sm font-semibold text-(--bbp-text)"
+                                        >
+                                            {post.title}
+                                        </p>
+                                        <span
+                                            class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold {post.is_published
+                                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                                : 'bg-(--bbp-gold-soft) text-(--bbp-gold)'}"
+                                        >
+                                            {post.is_published
+                                                ? 'Publik'
+                                                : 'Draft'}
+                                        </span>
+                                    </div>
+                                    <p class="mt-0.5 text-xs text-(--bbp-muted)">
+                                        {post.category} · {post.published_label}
+                                    </p>
+                                </li>
+                            {/each}
+                        </ul>
+                    {/if}
+                </section>
+            </div>
         </div>
-        <div
-            class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
+    {:else}
+        <section
+            class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-6"
         >
-            <PlaceholderPattern />
-        </div>
-    </div>
-    <div
-        class="relative min-h-screen flex-1 rounded-xl border border-sidebar-border/70 md:min-h-min dark:border-sidebar-border"
-    >
-        <PlaceholderPattern />
-    </div>
+            <h1 class="text-xl font-bold text-(--bbp-navy)">
+                Halo, {firstName}
+            </h1>
+            <p class="mt-1 text-sm text-(--bbp-muted)">
+                Dashboard peserta sedang disiapkan. Saat ini halaman ringkasan
+                hanya tersedia untuk admin.
+            </p>
+        </section>
+    {/if}
 </div>

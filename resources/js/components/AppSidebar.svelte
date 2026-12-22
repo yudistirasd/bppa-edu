@@ -28,6 +28,7 @@
     } = $props();
 
     const isAdmin = $derived(page.props.auth?.user?.role === 'admin');
+    const appVersion = $derived(String(page.props.appVersion ?? '1.0.0'));
 
     const mainNavItems = $derived<NavItem[]>([
         {
@@ -58,7 +59,7 @@
 </script>
 
 <Sidebar collapsible="icon" variant="inset">
-    <SidebarHeader>
+    <SidebarHeader class="border-b border-sidebar-border/70 pb-2">
         <SidebarMenu>
             <SidebarMenuItem>
                 <SidebarMenuButton size="lg" asChild>
@@ -80,8 +81,20 @@
         <NavMain items={mainNavItems} />
     </SidebarContent>
 
-    <SidebarFooter>
+    <SidebarFooter class="border-t border-sidebar-border/70 pt-2">
         <NavUser />
+        <div
+            class="mt-1 flex items-center justify-between border-t border-sidebar-border/50 px-2 pt-2.5 pb-1 group-data-[collapsible=icon]:hidden"
+        >
+            <span class="text-[11px] text-sidebar-foreground/65">
+                BBP Academy Portal
+            </span>
+            <span
+                class="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[11px] text-sidebar-foreground/85"
+            >
+                v{appVersion}
+            </span>
+        </div>
     </SidebarFooter>
 </Sidebar>
 {@render children?.()}

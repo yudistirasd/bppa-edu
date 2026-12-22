@@ -1,0 +1,109 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\BlogPost;
+use App\Models\CourseClass;
+use App\Models\CourseMaterial;
+use App\Models\CourseSchedule;
+use App\Models\LandingSection;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class DashboardController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $user = $request->user();
+        $isAdmin = $user?->role === 'admin';
+
+        if (! $isAdmin) {
+            return Inertia::render('Dashboard', [
+                'isAdmin' => false,
+                'stats' => null,
+                'recentClasses' => [],
+                'activeSchedules' => [],
+                'recentPosts' => [],
+            ]);
+        }
+
+        $stats = [
+            'classesTotal' => CourseClass::count(),
+            'classesActive' => CourseClass::where('is_active', true)->count(),
+            'classesRecommended' => CourseClass::where('is_recommended_package', true)->count(),
+            'materialsTotal' => CourseMaterial::count(),
+            'materialsWithFile' => CourseMaterial::whereNotNull('material_file_path')->count(),
+            'materialsWithAssignment' => CourseMaterial::where('has_assignment', true)->count(),
+            'materialsFinalProject' => CourseMaterial::where('is_final_project', true)->count(),
+            'schedulesActive' => CourseSchedule::where('is_active', true)->count(),
+            'postsTotal' => BlogPost::count(),
+            'postsPublished' => BlogPost::where('is_published', true)->count(),
+            'postsDraft' => BlogPost::where('is_published', false)->count(),
+            'landingSectionsTotal' => LandingSection::count(),
+            'landingSectionsVisible' => LandingSection::where('is_visible', true)->count(),
+            'usersTotal' => User::count(),
+            'usersAdmin' => User::where('role', 'admin')->count(),
+        ];
+
+        $recentClasses = CourseClass::query()
+            ->withCount(['materials', 'schedules'])
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->limit(6)
+            ->get([
+                'id',
+                'slug',
+                'name',
+                'category',
+                'total_meetings',
+                'quota',
+                'is_active',
+                'is_recommended_package',
+            ]);
+
+        $activeSchedules = CourseSchedule::query()
+            ->with('courseClass:id,name,slug')
+            ->where('is_active', true)
+            ->latest('updated_at')
+            ->limit(6)
+            ->get([
+                'id',
+                'course_class_id',
+                'session1_day',
+                'session1_slots',
+                'session2_day',
+                'session2_time',
+            ])
+            ->map(fn (CourseSchedule $schedule) => [
+                'id' => $schedule->id,
+                'className' => $schedule->courseClass?->name ?? 'Kelas tidak ditemukan',
+                'classSlug' => $schedule->courseClass?->slug,
+                'session1Day' => $schedule->session1_day,
+                'session1Slots' => $schedule->session1_slots ?? [],
+                'session2Day' => $schedule->session2_day,
+                'session2Time' => $schedule->session2_time,
+            ]);
+
+        $recentPosts = BlogPost::query()
+            ->latest('updated_at')
+            ->limit(5)
+            ->get([
+                'id',
+                'slug',
+                'title',
+                'category',
+                'published_label',
+                'is_published',
+            ]);
+
+        return Inertia::render('Dashboard', [
+            'isAdmin' => true,
+            'stats' => $stats,
+            'recentClasses' => $recentClasses,
+            'activeSchedules' => $activeSchedules,
+            'recentPosts' => $recentPosts,
+        ]);
+    }
+}
