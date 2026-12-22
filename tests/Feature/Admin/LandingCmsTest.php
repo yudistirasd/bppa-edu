@@ -185,6 +185,6 @@ class LandingCmsTest extends TestCase
             ->delete("/admin/berita/{$post->id}")
             ->assertRedirect();
 
-        $this->assertDatabaseMissing('blog_posts', ['id' => $post->id]);
+        $this->assertSoftDeleted('blog_posts', ['id' => $post->id]);
     }
 }

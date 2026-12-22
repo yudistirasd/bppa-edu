@@ -8,19 +8,30 @@
 </script>
 
 <script lang="ts">
-    import { untrack } from 'svelte';
+    import { tick, untrack } from 'svelte';
     import { page, router } from '@inertiajs/svelte';
     import BookOpen from '@lucide/svelte/icons/book-open';
     import CalendarDays from '@lucide/svelte/icons/calendar-days';
     import Download from '@lucide/svelte/icons/download';
+    import ExternalLink from '@lucide/svelte/icons/external-link';
+    import Eye from '@lucide/svelte/icons/eye';
+    import Pencil from '@lucide/svelte/icons/pencil';
     import Plus from '@lucide/svelte/icons/plus';
     import Save from '@lucide/svelte/icons/save';
     import Trash2 from '@lucide/svelte/icons/trash-2';
+    import X from '@lucide/svelte/icons/x';
     import AppHead from '@/components/AppHead.svelte';
     import ConfirmDeleteDialog from '@/components/admin/ConfirmDeleteDialog.svelte';
     import FileUploadField from '@/components/admin/FileUploadField.svelte';
     import InputError from '@/components/InputError.svelte';
     import { Button } from '@/components/ui/button';
+    import {
+        Dialog,
+        DialogContent,
+        DialogDescription,
+        DialogFooter,
+        DialogTitle,
+    } from '@/components/ui/dialog';
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
     import { showErrorToast } from '@/lib/flash-toast';
@@ -126,6 +137,20 @@
         is_active: true,
     });
 
+    let editingMaterialId = $state<string | null>(null);
+    let materialFormEl = $state<HTMLDivElement | null>(null);
+    let viewClassOpen = $state(false);
+    let viewMaterialOpen = $state(false);
+    let viewedMaterial = $state<MaterialRecord | null>(null);
+
+    function openViewMaterial(mat: MaterialRecord): void {
+        viewedMaterial = mat;
+        viewMaterialOpen = true;
+    }
+
+    function formatRupiah(amount: number): string {
+        return `Rp ${amount.toLocaleString('id-ID')}`;
+    }
     let newMaterial = $state({
         meeting_label: '',
         title: '',
@@ -138,6 +163,49 @@
         material_file: null as File | null,
         assignment_file: null as File | null,
     });
+    const editingMaterial = $derived(
+        selectedClass?.materials.find((m) => m.id === editingMaterialId) ?? null,
+    );
+
+    function resetMaterialForm(): void {
+        editingMaterialId = null;
+        newMaterial = {
+            meeting_label: '',
+            title: '',
+            targetsText: '',
+            deliverable: '',
+            has_assignment: true,
+            assignment_instruction: '',
+            is_final_project: false,
+            cover_image: null,
+            material_file: null,
+            assignment_file: null,
+        };
+        materialCoverFiles = [];
+        materialDocFiles = [];
+        assignmentDocFiles = [];
+    }
+
+    async function startEditMaterial(mat: MaterialRecord): Promise<void> {
+        editingMaterialId = mat.id;
+        newMaterial = {
+            meeting_label: mat.meeting_label,
+            title: mat.title,
+            targetsText: (mat.targets ?? []).join('\n'),
+            deliverable: mat.deliverable,
+            has_assignment: mat.has_assignment,
+            assignment_instruction: mat.assignment_instruction ?? '',
+            is_final_project: mat.is_final_project,
+            cover_image: null,
+            material_file: null,
+            assignment_file: null,
+        };
+        materialCoverFiles = [];
+        materialDocFiles = [];
+        assignmentDocFiles = [];
+        await tick();
+        materialFormEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
 
     let newSchedule = $state({
         session1_day: 'Senin',
@@ -196,6 +264,7 @@
 
     $effect(() => {
         loadClassIntoForm(selectedClass);
+        resetMaterialForm();
     });
 
     function saveClass(): void {
@@ -256,7 +325,7 @@
         const target = selectedClass;
         pendingDelete = {
             title: 'Hapus Kelas Ini?',
-            description: `Kelas "${target.name}" beserta materi dan jadwalnya akan dihapus permanen.`,
+            description: `Kelas "${target.name}" akan disembunyikan (soft delete). File media tidak ikut terhapus — hapus manual melalui Settings → Disk Usage.`,
             action: () => {
                 deleting = true;
                 router.delete(`/admin/classes/${target.id}`, {
@@ -276,53 +345,49 @@
         confirmOpen = true;
     }
 
-    function addMaterial(): void {
+    function saveMaterial(): void {
         if (!selectedClass) return;
         saving = true;
-        router.post(
-            `/admin/classes/${selectedClass.id}/materials`,
-            {
-                meeting_label: newMaterial.meeting_label,
-                title: newMaterial.title,
-                targets: newMaterial.targetsText.split('\n').map((s) => s.trim()).filter(Boolean),
-                deliverable: newMaterial.deliverable,
-                has_assignment: newMaterial.has_assignment,
-                assignment_instruction: newMaterial.assignment_instruction || null,
-                is_final_project: newMaterial.is_final_project,
-                cover_image: newMaterial.cover_image,
-                material_file: newMaterial.material_file,
-                assignment_file: newMaterial.assignment_file,
-            },
-            {
+        const payload = {
+            meeting_label: newMaterial.meeting_label,
+            title: newMaterial.title,
+            targets: newMaterial.targetsText.split('\n').map((s) => s.trim()).filter(Boolean),
+            deliverable: newMaterial.deliverable,
+            has_assignment: newMaterial.has_assignment,
+            assignment_instruction: newMaterial.assignment_instruction || null,
+            is_final_project: newMaterial.is_final_project,
+            ...(newMaterial.cover_image ? { cover_image: newMaterial.cover_image } : {}),
+            ...(newMaterial.material_file ? { material_file: newMaterial.material_file } : {}),
+            ...(newMaterial.assignment_file ? { assignment_file: newMaterial.assignment_file } : {}),
+        };
+
+        if (editingMaterialId) {
+            router.post(
+                `/admin/materials/${editingMaterialId}`,
+                { ...payload, _method: 'put' },
+                {
+                    forceFormData: true,
+                    preserveScroll: true,
+                    onSuccess: () => resetMaterialForm(),
+                    onError: (errors) => showErrorToast(errors),
+                    onFinish: () => (saving = false),
+                },
+            );
+        } else {
+            router.post(`/admin/classes/${selectedClass.id}/materials`, payload, {
                 forceFormData: true,
                 preserveScroll: true,
-                onSuccess: () => {
-                    newMaterial = {
-                        meeting_label: '',
-                        title: '',
-                        targetsText: '',
-                        deliverable: '',
-                        has_assignment: true,
-                        assignment_instruction: '',
-                        is_final_project: false,
-                        cover_image: null,
-                        material_file: null,
-                        assignment_file: null,
-                    };
-                    materialCoverFiles = [];
-                    materialDocFiles = [];
-                    assignmentDocFiles = [];
-                },
+                onSuccess: () => resetMaterialForm(),
                 onError: (errors) => showErrorToast(errors),
                 onFinish: () => (saving = false),
-            },
-        );
+            });
+        }
     }
 
     function requestDeleteMaterial(mat: MaterialRecord): void {
         pendingDelete = {
             title: 'Hapus Materi Ini?',
-            description: `Materi "${mat.title}" (${mat.meeting_label}) akan dihapus permanen.`,
+            description: `Materi "${mat.title}" (${mat.meeting_label}) akan disembunyikan (soft delete). File media tidak ikut terhapus — hapus manual melalui Settings → Disk Usage.`,
             action: () => {
                 deleting = true;
                 router.delete(`/admin/materials/${mat.id}`, {
@@ -330,6 +395,9 @@
                     onSuccess: () => {
                         confirmOpen = false;
                         pendingDelete = null;
+                        if (editingMaterialId === mat.id) {
+                            resetMaterialForm();
+                        }
                     },
                     onError: (errors) => showErrorToast(errors, 'Gagal menghapus materi.'),
                     onFinish: () => {
@@ -469,9 +537,19 @@
                 </div>
 
                 {#if selectedClass}
-                    <Button type="button" variant="destructive" size="sm" onclick={requestDeleteClass}>
-                        <Trash2 class="mr-1.5 size-4" /> Hapus Kelas
-                    </Button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onclick={() => (viewClassOpen = true)}
+                        >
+                            <Eye class="mr-1.5 size-4" /> Lihat Kelas
+                        </Button>
+                        <Button type="button" variant="destructive" size="sm" onclick={requestDeleteClass}>
+                            <Trash2 class="mr-1.5 size-4" /> Hapus Kelas
+                        </Button>
+                    </div>
                 {/if}
             </div>
 
@@ -616,7 +694,11 @@
                 <div class="mt-5 space-y-6">
                     <div class="space-y-3">
                         {#each selectedClass.materials as mat (mat.id)}
-                            <div class="flex flex-col justify-between gap-3 rounded-lg border p-4 sm:flex-row sm:items-start">
+                            <div
+                                class="flex flex-col justify-between gap-3 rounded-lg border p-4 transition-colors sm:flex-row sm:items-start {editingMaterialId === mat.id
+                                    ? 'border-primary bg-primary/5'
+                                    : ''}"
+                            >
                                 <div class="flex flex-col gap-3 sm:flex-row sm:items-start">
                                     {#if mat.resolved_cover_url}
                                         <img
@@ -660,15 +742,60 @@
                                     </div>
                                 </div>
                                 </div>
-                                <Button type="button" variant="ghost" size="icon" onclick={() => requestDeleteMaterial(mat)}>
-                                    <Trash2 class="size-4 text-destructive" />
-                                </Button>
+                                <div class="flex shrink-0 items-center gap-1">
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label={`Lihat ${mat.title}`}
+                                        onclick={() => openViewMaterial(mat)}
+                                    >
+                                        <Eye class="size-4" />
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label={`Edit ${mat.title}`}
+                                        onclick={() => startEditMaterial(mat)}
+                                    >
+                                        <Pencil class="size-4" />
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label={`Hapus ${mat.title}`}
+                                        onclick={() => requestDeleteMaterial(mat)}
+                                    >
+                                        <Trash2 class="size-4 text-destructive" />
+                                    </Button>
+                                </div>
                             </div>
                         {/each}
                     </div>
 
-                    <div class="space-y-4 rounded-lg border bg-muted/30 p-4">
-                        <h3 class="text-sm font-bold">Tambah Materi &amp; Upload Modul/Tugas</h3>
+                    <div
+                        bind:this={materialFormEl}
+                        class="scroll-mt-6 space-y-4 rounded-lg border bg-muted/30 p-4"
+                    >
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <h3 class="text-sm font-bold">
+                                {editingMaterial
+                                    ? `Edit Materi: ${editingMaterial.title}`
+                                    : 'Tambah Materi & Upload Modul/Tugas'}
+                            </h3>
+                            {#if editingMaterial}
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onclick={resetMaterialForm}
+                                >
+                                    <X class="mr-1.5 size-3.5" /> Batal Edit
+                                </Button>
+                            {/if}
+                        </div>
                         <div class="grid gap-3 sm:grid-cols-2">
                             <div class="grid gap-1">
                                 <Label>Label Pertemuan</Label>
@@ -723,6 +850,7 @@
                                 accept=".jpg,.jpeg,.png,.webp"
                                 maxSizeMb={1}
                                 previewAspectClass="aspect-1055/1491"
+                                existingUrl={editingMaterial?.resolved_cover_url ?? null}
                                 error={errors.cover_image}
                                 bind:files={materialCoverFiles}
                                 onchange={(selected) => {
@@ -731,7 +859,9 @@
                             />
                             <FileUploadField
                                 label="File Modul (opsional)"
-                                hint="PDF/PPT/DOC/ZIP · Maks. 20 MB"
+                                hint={editingMaterial?.material_file_name
+                                    ? `Saat ini: ${editingMaterial.material_file_name} (biarkan kosong jika tidak diganti)`
+                                    : 'PDF/PPT/DOC/ZIP · Maks. 20 MB'}
                                 accept=".pdf,.ppt,.pptx,.doc,.docx,.zip"
                                 maxSizeMb={20}
                                 error={errors.material_file}
@@ -742,7 +872,9 @@
                             />
                             <FileUploadField
                                 label="File Lampiran Tugas (opsional)"
-                                hint="PDF/DOC/ZIP · Maks. 20 MB"
+                                hint={editingMaterial?.assignment_file_name
+                                    ? `Saat ini: ${editingMaterial.assignment_file_name} (biarkan kosong jika tidak diganti)`
+                                    : 'PDF/DOC/ZIP · Maks. 20 MB'}
                                 accept=".pdf,.doc,.docx,.zip"
                                 maxSizeMb={20}
                                 error={errors.assignment_file}
@@ -752,9 +884,20 @@
                                 }}
                             />
                         </div>
-                        <Button type="button" onclick={addMaterial} disabled={saving}>
-                            <Plus class="mr-1.5 size-4" /> Tambah Materi
-                        </Button>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <Button type="button" onclick={saveMaterial} disabled={saving}>
+                                {#if editingMaterial}
+                                    <Save class="mr-1.5 size-4" /> Simpan Perubahan Materi
+                                {:else}
+                                    <Plus class="mr-1.5 size-4" /> Tambah Materi
+                                {/if}
+                            </Button>
+                            {#if editingMaterial}
+                                <Button type="button" variant="outline" onclick={resetMaterialForm}>
+                                    Batal
+                                </Button>
+                            {/if}
+                        </div>
                     </div>
                 </div>
             {:else if activeTab === 'schedules' && selectedClass}
@@ -814,6 +957,254 @@
         </div>
     </div>
 </div>
+
+<Dialog bind:open={viewClassOpen}>
+    <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        {#if selectedClass}
+            <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                        {selectedClass.category}
+                    </span>
+                    <span
+                        class="rounded px-2 py-0.5 text-xs font-semibold {selectedClass.is_active
+                            ? 'bg-green-500/15 text-green-700 dark:text-green-300'
+                            : 'bg-muted text-muted-foreground'}"
+                    >
+                        {selectedClass.is_active ? 'Aktif' : 'Nonaktif'}
+                    </span>
+                    {#if selectedClass.is_recommended_package}
+                        <span class="rounded bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                            Rekomendasi
+                        </span>
+                    {/if}
+                    {#if selectedClass.has_final_project}
+                        <span class="rounded bg-blue-500/15 px-2 py-0.5 text-xs font-semibold text-blue-700 dark:text-blue-300">
+                            Proyek Akhir
+                        </span>
+                    {/if}
+                </div>
+                <DialogTitle class="text-xl font-bold">{selectedClass.name}</DialogTitle>
+                <DialogDescription class="text-sm text-muted-foreground">
+                    {selectedClass.summary}
+                </DialogDescription>
+            </div>
+
+            <div class="mt-2 grid gap-5 sm:grid-cols-12">
+                {#if selectedClass.resolved_cover_url}
+                    <div class="sm:col-span-4">
+                        <img
+                            src={selectedClass.resolved_cover_url}
+                            alt={`Cover ${selectedClass.name}`}
+                            class="aspect-1055/1491 w-full rounded-lg border bg-slate-900 object-contain"
+                        />
+                    </div>
+                {/if}
+                <div class="{selectedClass.resolved_cover_url ? 'sm:col-span-8' : 'sm:col-span-12'} space-y-4">
+                    <div class="grid grid-cols-2 gap-3 rounded-lg border bg-muted/30 p-3 text-sm">
+                        <div>
+                            <p class="text-xs text-muted-foreground">Total Pertemuan</p>
+                            <p class="font-semibold">{selectedClass.total_meetings}x pertemuan</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-muted-foreground">Kuota</p>
+                            <p class="font-semibold">{selectedClass.quota} peserta</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-muted-foreground">Biaya Paket</p>
+                            <p class="font-semibold">{formatRupiah(selectedClass.package_fee)}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-muted-foreground">Per Pertemuan</p>
+                            <p class="font-semibold">{formatRupiah(selectedClass.per_meeting_fee)}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-muted-foreground">Biaya Pendaftaran</p>
+                            <p class="font-semibold">{formatRupiah(selectedClass.registration_fee)}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-muted-foreground">Standar Lulus</p>
+                            <p class="font-semibold">{selectedClass.passing_score}</p>
+                        </div>
+                    </div>
+
+                    {#if selectedClass.package_discount_note}
+                        <p class="text-xs text-muted-foreground">
+                            Catatan diskon: <span class="font-medium text-foreground">{selectedClass.package_discount_note}</span>
+                        </p>
+                    {/if}
+
+                    {#if selectedClass.outputs.length > 0}
+                        <div>
+                            <h4 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Output / Hasil Belajar
+                            </h4>
+                            <ul class="mt-1.5 list-disc space-y-1 pl-4 text-sm">
+                                {#each selectedClass.outputs as item (item)}
+                                    <li>{item}</li>
+                                {/each}
+                            </ul>
+                        </div>
+                    {/if}
+
+                    {#if selectedClass.graduation_documents.length > 0}
+                        <div>
+                            <h4 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Dokumen Kelulusan
+                            </h4>
+                            <div class="mt-1.5 flex flex-wrap gap-1.5">
+                                {#each selectedClass.graduation_documents as doc (doc)}
+                                    <span class="rounded-md border bg-background px-2 py-0.5 text-xs font-medium">
+                                        {doc}
+                                    </span>
+                                {/each}
+                            </div>
+                        </div>
+                    {/if}
+
+                    {#if selectedClass.has_final_project && selectedClass.final_project_brief}
+                        <div>
+                            <h4 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Brief Proyek Akhir
+                            </h4>
+                            <p class="mt-1 text-sm text-muted-foreground">{selectedClass.final_project_brief}</p>
+                        </div>
+                    {/if}
+
+                    <div class="flex flex-wrap gap-4 border-t pt-3 text-xs text-muted-foreground">
+                        <span>{selectedClass.materials.length} materi &amp; tugas</span>
+                        <span>{selectedClass.schedules.length} jadwal reguler</span>
+                    </div>
+                </div>
+            </div>
+
+            <DialogFooter class="mt-2 gap-2 sm:justify-between">
+                <Button variant="outline" asChild>
+                    {#snippet children(props)}
+                        <a
+                            {...props}
+                            href={`/kelas/${selectedClass.slug}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            <ExternalLink class="mr-1.5 size-4" /> Buka Halaman Publik
+                        </a>
+                    {/snippet}
+                </Button>
+                <Button type="button" onclick={() => (viewClassOpen = false)}>Tutup</Button>
+            </DialogFooter>
+        {/if}
+    </DialogContent>
+</Dialog>
+
+<Dialog bind:open={viewMaterialOpen}>
+    <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        {#if viewedMaterial}
+            <div class="space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="rounded bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
+                        {viewedMaterial.meeting_label}
+                    </span>
+                    {#if viewedMaterial.has_assignment}
+                        <span class="rounded bg-blue-500/15 px-2 py-0.5 text-xs font-semibold text-blue-700 dark:text-blue-300">
+                            Ada Tugas Praktik
+                        </span>
+                    {/if}
+                    {#if viewedMaterial.is_final_project}
+                        <span class="rounded bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                            Proyek Akhir
+                        </span>
+                    {/if}
+                </div>
+                <DialogTitle class="text-xl font-bold">{viewedMaterial.title}</DialogTitle>
+                <DialogDescription class="text-sm text-muted-foreground">
+                    Hasil karya: {viewedMaterial.deliverable}
+                </DialogDescription>
+            </div>
+
+            <div class="mt-2 grid gap-5 sm:grid-cols-12">
+                {#if viewedMaterial.resolved_cover_url}
+                    <div class="sm:col-span-4">
+                        <img
+                            src={viewedMaterial.resolved_cover_url}
+                            alt={`Cover ${viewedMaterial.title}`}
+                            class="aspect-1055/1491 w-full rounded-lg border bg-slate-900 object-contain"
+                        />
+                    </div>
+                {/if}
+                <div class="{viewedMaterial.resolved_cover_url ? 'sm:col-span-8' : 'sm:col-span-12'} space-y-4">
+                    {#if viewedMaterial.targets.length > 0}
+                        <div>
+                            <h4 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Target Pencapaian
+                            </h4>
+                            <ul class="mt-1.5 list-disc space-y-1 pl-4 text-sm">
+                                {#each viewedMaterial.targets as target (target)}
+                                    <li>{target}</li>
+                                {/each}
+                            </ul>
+                        </div>
+                    {/if}
+
+                    {#if viewedMaterial.has_assignment && viewedMaterial.assignment_instruction}
+                        <div>
+                            <h4 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Instruksi Tugas
+                            </h4>
+                            <p class="mt-1 whitespace-pre-line text-sm text-muted-foreground">
+                                {viewedMaterial.assignment_instruction}
+                            </p>
+                        </div>
+                    {/if}
+
+                    {#if viewedMaterial.material_file_path || viewedMaterial.assignment_file_path}
+                        <div class="space-y-2 border-t pt-3">
+                            <h4 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                                Berkas Lampiran
+                            </h4>
+                            <div class="flex flex-wrap gap-3 text-sm">
+                                {#if viewedMaterial.material_file_path}
+                                    <a
+                                        href={`/admin/materials/${viewedMaterial.id}/download/material`}
+                                        class="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
+                                    >
+                                        <Download class="size-4" />
+                                        Modul: {viewedMaterial.material_file_name}
+                                    </a>
+                                {/if}
+                                {#if viewedMaterial.assignment_file_path}
+                                    <a
+                                        href={`/admin/materials/${viewedMaterial.id}/download/assignment`}
+                                        class="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
+                                    >
+                                        <Download class="size-4" />
+                                        Tugas: {viewedMaterial.assignment_file_name}
+                                    </a>
+                                {/if}
+                            </div>
+                        </div>
+                    {/if}
+                </div>
+            </div>
+
+            <DialogFooter class="mt-2 gap-2 sm:justify-between">
+                <Button
+                    type="button"
+                    variant="outline"
+                    onclick={() => {
+                        if (!viewedMaterial) return;
+                        const target = viewedMaterial;
+                        viewMaterialOpen = false;
+                        startEditMaterial(target);
+                    }}
+                >
+                    <Pencil class="mr-1.5 size-4" /> Edit Materi
+                </Button>
+                <Button type="button" onclick={() => (viewMaterialOpen = false)}>Tutup</Button>
+            </DialogFooter>
+        {/if}
+    </DialogContent>
+</Dialog>
 
 <ConfirmDeleteDialog
     bind:open={confirmOpen}

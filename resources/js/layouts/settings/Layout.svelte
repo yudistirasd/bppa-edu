@@ -43,6 +43,7 @@
     ]);
 
     const url = currentUrlState();
+    const isWidePage = $derived(url.currentUrl.startsWith('/settings/disk-usage'));
 </script>
 
 <div class="px-4 py-6">
@@ -80,8 +81,8 @@
 
         <Separator class="my-6 lg:hidden" />
 
-        <div class="flex-1 md:max-w-2xl">
-            <section class="max-w-xl space-y-12">
+        <div class="min-w-0 flex-1 {isWidePage ? '' : 'md:max-w-2xl'}">
+            <section class="{isWidePage ? 'w-full space-y-8' : 'max-w-xl space-y-12'}">
                 {@render children?.()}
             </section>
         </div>

@@ -94,7 +94,6 @@ class BlogPostController extends Controller
         ];
 
         if ($request->hasFile('cover_image')) {
-            $this->mediaStorage->delete($blogPost->cover_disk, $blogPost->cover_path);
             $uploaded = $this->mediaStorage->uploadImage(
                 $request->file('cover_image'),
                 "blog/{$slug}",
@@ -116,7 +115,6 @@ class BlogPostController extends Controller
 
     public function destroy(BlogPost $blogPost): RedirectResponse
     {
-        $this->mediaStorage->delete($blogPost->cover_disk, $blogPost->cover_path);
         $blogPost->delete();
         $this->landingContent->forgetCache();
 

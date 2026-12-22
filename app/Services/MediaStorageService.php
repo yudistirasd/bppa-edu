@@ -2,8 +2,13 @@
 
 namespace App\Services;
 
+use App\Models\BlogPost;
+use App\Models\CourseClass;
+use App\Models\CourseMaterial;
+use App\Models\LandingSection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -240,7 +245,126 @@ class MediaStorageService
     }
 
     /**
-     * Compute disk usage stats across the active media disk.
+     * Collect active storage paths with display metadata (original name, download route).
+     *
+     * @return array<string, array{label: string, display_name: string|null, download_url: string|null}>
+     */
+    public function getReferencedMeta(): array
+    {
+        $refs = [];
+        $addRef = function (
+            ?string $path,
+            string $label,
+            ?string $displayName = null,
+            ?string $downloadUrl = null,
+        ) use (&$refs): void {
+            if ($path === null) {
+                return;
+            }
+            $normalized = ltrim(trim($path), '/');
+            if ($normalized === '') {
+                return;
+            }
+            if (! isset($refs[$normalized])) {
+                $refs[$normalized] = [
+                    'label' => $label,
+                    'display_name' => $displayName ?: null,
+                    'download_url' => $downloadUrl ?: null,
+                ];
+            } elseif ($refs[$normalized]['display_name'] === null && $displayName) {
+                $refs[$normalized]['display_name'] = $displayName;
+                $refs[$normalized]['download_url'] = $downloadUrl ?: $refs[$normalized]['download_url'];
+            }
+        };
+
+        $prefixes = ['landing', 'blog', 'classes', 'materials', 'assignments'];
+        $scanValue = function (mixed $node, string $label) use (&$scanValue, $addRef, $prefixes): void {
+            if (is_string($node)) {
+                foreach ($prefixes as $prefix) {
+                    $pattern = '#(?:^|/|["\'])('.preg_quote($prefix, '#').'/[A-Za-z0-9\-_./]+\.(?:webp|jpe?g|png|gif|pdf|pptx?|docx?|zip))#i';
+                    if (preg_match_all($pattern, $node, $matches)) {
+                        foreach ($matches[1] as $matchedPath) {
+                            $addRef($matchedPath, $label);
+                        }
+                    }
+                }
+
+                return;
+            }
+
+            if (is_array($node)) {
+                foreach ($node as $item) {
+                    $scanValue($item, $label);
+                }
+            }
+        };
+
+        if (Schema::hasTable('blog_posts')) {
+            BlogPost::query()->select(['title', 'cover_path', 'content'])->chunk(100, function ($posts) use ($addRef, $scanValue): void {
+                foreach ($posts as $post) {
+                    $addRef($post->cover_path, 'Berita', $post->title ? "Cover: {$post->title}" : null);
+                    $scanValue($post->content, 'Berita');
+                }
+            });
+        }
+
+        if (Schema::hasTable('course_classes')) {
+            CourseClass::query()->select(['name', 'cover_path'])->chunk(100, function ($classes) use ($addRef): void {
+                foreach ($classes as $class) {
+                    $addRef($class->cover_path, 'Kelas', $class->name ? "Cover: {$class->name}" : null);
+                }
+            });
+        }
+
+        if (Schema::hasTable('course_materials')) {
+            CourseMaterial::query()
+                ->whereHas('courseClass')
+                ->select(['id', 'title', 'cover_path', 'material_file_path', 'material_file_name', 'assignment_file_path', 'assignment_file_name'])
+                ->chunk(100, function ($materials) use ($addRef): void {
+                    foreach ($materials as $material) {
+                        $addRef($material->cover_path, 'Materi', $material->title ? "Cover: {$material->title}" : null);
+                        $addRef(
+                            $material->material_file_path,
+                            'Materi',
+                            $material->material_file_name,
+                            $material->material_file_path ? "/admin/materials/{$material->id}/download/material" : null,
+                        );
+                        $addRef(
+                            $material->assignment_file_path,
+                            'Tugas',
+                            $material->assignment_file_name,
+                            $material->assignment_file_path ? "/admin/materials/{$material->id}/download/assignment" : null,
+                        );
+                    }
+                });
+        }
+
+        if (Schema::hasTable('landing_sections')) {
+            LandingSection::query()->select(['payload'])->chunk(100, function ($sections) use ($scanValue): void {
+                foreach ($sections as $section) {
+                    $scanValue($section->payload, 'Konten Landing');
+                }
+            });
+        }
+
+        return $refs;
+    }
+
+    /**
+     * Collect all storage paths currently referenced by active (non-soft-deleted) records.
+     *
+     * @return array<string, string> Map of normalized path => source label
+     */
+    public function getReferencedPaths(): array
+    {
+        return array_map(
+            fn (array $meta): string => $meta['label'],
+            $this->getReferencedMeta(),
+        );
+    }
+
+    /**
+     * Compute disk usage stats across the active media disk and annotate live DB references.
      *
      * @return array{
      *     disk: string,
@@ -250,8 +374,11 @@ class MediaStorageService
      *     remaining_bytes: int,
      *     percentage: float,
      *     file_count: int,
+     *     in_use_count: int,
+     *     orphan_count: int,
      *     categories: array<int, array{key: string, label: string, file_count: int, bytes: int}>,
-     *     largest_files: array<int, array{path: string, size_bytes: int, last_modified: int|null, category: string}>,
+     *     largest_files: array<int, array{path: string, size_bytes: int, last_modified: int|null, category: string, in_use: bool, used_by: string|null, can_delete: bool}>,
+     *     files: array<int, array{path: string, size_bytes: int, last_modified: int|null, category: string, in_use: bool, used_by: string|null, can_delete: bool}>,
      *     checked_at: string,
      *     error: string|null
      * }
@@ -262,11 +389,47 @@ class MediaStorageService
             $this->forgetUsageCache();
         }
 
-        return Cache::remember(
+        $stats = Cache::remember(
             self::USAGE_CACHE_KEY,
             self::USAGE_CACHE_TTL_SECONDS,
             fn (): array => $this->scanDisk(),
         );
+
+        $references = $this->getReferencedMeta();
+        $annotate = function (array $entry) use ($references, $stats): array {
+            $normalized = ltrim(trim($entry['path']), '/');
+            $meta = $references[$normalized] ?? null;
+            $usedBy = $meta['label'] ?? null;
+
+            return [
+                ...$entry,
+                'url' => $entry['url'] ?? $this->url($stats['disk'] ?? null, $entry['path']),
+                'display_name' => $meta['display_name'] ?? null,
+                'download_url' => $meta['download_url'] ?? null,
+                'in_use' => $usedBy !== null,
+                'used_by' => $usedBy,
+                'can_delete' => $usedBy === null,
+            ];
+        };
+
+        $files = array_map($annotate, $stats['files'] ?? $stats['largest_files'] ?? []);
+        $inUseCount = 0;
+        $orphanCount = 0;
+        foreach ($files as $file) {
+            if ($file['in_use']) {
+                $inUseCount++;
+            } else {
+                $orphanCount++;
+            }
+        }
+
+        return [
+            ...$stats,
+            'in_use_count' => $inUseCount,
+            'orphan_count' => $orphanCount,
+            'files' => $files,
+            'largest_files' => array_slice($files, 0, 10),
+        ];
     }
 
     /**
@@ -344,9 +507,11 @@ class MediaStorageService
 
                 $fileEntries[] = [
                     'path' => $path,
+                    'url' => $this->url($disk, $path),
                     'size_bytes' => $size,
                     'last_modified' => $lastModified,
                     'category' => self::CATEGORY_LABELS[$categoryKey],
+                    'category_key' => $categoryKey,
                 ];
             }
 
@@ -367,6 +532,7 @@ class MediaStorageService
                 'percentage' => $percentage,
                 'file_count' => count($files),
                 'categories' => $categories,
+                'files' => $fileEntries,
                 'largest_files' => array_slice($fileEntries, 0, 10),
                 'checked_at' => $checkedAt,
                 'error' => null,
@@ -381,6 +547,7 @@ class MediaStorageService
                 'percentage' => 0.0,
                 'file_count' => 0,
                 'categories' => $emptyCategories,
+                'files' => [],
                 'largest_files' => [],
                 'checked_at' => $checkedAt,
                 'error' => 'Tidak dapat membaca penyimpanan media ('.$disk.'): '.$e->getMessage(),

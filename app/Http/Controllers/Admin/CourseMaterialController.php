@@ -95,7 +95,6 @@ class CourseMaterialController extends Controller
         ];
 
         if ($request->hasFile('cover_image')) {
-            $this->mediaStorage->delete($courseMaterial->cover_disk, $courseMaterial->cover_path);
             $uploaded = $this->mediaStorage->uploadImage(
                 $request->file('cover_image'),
                 "materials/{$courseMaterial->courseClass->slug}/covers",
@@ -107,7 +106,6 @@ class CourseMaterialController extends Controller
         }
 
         if ($request->hasFile('material_file')) {
-            $this->mediaStorage->delete($courseMaterial->material_file_disk, $courseMaterial->material_file_path);
             $file = $request->file('material_file');
             $uploaded = $this->mediaStorage->upload(
                 $file,
@@ -120,7 +118,6 @@ class CourseMaterialController extends Controller
         }
 
         if ($request->hasFile('assignment_file')) {
-            $this->mediaStorage->delete($courseMaterial->material_file_disk, $courseMaterial->assignment_file_path);
             $file = $request->file('assignment_file');
             $uploaded = $this->mediaStorage->upload(
                 $file,
@@ -142,10 +139,6 @@ class CourseMaterialController extends Controller
 
     public function destroy(CourseMaterial $courseMaterial): RedirectResponse
     {
-        $this->mediaStorage->delete($courseMaterial->cover_disk, $courseMaterial->cover_path);
-        $this->mediaStorage->delete($courseMaterial->material_file_disk, $courseMaterial->material_file_path);
-        $this->mediaStorage->delete($courseMaterial->material_file_disk, $courseMaterial->assignment_file_path);
-
         $courseMaterial->delete();
         $this->landingContent->forgetCache();
 

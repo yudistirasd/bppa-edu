@@ -85,7 +85,6 @@ class CourseClassController extends Controller
         unset($validated['cover_image']);
 
         if ($request->hasFile('cover_image')) {
-            $this->mediaStorage->delete($courseClass->cover_disk, $courseClass->cover_path);
             $uploaded = $this->mediaStorage->uploadImage(
                 $request->file('cover_image'),
                 "classes/{$validated['slug']}",
@@ -106,7 +105,6 @@ class CourseClassController extends Controller
 
     public function destroy(CourseClass $courseClass): RedirectResponse
     {
-        $this->mediaStorage->delete($courseClass->cover_disk, $courseClass->cover_path);
         $courseClass->delete();
         $this->landingContent->forgetCache();
 

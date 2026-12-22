@@ -29,6 +29,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::middleware('admin')->group(function () {
         Route::get('settings/disk-usage', [DiskUsageController::class, 'edit'])->name('disk-usage.edit');
         Route::post('settings/disk-usage/refresh', [DiskUsageController::class, 'refresh'])->name('disk-usage.refresh');
+        Route::delete('settings/disk-usage/file', [DiskUsageController::class, 'destroyFile'])->name('disk-usage.file.destroy');
     });
 });
 
