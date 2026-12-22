@@ -274,10 +274,10 @@
                 </span>
                 <div>
                     <p class="text-sm font-semibold text-foreground">
-                        Penyimpanan Aktif: <code class="rounded bg-muted px-1.5 py-0.5 text-xs">{usage.disk}</code>
+                        Penyimpanan Media
                     </p>
                     <p class="text-xs text-muted-foreground">
-                        Driver: {usage.driver.toUpperCase()} · Terakhir diperiksa {new Date(usage.checked_at).toLocaleString('id-ID')}
+                        Terakhir diperiksa {new Date(usage.checked_at).toLocaleString('id-ID')}
                     </p>
                 </div>
             </div>
@@ -415,7 +415,7 @@
                 class="rounded-lg border border-dashed border-border bg-muted/30 p-6 text-center text-sm text-muted-foreground"
             >
                 {allFiles.length === 0
-                    ? `Belum ada file media tersimpan di bucket ${usage.disk}.`
+                    ? 'Belum ada file media tersimpan saat ini.'
                     : 'Tidak ada file media pada filter ini.'}
             </div>
         {:else}
