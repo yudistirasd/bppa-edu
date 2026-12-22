@@ -1,18 +1,16 @@
 <script lang="ts">
-    import AlertTriangle from '@lucide/svelte/icons/alert-triangle';
-    import { Button } from '@/components/ui/button';
+    import LoaderCircle from '@lucide/svelte/icons/loader-circle';
     import {
         Dialog,
         DialogContent,
         DialogDescription,
-        DialogFooter,
         DialogTitle,
     } from '@/components/ui/dialog';
 
     let {
         open = $bindable(false),
         title = 'Yakin ingin menghapus?',
-        description = 'Tindakan ini tidak dapat dibatalkan.',
+        description = 'Data ini akan dihapus.',
         confirmLabel = 'Ya, Hapus',
         cancelLabel = 'Batal',
         loading = false,
@@ -29,33 +27,48 @@
 </script>
 
 <Dialog bind:open>
-    <DialogContent class="sm:max-w-md">
-        <div class="flex flex-col items-center gap-3 pt-2 text-center">
-            <div class="flex size-14 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-                <AlertTriangle class="size-7" />
+    <DialogContent
+        class="rounded-2xl border border-border bg-card p-7 text-center shadow-xl sm:max-w-sm"
+    >
+        <div class="flex flex-col items-center">
+            <div
+                class="mb-5 flex size-20 items-center justify-center rounded-full border-4 border-amber-400/90 bg-amber-50 text-4xl font-semibold text-amber-500 dark:border-amber-500/80 dark:bg-amber-950/40 dark:text-amber-400"
+                aria-hidden="true"
+            >
+                !
             </div>
-            <DialogTitle class="text-lg font-bold">{title}</DialogTitle>
-            <DialogDescription class="text-sm text-muted-foreground">
+
+            <DialogTitle class="text-xl font-bold tracking-tight text-foreground">
+                {title}
+            </DialogTitle>
+
+            <DialogDescription class="mt-2 text-sm leading-relaxed text-muted-foreground">
                 {description}
             </DialogDescription>
+
+            <div class="mt-6 flex w-full items-center justify-center gap-3">
+                <button
+                    type="button"
+                    onclick={onConfirm}
+                    disabled={loading}
+                    class="inline-flex min-h-10 min-w-28 cursor-pointer items-center justify-center gap-2 rounded-lg bg-red-600 px-5 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                    {#if loading}
+                        <LoaderCircle class="size-4 animate-spin" aria-hidden="true" />
+                        Menghapus...
+                    {:else}
+                        {confirmLabel}
+                    {/if}
+                </button>
+                <button
+                    type="button"
+                    onclick={() => (open = false)}
+                    disabled={loading}
+                    class="inline-flex min-h-10 min-w-24 cursor-pointer items-center justify-center rounded-lg bg-slate-200 px-5 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600"
+                >
+                    {cancelLabel}
+                </button>
+            </div>
         </div>
-        <DialogFooter class="mt-4 flex-row justify-center gap-2 sm:justify-center">
-            <Button
-                type="button"
-                variant="outline"
-                onclick={() => (open = false)}
-                disabled={loading}
-            >
-                {cancelLabel}
-            </Button>
-            <Button
-                type="button"
-                variant="destructive"
-                onclick={onConfirm}
-                disabled={loading}
-            >
-                {loading ? 'Memproses...' : confirmLabel}
-            </Button>
-        </DialogFooter>
     </DialogContent>
 </Dialog>

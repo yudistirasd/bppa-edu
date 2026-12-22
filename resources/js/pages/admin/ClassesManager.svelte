@@ -324,8 +324,8 @@
         if (!selectedClass) return;
         const target = selectedClass;
         pendingDelete = {
-            title: 'Hapus Kelas Ini?',
-            description: `Kelas "${target.name}" akan disembunyikan (soft delete). File media tidak ikut terhapus — hapus manual melalui Settings → Disk Usage.`,
+            title: 'Hapus Kelas',
+            description: `Kelas "${target.name}" akan dihapus.`,
             action: () => {
                 deleting = true;
                 router.delete(`/admin/classes/${target.id}`, {
@@ -386,8 +386,8 @@
 
     function requestDeleteMaterial(mat: MaterialRecord): void {
         pendingDelete = {
-            title: 'Hapus Materi Ini?',
-            description: `Materi "${mat.title}" (${mat.meeting_label}) akan disembunyikan (soft delete). File media tidak ikut terhapus — hapus manual melalui Settings → Disk Usage.`,
+            title: 'Hapus Materi',
+            description: `Materi "${mat.title}" (${mat.meeting_label}) akan dihapus.`,
             action: () => {
                 deleting = true;
                 router.delete(`/admin/materials/${mat.id}`, {

@@ -372,8 +372,8 @@
 
 <ConfirmDeleteDialog
     bind:open={confirmOpen}
-    title="Hapus Berita Ini?"
-    description={selectedPost ? `Berita "${selectedPost.title}" akan disembunyikan (soft delete). File media tidak ikut terhapus — hapus manual melalui Settings → Disk Usage.` : 'Berita akan disembunyikan (soft delete). File media harus dihapus manual melalui Settings → Disk Usage.'}
+    title="Hapus Berita"
+    description={selectedPost ? `Berita "${selectedPost.title}" akan dihapus.` : 'Berita akan dihapus.'}
     loading={deleting}
     onConfirm={deletePost}
 />
