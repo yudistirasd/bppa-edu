@@ -1,6 +1,6 @@
 <script lang="ts">
     import AppHead from '@/components/AppHead.svelte';
-    import BlogSection from '@/components/landing/BlogSection.svelte';
+    import BeritaSection from '@/components/landing/BeritaSection.svelte';
     import PublicLayout from '@/layouts/PublicLayout.svelte';
     import type { LandingContent } from '@/data/landing';
 
@@ -11,7 +11,7 @@
     } = $props();
 </script>
 
-<AppHead title="Blog & Pengumuman - BBP Academy">
+<AppHead title="Berita & Pengumuman - BBP Academy">
     <meta
         name="description"
         content="Berita terbaru, panduan pendaftaran, dan informasi kurikulum dari Berkah Bina Prestasi Academy."
@@ -25,7 +25,7 @@
                 Informasi Resmi
             </p>
             <h1 class="mt-1.5 text-3xl font-bold tracking-tight sm:text-4xl">
-                Blog &amp; Pengumuman
+                Berita &amp; Pengumuman
             </h1>
             <p class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-200 sm:text-base">
                 Update jadwal gelombang, panduan peserta, dan informasi penting seputar kursus.
@@ -33,5 +33,5 @@
         </div>
     </section>
 
-    <BlogSection posts={landingContent?.blogPosts} />
+    <BeritaSection posts={landingContent?.blogPosts} />
 </PublicLayout>

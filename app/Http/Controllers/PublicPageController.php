@@ -59,7 +59,14 @@ class PublicPageController extends Controller
 
     public function blog(): Response
     {
-        return Inertia::render('public/BlogIndex', [
+        return Inertia::render('public/BeritaIndex', [
+            'landingContent' => $this->landingContent->getPublicContent(),
+        ]);
+    }
+
+    public function faq(): Response
+    {
+        return Inertia::render('public/Faq', [
             'landingContent' => $this->landingContent->getPublicContent(),
         ]);
     }

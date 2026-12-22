@@ -9,9 +9,13 @@
 
 <script lang="ts">
     import { untrack } from 'svelte';
+    import { cubicOut } from 'svelte/easing';
+    import { slide as slideTransition } from 'svelte/transition';
     import { page, router } from '@inertiajs/svelte';
     import { toast } from 'svelte-sonner';
+    import ChevronDown from '@lucide/svelte/icons/chevron-down';
     import ExternalLink from '@lucide/svelte/icons/external-link';
+    import GripVertical from '@lucide/svelte/icons/grip-vertical';
     import Plus from '@lucide/svelte/icons/plus';
     import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
     import Save from '@lucide/svelte/icons/save';
@@ -79,6 +83,73 @@
     } | null>(null);
     const errors = $derived((page.props.errors ?? {}) as Record<string, string>);
     let uploadingIndex = $state<number | null>(null);
+    let bannerErrors = $state<Record<string, string>>({});
+    let expandedSlideIds = $state<Record<string, boolean>>({});
+    let dragReadySlideIndex = $state<number | null>(null);
+    let draggingSlideIndex = $state<number | null>(null);
+    let dragOverSlideIndex = $state<number | null>(null);
+
+    function toggleSlideExpanded(id: string): void {
+        expandedSlideIds = {
+            ...expandedSlideIds,
+            [id]: !expandedSlideIds[id],
+        };
+    }
+
+    function expandAllSlides(): void {
+        const next: Record<string, boolean> = {};
+        if (Array.isArray(draftPayload)) {
+            for (const slide of draftPayload) {
+                if (slide?.id) next[slide.id] = true;
+            }
+        }
+        expandedSlideIds = next;
+    }
+
+    function collapseAllSlides(): void {
+        expandedSlideIds = {};
+    }
+
+    function handleSlideDragStart(event: DragEvent, idx: number): void {
+        draggingSlideIndex = idx;
+        dragOverSlideIndex = idx;
+        if (event.dataTransfer) {
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/plain', String(idx));
+        }
+    }
+
+    function handleSlideDragOver(event: DragEvent, idx: number): void {
+        if (draggingSlideIndex === null) return;
+        event.preventDefault();
+        if (event.dataTransfer) {
+            event.dataTransfer.dropEffect = 'move';
+        }
+        if (dragOverSlideIndex !== idx) {
+            dragOverSlideIndex = idx;
+        }
+    }
+
+    function handleSlideDrop(event: DragEvent, targetIdx: number): void {
+        if (draggingSlideIndex === null) return;
+        event.preventDefault();
+        const fromIdx = draggingSlideIndex;
+        draggingSlideIndex = null;
+        dragOverSlideIndex = null;
+        dragReadySlideIndex = null;
+
+        if (fromIdx === targetIdx || !Array.isArray(draftPayload)) return;
+        const next = [...draftPayload];
+        const [moved] = next.splice(fromIdx, 1);
+        next.splice(targetIdx, 0, moved);
+        draftPayload = next;
+    }
+
+    function handleSlideDragEnd(): void {
+        draggingSlideIndex = null;
+        dragOverSlideIndex = null;
+        dragReadySlideIndex = null;
+    }
 
     const structuredKeys = new Set([
         'announcement',
@@ -134,12 +205,75 @@
         });
     }
 
+    function normalizeFacilitiesPayload(payload: any): {
+        facilities: Array<{ label: string; image: string | null }>;
+        requirements: string[];
+    } {
+        const rawFacilities = Array.isArray(payload?.facilities)
+            ? payload.facilities
+            : [];
+        const facilities = rawFacilities.map((item: unknown) => {
+            if (typeof item === 'string') {
+                return { label: item, image: null };
+            }
+            const obj = item as { label?: unknown; image?: unknown } | null;
+            const label = String(obj?.label ?? '');
+            const image =
+                typeof obj?.image === 'string' && obj.image.trim() !== ''
+                    ? obj.image.trim()
+                    : null;
+            return { label, image };
+        });
+        const requirements = Array.isArray(payload?.requirements)
+            ? payload.requirements.map((s: unknown) => String(s ?? ''))
+            : [];
+        return { facilities, requirements };
+    }
+
+    function normalizeHeroSlides(list: any): any[] {
+        if (!Array.isArray(list)) return [];
+        return list.map((slide, idx) => ({
+            id: String(slide?.id ?? `slide-${idx + 1}`),
+            layout: slide?.layout === 'image' ? 'image' : 'split',
+            image: typeof slide?.image === 'string' ? slide.image : '',
+            imageAlt: typeof slide?.imageAlt === 'string' ? slide.imageAlt : '',
+            ctaHref: typeof slide?.ctaHref === 'string' ? slide.ctaHref : '',
+            tag: String(slide?.tag ?? ''),
+            headline: String(slide?.headline ?? ''),
+            subtext: String(slide?.subtext ?? ''),
+            promo: {
+                eyebrow: String(slide?.promo?.eyebrow ?? ''),
+                title: String(slide?.promo?.title ?? ''),
+                badge: String(slide?.promo?.badge ?? ''),
+                image: typeof slide?.promo?.image === 'string' ? slide.promo.image : '',
+                imageAlt: typeof slide?.promo?.imageAlt === 'string' ? slide.promo.imageAlt : '',
+                description: String(slide?.promo?.description ?? ''),
+                highlights: Array.isArray(slide?.promo?.highlights)
+                    ? slide.promo.highlights
+                    : [],
+                ctaLabel: String(slide?.promo?.ctaLabel ?? 'Lihat Paket'),
+                ctaHref: String(slide?.promo?.ctaHref ?? '#paket-kursus'),
+            },
+        }));
+    }
+
     function selectSection(key: string): void {
         activeKey = key;
         activeWaveIndex = 0;
         const record = sections[key];
         const cloned = clonePayload(record?.payload);
-        draftPayload = key === 'instructors' ? normalizeInstructors(cloned) : cloned;
+        if (key === 'instructors') {
+            draftPayload = normalizeInstructors(cloned);
+        } else if (key === 'facilities_requirements') {
+            draftPayload = normalizeFacilitiesPayload(cloned);
+        } else if (key === 'hero_slides') {
+            const normalized = normalizeHeroSlides(cloned);
+            draftPayload = normalized;
+            expandedSlideIds = normalized[0]?.id ? { [normalized[0].id]: true } : {};
+            handleSlideDragEnd();
+        } else {
+            draftPayload = cloned;
+        }
         draftVisible = record?.is_visible ?? true;
         jsonText = JSON.stringify(draftPayload, null, 2);
         jsonError = '';
@@ -150,6 +284,21 @@
 
         if (activeKey === 'instructors') {
             payloadToSend = normalizeInstructors(draftPayload);
+        } else if (activeKey === 'hero_slides') {
+            payloadToSend = normalizeHeroSlides(draftPayload);
+        } else if (activeKey === 'facilities_requirements') {
+            const normalized = normalizeFacilitiesPayload(draftPayload);
+            payloadToSend = {
+                facilities: normalized.facilities
+                    .map((item) => ({
+                        label: item.label.trim(),
+                        image: item.image,
+                    }))
+                    .filter((item) => item.label !== ''),
+                requirements: normalized.requirements
+                    .map((s) => s.trim())
+                    .filter(Boolean),
+            };
         } else if (!structuredKeys.has(activeKey)) {
             try {
                 payloadToSend = JSON.parse(jsonText);
@@ -205,7 +354,21 @@
                             const updated = sections[activeKey];
                             if (updated) {
                                 activeWaveIndex = 0;
-                                draftPayload = clonePayload(updated.payload);
+                                const cloned = clonePayload(updated.payload);
+                                if (activeKey === 'instructors') {
+                                    draftPayload = normalizeInstructors(cloned);
+                                } else if (activeKey === 'facilities_requirements') {
+                                    draftPayload = normalizeFacilitiesPayload(cloned);
+                                } else if (activeKey === 'hero_slides') {
+                                    const normalized = normalizeHeroSlides(cloned);
+                                    draftPayload = normalized;
+                                    expandedSlideIds = normalized[0]?.id
+                                        ? { [normalized[0].id]: true }
+                                        : {};
+                                    handleSlideDragEnd();
+                                } else {
+                                    draftPayload = cloned;
+                                }
                                 draftVisible = updated.is_visible;
                                 jsonText = JSON.stringify(draftPayload, null, 2);
                             }
@@ -221,16 +384,82 @@
         );
     }
 
+    const BANNER_MIN_WIDTH = 1200;
+
+    function readImageDimensions(
+        file: File,
+    ): Promise<{ width: number; height: number } | null> {
+        return new Promise((resolve) => {
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => {
+                URL.revokeObjectURL(url);
+                resolve({ width: img.naturalWidth, height: img.naturalHeight });
+            };
+            img.onerror = () => {
+                URL.revokeObjectURL(url);
+                resolve(null);
+            };
+            img.src = url;
+        });
+    }
+
+    async function handleBannerUpload(
+        file: File | undefined,
+        slide: any,
+        idx: number,
+    ): Promise<void> {
+        if (!file) return;
+
+        bannerErrors = { ...bannerErrors, [slide.id]: '' };
+
+        const dims = await readImageDimensions(file);
+        if (dims) {
+            if (dims.width < BANNER_MIN_WIDTH) {
+                const msg = `Resolusi banner terlalu kecil (${dims.width}×${dims.height}px). Minimal lebar ${BANNER_MIN_WIDTH}px agar tetap tajam di desktop.`;
+                bannerErrors = { ...bannerErrors, [slide.id]: msg };
+                toast.error(msg);
+                return;
+            }
+            if (dims.height > dims.width) {
+                const msg = `Banner harus berorientasi landscape (lebar lebih besar dari tinggi). Terdeteksi ${dims.width}×${dims.height}px.`;
+                bannerErrors = { ...bannerErrors, [slide.id]: msg };
+                toast.error(msg);
+                return;
+            }
+
+            const ratio = dims.width / dims.height;
+            if (ratio < 1.8 || ratio > 4.0) {
+                toast.warning(
+                    `Rasio gambar (${ratio.toFixed(1)}:1) di luar rentang ideal 2:1–16:5. Gambar tetap diunggah tanpa terpotong.`,
+                );
+            }
+        }
+
+        await uploadMediaFile(
+            file,
+            (url) => {
+                slide.image = url;
+            },
+            idx,
+            'banner',
+        );
+    }
+
     async function uploadMediaFile(
         file: File | undefined,
         onUploaded: (url: string) => void,
         idx: number,
+        variant: 'default' | 'banner' = 'default',
     ): Promise<void> {
         if (!file) return;
 
         uploadingIndex = idx;
         const formData = new FormData();
         formData.append('image', file);
+        if (variant !== 'default') {
+            formData.append('variant', variant);
+        }
 
         const xsrfCookie = document.cookie
             .split('; ')
@@ -495,22 +724,103 @@
                         </Button>
                     </div>
                 {:else if activeKey === 'facilities_requirements'}
-                    <div class="grid gap-6 md:grid-cols-2">
-                        <div class="space-y-2">
-                            <Label>Fasilitas Peserta (1 baris per item)</Label>
-                            <textarea
-                                value={(draftPayload.facilities ?? []).join('\n')}
-                                oninput={(e) => {
-                                    draftPayload.facilities = (e.target as HTMLTextAreaElement).value
-                                        .split('\n')
-                                        .map((s) => s.trim())
-                                        .filter(Boolean);
+                    <div class="grid gap-6 lg:grid-cols-12">
+                        <div class="space-y-3 lg:col-span-7">
+                            <div class="flex items-center justify-between">
+                                <Label>Fasilitas Peserta</Label>
+                                <span class="text-xs text-muted-foreground">
+                                    Foto bersifat opsional per item
+                                </span>
+                            </div>
+
+                            <div class="space-y-3">
+                                {#each draftPayload.facilities ?? [] as item, idx (idx)}
+                                    <div class="space-y-3 rounded-lg border p-3">
+                                        <div class="flex items-center gap-2">
+                                            <Input
+                                                bind:value={item.label}
+                                                placeholder="Contoh: Kartu Absen Siswa"
+                                                class="flex-1"
+                                            />
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon"
+                                                class="shrink-0 text-destructive hover:text-destructive"
+                                                aria-label="Hapus fasilitas"
+                                                onclick={() => {
+                                                    requestConfirm(
+                                                        'Hapus Item Fasilitas?',
+                                                        `Item "${item.label || 'Tanpa judul'}" akan dihapus dari daftar.`,
+                                                        () => {
+                                                            draftPayload.facilities =
+                                                                draftPayload.facilities.filter(
+                                                                    (_: unknown, i: number) => i !== idx,
+                                                                );
+                                                            confirmOpen = false;
+                                                            pendingConfirm = null;
+                                                        },
+                                                    );
+                                                }}
+                                            >
+                                                <Trash2 class="size-4" />
+                                            </Button>
+                                        </div>
+
+                                        <FileUploadField
+                                            hint="Opsional · JPG, PNG, atau WebP · Maks. 5 MB"
+                                            accept=".jpg,.jpeg,.png,.webp"
+                                            maxSizeMb={5}
+                                            uploading={uploadingIndex === idx}
+                                            existingUrl={item.image || null}
+                                            previewAspectClass="aspect-[4/3]"
+                                            onchange={(selected) => {
+                                                void uploadMediaFile(
+                                                    selected[0],
+                                                    (url) => {
+                                                        item.image = url;
+                                                    },
+                                                    idx,
+                                                );
+                                            }}
+                                        />
+
+                                        {#if item.image}
+                                            <div class="flex justify-end">
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    class="h-7 px-2 text-xs text-destructive hover:text-destructive"
+                                                    onclick={() => {
+                                                        item.image = null;
+                                                    }}
+                                                >
+                                                    <Trash2 class="mr-1 size-3.5" />
+                                                    Hapus Foto
+                                                </Button>
+                                            </div>
+                                        {/if}
+                                    </div>
+                                {/each}
+                            </div>
+
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onclick={() => {
+                                    draftPayload.facilities = [
+                                        ...(draftPayload.facilities ?? []),
+                                        { label: '', image: null },
+                                    ];
                                 }}
-                                rows="7"
-                                class="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                            ></textarea>
+                            >
+                                <Plus class="mr-1.5 size-4" /> Tambah Fasilitas
+                            </Button>
                         </div>
-                        <div class="space-y-2">
+
+                        <div class="space-y-2 lg:col-span-5">
                             <Label>Persyaratan (1 baris per item)</Label>
                             <textarea
                                 value={(draftPayload.requirements ?? []).join('\n')}
@@ -526,105 +836,270 @@
                         </div>
                     </div>
                 {:else if activeKey === 'hero_slides'}
-                    <div class="space-y-5">
-                        {#each draftPayload as slide, idx (slide.id)}
-                            <div class="space-y-3 rounded-lg border p-4">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-sm font-bold">Slide #{idx + 1}</span>
-                                    {#if draftPayload.length > 1}
-                                        <Button
+                    <div class="space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-xs text-muted-foreground">
+                                Seret ikon <span class="font-medium text-foreground">⋮⋮</span> untuk mengatur urutan slide.
+                            </p>
+                            <div class="flex items-center gap-1.5">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    class="h-8 text-xs"
+                                    onclick={expandAllSlides}
+                                >
+                                    Buka Semua
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    class="h-8 text-xs"
+                                    onclick={collapseAllSlides}
+                                >
+                                    Tutup Semua
+                                </Button>
+                            </div>
+                        </div>
+
+                        <div role="list" class="space-y-3">
+                            {#each draftPayload as slide, idx (slide.id)}
+                                {@const isImageOnly = slide.layout === 'image'}
+                                {@const isExpanded = Boolean(expandedSlideIds[slide.id])}
+                                {@const isDragging = draggingSlideIndex === idx}
+                                {@const isDragOver = dragOverSlideIndex === idx && draggingSlideIndex !== null && draggingSlideIndex !== idx}
+                                <div
+                                    role="listitem"
+                                    draggable={dragReadySlideIndex === idx}
+                                    ondragstart={(e) => handleSlideDragStart(e, idx)}
+                                    ondragover={(e) => handleSlideDragOver(e, idx)}
+                                    ondrop={(e) => handleSlideDrop(e, idx)}
+                                    ondragend={handleSlideDragEnd}
+                                    class="overflow-hidden rounded-lg border bg-card transition-all {isDragging
+                                        ? 'opacity-60'
+                                        : ''} {isDragOver
+                                        ? 'border-primary ring-2 ring-primary/20'
+                                        : 'border-border'}"
+                                >
+                                    <div class="flex items-center gap-2 px-3 py-2.5">
+                                        <button
                                             type="button"
-                                            variant="ghost"
-                                            size="sm"
-                                            onclick={() => {
-                                                requestConfirm(
-                                                    'Hapus Slide Ini?',
-                                                    `Slide "${slide.headline || `#${idx + 1}`}" akan dihapus dari daftar.`,
-                                                    () => {
-                                                        draftPayload = draftPayload.filter((_: unknown, i: number) => i !== idx);
-                                                    },
-                                                );
-                                            }}
+                                            aria-label={`Seret untuk memindahkan Slide ${idx + 1}`}
+                                            title="Seret untuk mengubah urutan"
+                                            onpointerdown={() => (dragReadySlideIndex = idx)}
+                                            onpointerup={() => (dragReadySlideIndex = null)}
+                                            class="inline-flex size-8 shrink-0 cursor-grab items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:cursor-grabbing"
                                         >
-                                            <Trash2 class="size-4 text-destructive" />
-                                        </Button>
+                                            <GripVertical class="size-4" aria-hidden="true" />
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            aria-expanded={isExpanded}
+                                            onclick={() => toggleSlideExpanded(slide.id)}
+                                            class="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-muted/50"
+                                        >
+                                            <div class="flex min-w-0 items-center gap-2">
+                                                <span class="shrink-0 text-sm font-bold text-foreground">
+                                                    Slide #{idx + 1}
+                                                </span>
+                                                <span
+                                                    class="shrink-0 rounded-full border px-2 py-0.5 text-[11px] font-medium text-muted-foreground"
+                                                >
+                                                    {isImageOnly ? 'Image Only' : 'Teks + Promo'}
+                                                </span>
+                                                <span class="truncate text-xs text-muted-foreground">
+                                                    {isImageOnly
+                                                        ? slide.imageAlt || (slide.image ? 'Banner siap' : 'Belum ada gambar')
+                                                        : slide.headline || slide.tag || 'Tanpa judul'}
+                                                </span>
+                                            </div>
+                                            <ChevronDown
+                                                class="size-4 shrink-0 text-muted-foreground transition-transform duration-200 {isExpanded
+                                                    ? 'rotate-180'
+                                                    : ''}"
+                                                aria-hidden="true"
+                                            />
+                                        </button>
+
+                                        {#if draftPayload.length > 1}
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon"
+                                                class="size-8 shrink-0"
+                                                aria-label={`Hapus Slide ${idx + 1}`}
+                                                onclick={() => {
+                                                    requestConfirm(
+                                                        'Hapus Slide Ini?',
+                                                        `Slide "${slide.headline || slide.tag || `#${idx + 1}`}" akan dihapus dari daftar.`,
+                                                        () => {
+                                                            draftPayload = draftPayload.filter((_: unknown, i: number) => i !== idx);
+                                                        },
+                                                    );
+                                                }}
+                                            >
+                                                <Trash2 class="size-4 text-destructive" />
+                                            </Button>
+                                        {/if}
+                                    </div>
+
+                                    {#if isExpanded}
+                                        <div
+                                            transition:slideTransition={{ duration: 180, easing: cubicOut }}
+                                            class="space-y-3 border-t p-4"
+                                        >
+                                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                                <span class="text-xs font-medium text-muted-foreground">
+                                                    Template Slide
+                                                </span>
+                                                <div class="inline-flex rounded-md border bg-muted/40 p-0.5 text-xs">
+                                                    <button
+                                                        type="button"
+                                                        onclick={() => (slide.layout = 'split')}
+                                                        class="rounded px-2.5 py-1 font-medium transition-colors {!isImageOnly
+                                                            ? 'bg-background text-foreground shadow-xs'
+                                                            : 'text-muted-foreground hover:text-foreground'}"
+                                                    >
+                                                        Teks + Promo
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onclick={() => (slide.layout = 'image')}
+                                                        class="rounded px-2.5 py-1 font-medium transition-colors {isImageOnly
+                                                            ? 'bg-background text-foreground shadow-xs'
+                                                            : 'text-muted-foreground hover:text-foreground'}"
+                                                    >
+                                                        Image Only
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            {#if isImageOnly}
+                                                <div class="space-y-3">
+                                                    <div class="grid gap-2">
+                                                        <Label>Gambar Banner Slide</Label>
+                                                        <FileUploadField
+                                                            hint="Landscape min. lebar 1200px · JPG, PNG, atau WebP · Maks. 5 MB"
+                                                            accept=".jpg,.jpeg,.png,.webp"
+                                                            maxSizeMb={5}
+                                                            error={bannerErrors[slide.id] || null}
+                                                            uploading={uploadingIndex === idx}
+                                                            existingUrl={slide.image || null}
+                                                            previewAspectClass="aspect-[21/9]"
+                                                            onchange={(selected) => {
+                                                                void handleBannerUpload(
+                                                                    selected[0],
+                                                                    slide,
+                                                                    idx,
+                                                                );
+                                                            }}
+                                                        />
+                                                        <p class="text-[11px] leading-relaxed text-muted-foreground">
+                                                            Rekomendasi resolusi: <span class="font-medium text-foreground">1920 × 600 px</span> (rasio <span class="font-medium text-foreground">16:5</span>) atau <span class="font-medium text-foreground">1600 × 800 px</span> (rasio <span class="font-medium text-foreground">2:1</span>). Otomatis dioptimalkan ke WebP tanpa memotong isi banner.
+                                                        </p>
+                                                    </div>
+                                                    <div class="grid gap-3 sm:grid-cols-2">
+                                                        <div class="grid gap-1.5">
+                                                            <Label>Deskripsi / Alt Gambar</Label>
+                                                            <Input
+                                                                bind:value={slide.imageAlt}
+                                                                placeholder="Contoh: Banner Promo Gelombang 1"
+                                                            />
+                                                        </div>
+                                                        <div class="grid gap-1.5">
+                                                            <Label>Link saat Banner Diklik (opsional)</Label>
+                                                            <CtaTargetSelect bind:value={slide.ctaHref} />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            {:else}
+                                                <div class="grid gap-3 sm:grid-cols-2">
+                                                    <div class="grid gap-1">
+                                                        <Label>Tag Slider</Label>
+                                                        <Input bind:value={slide.tag} />
+                                                    </div>
+                                                    <div class="grid gap-1">
+                                                        <Label>Headline Slider</Label>
+                                                        <Input bind:value={slide.headline} />
+                                                    </div>
+                                                </div>
+                                                <div class="grid gap-1">
+                                                    <Label>Subtext Slider</Label>
+                                                    <Input bind:value={slide.subtext} />
+                                                </div>
+                                                <div class="grid gap-3 border-t pt-3 sm:grid-cols-3">
+                                                    <div class="grid gap-1">
+                                                        <Label>Promo Eyebrow</Label>
+                                                        <Input bind:value={slide.promo.eyebrow} />
+                                                    </div>
+                                                    <div class="grid gap-1">
+                                                        <Label>Promo Title</Label>
+                                                        <Input bind:value={slide.promo.title} />
+                                                    </div>
+                                                    <div class="grid gap-1">
+                                                        <Label>Promo Badge</Label>
+                                                        <Input bind:value={slide.promo.badge} />
+                                                    </div>
+                                                </div>
+                                                <div class="grid gap-1">
+                                                    <Label>Promo Deskripsi</Label>
+                                                    <Input bind:value={slide.promo.description} />
+                                                </div>
+                                                <div class="space-y-4">
+                                                    <div class="grid gap-2">
+                                                        <Label>Gambar Promo (opsional)</Label>
+                                                        <FileUploadField
+                                                            hint="JPG, PNG, atau WebP · Maks. 5 MB · Otomatis dikompres ke WebP"
+                                                            accept=".jpg,.jpeg,.png,.webp"
+                                                            maxSizeMb={5}
+                                                            uploading={uploadingIndex === idx}
+                                                            existingUrl={slide.promo.image || null}
+                                                            previewAspectClass="aspect-[16/10]"
+                                                            onchange={(selected) => {
+                                                                void uploadMediaFile(
+                                                                    selected[0],
+                                                                    (url) => {
+                                                                        slide.promo.image = url;
+                                                                    },
+                                                                    idx,
+                                                                );
+                                                            }}
+                                                        />
+                                                    </div>
+                                                    <div class="grid gap-3 sm:grid-cols-2">
+                                                        <div class="grid gap-1.5">
+                                                            <Label>Teks Tombol CTA</Label>
+                                                            <Input bind:value={slide.promo.ctaLabel} placeholder="Lihat Paket & Biaya" />
+                                                        </div>
+                                                        <div class="grid gap-1.5">
+                                                            <Label>Tujuan Tombol CTA</Label>
+                                                            <CtaTargetSelect bind:value={slide.promo.ctaHref} />
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            {/if}
+                                        </div>
                                     {/if}
                                 </div>
-                                <div class="grid gap-3 sm:grid-cols-2">
-                                    <div class="grid gap-1">
-                                        <Label>Tag Slider</Label>
-                                        <Input bind:value={slide.tag} />
-                                    </div>
-                                    <div class="grid gap-1">
-                                        <Label>Headline Slider</Label>
-                                        <Input bind:value={slide.headline} />
-                                    </div>
-                                </div>
-                                <div class="grid gap-1">
-                                    <Label>Subtext Slider</Label>
-                                    <Input bind:value={slide.subtext} />
-                                </div>
-                                <div class="grid gap-3 border-t pt-3 sm:grid-cols-3">
-                                    <div class="grid gap-1">
-                                        <Label>Promo Eyebrow</Label>
-                                        <Input bind:value={slide.promo.eyebrow} />
-                                    </div>
-                                    <div class="grid gap-1">
-                                        <Label>Promo Title</Label>
-                                        <Input bind:value={slide.promo.title} />
-                                    </div>
-                                    <div class="grid gap-1">
-                                        <Label>Promo Badge</Label>
-                                        <Input bind:value={slide.promo.badge} />
-                                    </div>
-                                </div>
-                                <div class="grid gap-1">
-                                    <Label>Promo Deskripsi</Label>
-                                    <Input bind:value={slide.promo.description} />
-                                </div>
-                                <div class="space-y-4">
-                                    <div class="grid gap-2">
-                                        <Label>Gambar Promo (opsional)</Label>
-                                        <FileUploadField
-                                            hint="JPG, PNG, atau WebP · Maks. 5 MB · Otomatis dikompres ke WebP"
-                                            accept=".jpg,.jpeg,.png,.webp"
-                                            maxSizeMb={5}
-                                            uploading={uploadingIndex === idx}
-                                            existingUrl={slide.promo.image || null}
-                                            previewAspectClass="aspect-[16/10]"
-                                            onchange={(selected) => {
-                                                void uploadMediaFile(
-                                                    selected[0],
-                                                    (url) => {
-                                                        slide.promo.image = url;
-                                                    },
-                                                    idx,
-                                                );
-                                            }}
-                                        />
-                                    </div>
-                                    <div class="grid gap-3 sm:grid-cols-2">
-                                        <div class="grid gap-1.5">
-                                            <Label>Teks Tombol CTA</Label>
-                                            <Input bind:value={slide.promo.ctaLabel} placeholder="Lihat Paket & Biaya" />
-                                        </div>
-                                        <div class="grid gap-1.5">
-                                            <Label>Tujuan Tombol CTA</Label>
-                                            <CtaTargetSelect bind:value={slide.promo.ctaHref} />
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        {/each}
+                            {/each}
+                        </div>
+
                         <Button
                             type="button"
                             variant="outline"
                             size="sm"
                             onclick={() => {
+                                const newId = `slide-${Date.now()}`;
                                 draftPayload = [
                                     ...draftPayload,
                                     {
-                                        id: `slide-${Date.now()}`,
+                                        id: newId,
+                                        layout: 'split',
+                                        image: '',
+                                        imageAlt: '',
+                                        ctaHref: '',
                                         tag: 'Program Baru',
                                         headline: 'Judul Sorotan Program',
                                         subtext: 'Deskripsi singkat sorotan.',
@@ -639,6 +1114,10 @@
                                         },
                                     },
                                 ];
+                                expandedSlideIds = {
+                                    ...expandedSlideIds,
+                                    [newId]: true,
+                                };
                             }}
                         >
                             <Plus class="mr-1.5 size-4" /> Tambah Slide
@@ -701,7 +1180,7 @@
                                 <div class="grid gap-2">
                                     <Label>Foto Profil (opsional)</Label>
                                     <div class="flex flex-wrap items-center gap-4">
-                                        {#if person.photo}
+                                        <!-- {#if person.photo}
                                             <img
                                                 src={person.photo}
                                                 alt={person.name || `Foto profil ${idx + 1}`}
@@ -711,7 +1190,7 @@
                                             <div class="flex size-16 shrink-0 items-center justify-center rounded-full border bg-primary/10 text-base font-bold text-primary">
                                                 {person.initials || 'IN'}
                                             </div>
-                                        {/if}
+                                        {/if} -->
 
                                         <div class="w-full max-w-md space-y-2">
                                             <FileUploadField

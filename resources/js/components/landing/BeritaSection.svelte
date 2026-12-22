@@ -32,7 +32,7 @@
 </script>
 
 <section
-    id="blog-pengumuman"
+    id="berita-pengumuman"
     data-landing-section
     class="border-b border-[var(--bbp-border)] bg-[var(--bbp-bg)] py-12 sm:py-16"
 >
@@ -104,7 +104,7 @@
 
                             <h3 class="mt-3 text-lg font-bold text-[var(--bbp-text)]">
                                 <Link
-                                    href={`/blog/${post.slug ?? post.id}`}
+                                    href={`/berita/${post.slug ?? post.id}`}
                                     class="hover:text-[var(--bbp-navy)] hover:underline"
                                 >
                                     {post.title}
@@ -116,7 +116,7 @@
                         </div>
 
                         <Link
-                            href={`/blog/${post.slug ?? post.id}`}
+                            href={`/berita/${post.slug ?? post.id}`}
                             class="mt-5 inline-flex min-h-11 w-fit items-center gap-1.5 rounded-md border border-[var(--bbp-navy)] px-4 text-sm font-semibold text-[var(--bbp-navy)] transition-colors hover:bg-[#0B3D91] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bbp-blue)]"
                         >
                             Baca Selengkapnya

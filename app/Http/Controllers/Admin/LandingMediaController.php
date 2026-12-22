@@ -15,13 +15,32 @@ class LandingMediaController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $validated = $request->validate([
-            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
-            'folder' => ['nullable', 'in:landing,classes,materials,blog'],
-        ]);
+        $isBannerRequest = $request->input('variant') === 'banner';
+        $imageRules = ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'];
+        if ($isBannerRequest) {
+            $imageRules[] = 'dimensions:min_width=1200';
+        }
+
+        $validated = $request->validate(
+            [
+                'image' => $imageRules,
+                'folder' => ['nullable', 'in:landing,classes,materials,blog'],
+                'variant' => ['nullable', 'in:default,banner'],
+            ],
+            [
+                'image.dimensions' => 'Resolusi banner terlalu kecil. Minimal lebar 1200px agar tetap tajam di layar desktop.',
+            ],
+        );
 
         $folder = $validated['folder'] ?? 'landing';
-        $uploaded = $this->mediaStorage->uploadImage($validated['image'], $folder, 'image');
+        $isBanner = ($validated['variant'] ?? 'default') === 'banner';
+        $uploaded = $this->mediaStorage->uploadImage(
+            file: $validated['image'],
+            directory: $folder,
+            errorField: 'image',
+            maxWidth: $isBanner ? 1920 : 1055,
+            quality: $isBanner ? 86 : 80,
+        );
 
         return response()->json([
             'disk' => $uploaded['disk'],

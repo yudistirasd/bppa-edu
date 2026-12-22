@@ -62,7 +62,7 @@
     <div class="py-10 sm:py-14">
         <article class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <Link
-                href="/blog"
+                href="/berita"
                 class="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--bbp-navy)] hover:underline"
             >
                 <ArrowLeft class="size-4" aria-hidden="true" />
@@ -141,7 +141,7 @@
                 <div class="mt-5 grid gap-4 md:grid-cols-3">
                     {#each relatedPosts as other (other.id)}
                         <Link
-                            href={`/blog/${other.slug ?? other.id}`}
+                            href={`/berita/${other.slug ?? other.id}`}
                             class="flex flex-col justify-between rounded-xl border border-[var(--bbp-border)] bg-[var(--bbp-surface)] p-4 transition-colors hover:border-[var(--bbp-navy)]"
                         >
                             <div>

@@ -1,4 +1,7 @@
 <script lang="ts">
+    import { onMount } from 'svelte';
+    import { cubicOut } from 'svelte/easing';
+    import { slide } from 'svelte/transition';
     import { page } from '@inertiajs/svelte';
     import type { Snippet } from 'svelte';
     import AnnouncementBar from '@/components/landing/AnnouncementBar.svelte';
@@ -17,12 +20,14 @@
         brand,
         announcement,
         helpdesk,
+        announcementAfterHero = false,
         children,
     }: {
         landingContent?: LandingContent;
         brand?: AcademyBrand;
         announcement?: SectionWrapper<AnnouncementData>;
         helpdesk?: HelpdeskData;
+        announcementAfterHero?: boolean;
         children?: Snippet;
     } = $props();
 
@@ -31,6 +36,36 @@
     const resolvedBrand = $derived(brand ?? sections?.brand?.payload);
     const resolvedAnnouncement = $derived(announcement ?? sections?.announcement);
     const resolvedHelpdesk = $derived(helpdesk ?? sections?.helpdesk?.payload);
+
+    let passedHero = $state(false);
+    const showAnnouncement = $derived(
+        (resolvedAnnouncement?.is_visible ?? true) &&
+            (!announcementAfterHero || passedHero),
+    );
+
+    onMount(() => {
+        if (!announcementAfterHero) return;
+
+        const heroEl = document.querySelector<HTMLElement>('[data-hero-section]');
+        if (!heroEl) {
+            passedHero = true;
+            return;
+        }
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                passedHero =
+                    !entry.isIntersecting && entry.boundingClientRect.top < 0;
+            },
+            {
+                threshold: 0,
+            },
+        );
+
+        observer.observe(heroEl);
+
+        return () => observer.disconnect();
+    });
 </script>
 
 <div
@@ -38,8 +73,10 @@
     class="flex min-h-screen flex-col overflow-x-clip bg-[var(--bbp-bg)] text-[var(--bbp-text)] antialiased"
 >
     <div class="sticky top-0 z-40">
-        {#if resolvedAnnouncement?.is_visible ?? true}
-            <AnnouncementBar announcementData={resolvedAnnouncement?.payload} />
+        {#if showAnnouncement}
+            <div transition:slide={{ duration: 220, easing: cubicOut }}>
+                <AnnouncementBar announcementData={resolvedAnnouncement?.payload} />
+            </div>
         {/if}
         <LandingNavbar {isAuthenticated} brand={resolvedBrand} />
     </div>

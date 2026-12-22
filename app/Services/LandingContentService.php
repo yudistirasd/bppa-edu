@@ -81,6 +81,8 @@ class LandingContentService
 
     public function updateSection(string $key, mixed $payload, bool $isVisible, User $admin): void
     {
+        $oldPayload = LandingSection::query()->where('key', $key)->first()?->payload;
+
         LandingSection::query()->updateOrCreate(
             ['key' => $key],
             [
@@ -90,6 +92,7 @@ class LandingContentService
             ],
         );
 
+        $this->cleanupRemovedMedia($oldPayload, $payload);
         $this->forgetCache();
     }
 
@@ -101,6 +104,8 @@ class LandingContentService
             return;
         }
 
+        $oldPayload = LandingSection::query()->where('key', $key)->first()?->payload;
+
         LandingSection::query()->updateOrCreate(
             ['key' => $key],
             [
@@ -110,7 +115,52 @@ class LandingContentService
             ],
         );
 
+        $this->cleanupRemovedMedia($oldPayload, $defaultPayload);
         $this->forgetCache();
+    }
+
+    private function cleanupRemovedMedia(mixed $oldPayload, mixed $newPayload): void
+    {
+        $oldPaths = $this->extractManagedMediaPaths($oldPayload);
+        if ($oldPaths === []) {
+            return;
+        }
+
+        $newPaths = $this->extractManagedMediaPaths($newPayload);
+        $removedPaths = array_diff($oldPaths, $newPaths);
+
+        foreach ($removedPaths as $path) {
+            $this->mediaStorage->delete(null, $path);
+        }
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function extractManagedMediaPaths(mixed $payload): array
+    {
+        $paths = [];
+
+        $walk = function (mixed $node) use (&$walk, &$paths): void {
+            if (is_string($node)) {
+                $managed = $this->mediaStorage->extractManagedPath($node, 'landing/');
+                if ($managed !== null) {
+                    $paths[$managed] = $managed;
+                }
+
+                return;
+            }
+
+            if (is_array($node)) {
+                foreach ($node as $value) {
+                    $walk($value);
+                }
+            }
+        };
+
+        $walk($payload);
+
+        return array_values($paths);
     }
 
     public function forgetCache(): void

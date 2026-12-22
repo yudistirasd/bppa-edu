@@ -31,7 +31,7 @@
     />
 </AppHead>
 
-<PublicLayout {landingContent}>
+<PublicLayout {landingContent} announcementAfterHero={true}>
     <HeroSection
         {isAuthenticated}
         brand={sections?.brand?.payload}

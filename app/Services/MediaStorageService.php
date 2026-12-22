@@ -191,6 +191,32 @@ class MediaStorageService
         }
     }
 
+    /**
+     * Extract a managed storage path (e.g. "landing/{uuid}.webp") from a public URL.
+     * Returns null for local static assets (like /images/...) or unrelated URLs.
+     */
+    public function extractManagedPath(string $url, string $prefix = 'landing/'): ?string
+    {
+        $trimmed = trim($url);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        $urlPath = parse_url($trimmed, PHP_URL_PATH);
+        if (! is_string($urlPath) || $urlPath === '') {
+            return null;
+        }
+
+        $normalizedPrefix = trim($prefix, '/').'/';
+        $pattern = '#(?:^|/)('.preg_quote($normalizedPrefix, '#').'[A-Za-z0-9\-_.]+\.(?:webp|jpe?g|png|gif))$#i';
+
+        if (! preg_match($pattern, $urlPath, $matches)) {
+            return null;
+        }
+
+        return $matches[1];
+    }
+
     public function url(?string $disk, ?string $path, ?string $directUrl = null): ?string
     {
         if ($directUrl !== null && trim($directUrl) !== '') {

@@ -12,7 +12,7 @@ void createInertiaApp({
     layout: (name) => {
         switch (true) {
             case name === 'Welcome' ||
-                name === 'BlogShow' ||
+                name === 'BeritaShow' ||
                 name.startsWith('public/'):
                 return null;
             case name.startsWith('auth/'):

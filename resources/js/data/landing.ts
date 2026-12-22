@@ -34,8 +34,14 @@ export interface HeroSlidePromo {
     ctaHref: string;
 }
 
+export type HeroSlideLayout = 'split' | 'image';
+
 export interface HeroSlide {
     id: string;
+    layout?: HeroSlideLayout;
+    image?: string | null;
+    imageAlt?: string | null;
+    ctaHref?: string | null;
     tag: string;
     headline: string;
     subtext: string;
@@ -188,6 +194,11 @@ export type AnnouncementData = typeof announcement;
 export type ScheduleInfo = typeof scheduleInfo;
 export type HelpdeskData = typeof helpdesk;
 
+export interface FacilityItem {
+    label: string;
+    image?: string | null;
+}
+
 export interface LandingContent {
     sections: {
         brand: SectionWrapper<AcademyBrand>;
@@ -198,7 +209,7 @@ export interface LandingContent {
         payment_notes: SectionWrapper<string[]>;
         schedule_info: SectionWrapper<ScheduleInfo>;
         facilities_requirements: SectionWrapper<{
-            facilities: string[];
+            facilities: Array<string | FacilityItem>;
             requirements: string[];
         }>;
         instructors: SectionWrapper<Instructor[]>;
@@ -296,7 +307,8 @@ export const navItems: NavItem[] = [
     { label: 'Kelas', href: '/kelas' },
     { label: 'Jadwal', href: '/jadwal' },
     { label: 'Tentang', href: '/tentang' },
-    { label: 'Blog', href: '/blog' },
+    { label: 'Berita', href: '/berita' },
+    { label: 'FAQ', href: '/faq' },
 ];
 
 export const benefits: BenefitItem[] = [
@@ -873,13 +885,29 @@ export const offlineSchedules: ClassSchedule[] = [
     },
 ];
 
-export const facilities: string[] = [
-    'E-Modul pembelajaran setiap pertemuan',
-    'Kartu Absen Siswa (sekaligus akses masuk cluster ke security)',
-    'Laporan konfirmasi kedatangan & kepulangan ke orang tua',
-    'Akun website portal materi & pengumpulan tugas',
-    'Sertifikat, Transkrip Nilai & Portofolio Karya',
-    'Free Wi-Fi, Air Mineral & Lingkungan Belajar Nyaman',
+export const facilities: FacilityItem[] = [
+    { label: 'E-Modul pembelajaran setiap pertemuan', image: null },
+    {
+        label: 'Kartu Absen Siswa (sekaligus akses masuk cluster ke security)',
+        image: '/images/benefits/kartu-peserta.jpg',
+    },
+    {
+        label: 'Tali Lanyard Eksklusif BBP',
+        image: '/images/benefits/tali-lanyard.jpg',
+    },
+    {
+        label: 'Laporan konfirmasi kedatangan & kepulangan ke orang tua',
+        image: null,
+    },
+    { label: 'Akun website portal materi & pengumpulan tugas', image: null },
+    {
+        label: 'Sertifikat, Transkrip Nilai & Portofolio Karya',
+        image: '/images/benefits/sertifikat-transkrip.jpg',
+    },
+    {
+        label: 'Free Wi-Fi, Air Mineral & Lingkungan Belajar Nyaman',
+        image: null,
+    },
 ];
 
 export const requirements: string[] = [

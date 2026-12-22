@@ -64,7 +64,7 @@ class BlogController extends Controller
                 ->all();
         }
 
-        return Inertia::render('BlogShow', [
+        return Inertia::render('BeritaShow', [
             'post' => $post,
             'relatedPosts' => $relatedPosts,
             'brand' => $sections['brand']['payload'],

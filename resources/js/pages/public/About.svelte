@@ -1,8 +1,6 @@
 <script lang="ts">
     import AppHead from '@/components/AppHead.svelte';
-    import BenefitsSection from '@/components/landing/BenefitsSection.svelte';
     import FacilitiesAndRequirementsSection from '@/components/landing/FacilitiesAndRequirementsSection.svelte';
-    import FaqSection from '@/components/landing/FaqSection.svelte';
     import InstructorsSection from '@/components/landing/InstructorsSection.svelte';
     import ReviewsSection from '@/components/landing/ReviewsSection.svelte';
     import PublicLayout from '@/layouts/PublicLayout.svelte';
@@ -47,17 +45,11 @@
         />
     {/if}
 
-    <BenefitsSection />
-
     {#if sections?.instructors?.is_visible ?? true}
         <InstructorsSection instructorsList={sections?.instructors?.payload} />
     {/if}
 
     {#if sections?.reviews?.is_visible ?? true}
         <ReviewsSection reviewsData={sections?.reviews?.payload} />
-    {/if}
-
-    {#if sections?.faqs?.is_visible ?? true}
-        <FaqSection items={sections?.faqs?.payload} />
     {/if}
 </PublicLayout>

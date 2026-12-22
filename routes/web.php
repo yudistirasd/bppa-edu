@@ -19,8 +19,9 @@ Route::get('kelas', [PublicPageController::class, 'classes'])->name('classes.ind
 Route::get('kelas/{slug}', [PublicPageController::class, 'classDetail'])->name('classes.show');
 Route::get('jadwal', [PublicPageController::class, 'schedules'])->name('schedules.index');
 Route::get('tentang', [PublicPageController::class, 'about'])->name('about.index');
-Route::get('blog', [PublicPageController::class, 'blog'])->name('blog.index');
-Route::get('blog/{slug}', [BlogController::class, 'show'])->name('blog.show');
+Route::get('berita', [PublicPageController::class, 'blog'])->name('berita.index');
+Route::get('berita/{slug}', [BlogController::class, 'show'])->name('berita.show');
+Route::get('faq', [PublicPageController::class, 'faq'])->name('faq.index');
 
 Route::middleware('guest')->group(function () {
     Route::get('admin/login', fn (Request $request) => Inertia::render('auth/AdminLogin', [

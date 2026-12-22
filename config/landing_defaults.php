@@ -173,12 +173,13 @@ return [
 
         'facilities_requirements' => [
             'facilities' => [
-                'E-Modul pembelajaran setiap pertemuan',
-                'Kartu Absen Siswa (sekaligus akses masuk cluster ke security)',
-                'Laporan konfirmasi kedatangan & kepulangan ke orang tua',
-                'Akun website portal materi & pengumpulan tugas',
-                'Sertifikat, Transkrip Nilai & Portofolio Karya',
-                'Free Wi-Fi, Air Mineral & Lingkungan Belajar Nyaman',
+                ['label' => 'E-Modul pembelajaran setiap pertemuan', 'image' => null],
+                ['label' => 'Kartu Absen Siswa (sekaligus akses masuk cluster ke security)', 'image' => '/images/benefits/kartu-peserta.jpg'],
+                ['label' => 'Tali Lanyard Eksklusif BBP', 'image' => '/images/benefits/tali-lanyard.jpg'],
+                ['label' => 'Laporan konfirmasi kedatangan & kepulangan ke orang tua', 'image' => null],
+                ['label' => 'Akun website portal materi & pengumpulan tugas', 'image' => null],
+                ['label' => 'Sertifikat, Transkrip Nilai & Portofolio Karya', 'image' => '/images/benefits/sertifikat-transkrip.jpg'],
+                ['label' => 'Free Wi-Fi, Air Mineral & Lingkungan Belajar Nyaman', 'image' => null],
             ],
             'requirements' => [
                 'Daftar online melalui website resmi',
