@@ -51,7 +51,7 @@
 <section
     id="timeline-gelombang"
     data-landing-section
-    class="border-b border-[var(--bbp-border)] bg-[var(--bbp-bg)] py-12 sm:py-16"
+    class="border-b border-(--bbp-border) bg-(--bbp-bg) py-12 sm:py-16"
 >
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div
@@ -59,11 +59,11 @@
         >
             <div>
                 <h2
-                    class="text-2xl font-bold tracking-tight text-[var(--bbp-text)] sm:text-3xl"
+                    class="text-2xl font-bold tracking-tight text-(--bbp-text) sm:text-3xl"
                 >
                     Timeline Gelombang Pendaftaran
                 </h2>
-                <p class="mt-1 text-sm text-[var(--bbp-muted)]">
+                <p class="mt-1 text-sm text-(--bbp-muted)">
                     Baca tahapan berurutan dari kiri ke kanan, lalu lanjut ke baris berikutnya.
                 </p>
             </div>
@@ -80,15 +80,15 @@
                         role="tab"
                         aria-selected={isActive}
                         onclick={() => (selectedWaveId = wave.id)}
-                        class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3.5 text-sm font-semibold transition-all duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bbp-blue)] {isActive
+                        class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3.5 text-sm font-semibold transition-all duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--bbp-blue) {isActive
                             ? 'border-[#0B3D91] bg-[#0B3D91] text-white'
-                            : 'border-[var(--bbp-border)] bg-[var(--bbp-surface)] text-[var(--bbp-text)] hover:border-[var(--bbp-blue)]'}"
+                            : 'border-(--bbp-border) bg-(--bbp-surface) text-(--bbp-text) hover:border-(--bbp-blue)'}"
                     >
                         <span>{wave.name}</span>
                         <span
                             class="rounded px-1.5 py-0.5 text-xs {isActive
                                 ? 'bg-white/20 text-white'
-                                : 'bg-[var(--bbp-gold-soft)] text-[var(--bbp-gold)]'}"
+                                : 'bg-(--bbp-gold-soft) text-(--bbp-gold)'}"
                         >
                             {wave.status}
                         </span>
@@ -98,17 +98,17 @@
         </div>
 
         <div
-            class="mt-6 rounded-2xl border border-[var(--bbp-border)] bg-[var(--bbp-surface)] p-5 sm:p-6"
+            class="mt-6 rounded-2xl border border-(--bbp-border) bg-(--bbp-surface) p-5 sm:p-6"
         >
             {#key activeWave.id}
                 <div in:fly={{ y: 6, duration: 220, easing: cubicOut }}>
                     <div
-                        class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--bbp-border)] pb-4"
+                        class="flex flex-wrap items-center justify-between gap-2 border-b border-(--bbp-border) pb-4"
                     >
-                        <h3 class="text-base font-bold text-[var(--bbp-navy)] sm:text-lg">
+                        <h3 class="text-base font-bold text-(--bbp-navy) sm:text-lg">
                             {activeWave.name}: {activeWave.period}
                         </h3>
-                        <span class="rounded-md bg-[var(--bbp-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--bbp-muted)] sm:text-sm">
+                        <span class="rounded-md bg-(--bbp-bg) px-2.5 py-1 text-xs font-semibold text-(--bbp-muted) sm:text-sm">
                             {activeWave.quotaNote}
                         </span>
                     </div>
@@ -121,12 +121,12 @@
                             {@const isLastItem = idx === activeWave.milestones.length - 1}
                             <li class="relative flex flex-col">
                                 <div
-                                    class="flex flex-1 flex-col justify-between rounded-xl border bg-[var(--bbp-bg)] p-4 shadow-xs transition-colors {computedStatus ===
+                                    class="flex flex-1 flex-col justify-between rounded-xl border bg-(--bbp-bg) p-4 shadow-xs transition-colors {computedStatus ===
                                     'active'
                                         ? 'border-[#0B3D91] ring-1 ring-[#0B3D91]/25'
                                         : computedStatus === 'completed'
                                           ? 'border-emerald-500/50'
-                                          : 'border-[var(--bbp-border)]'}"
+                                          : 'border-(--bbp-border)'}"
                                 >
                                     <div>
                                         <div class="flex items-center justify-between gap-2">
@@ -138,11 +138,11 @@
                                                         ? 'bg-emerald-600 text-white'
                                                         : computedStatus === 'active'
                                                           ? 'bg-[#0B3D91] text-white'
-                                                          : 'border border-[var(--bbp-border)] bg-[var(--bbp-surface)] text-[var(--bbp-navy)]'}"
+                                                          : 'border border-(--bbp-border) bg-(--bbp-surface) text-(--bbp-navy)'}"
                                                 >
                                                     <Icon class="size-4" />
                                                 </span>
-                                                <span class="text-xs font-extrabold tracking-wide text-[var(--bbp-muted)] tabular-nums">
+                                                <span class="text-xs font-extrabold tracking-wide text-(--bbp-muted) tabular-nums">
                                                     TAHAP {String(idx + 1).padStart(2, '0')}
                                                 </span>
                                             </div>
@@ -163,23 +163,23 @@
                                                 </span>
                                             {:else}
                                                 <span
-                                                    class="rounded bg-[var(--bbp-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--bbp-muted)]"
+                                                    class="rounded bg-(--bbp-surface) px-2 py-0.5 text-[11px] font-medium text-(--bbp-muted)"
                                                 >
                                                     Terjadwal
                                                 </span>
                                             {/if}
                                         </div>
 
-                                        <h4 class="mt-3 text-sm font-bold leading-snug text-[var(--bbp-text)]">
+                                        <h4 class="mt-3 text-sm font-bold leading-snug text-(--bbp-text)">
                                             {item.stage}
                                         </h4>
-                                        <p class="mt-1.5 text-xs leading-relaxed text-[var(--bbp-muted)]">
+                                        <p class="mt-1.5 text-xs leading-relaxed text-(--bbp-muted)">
                                             {item.detail}
                                         </p>
                                     </div>
 
                                     <div
-                                        class="mt-4 inline-flex w-fit items-center gap-1.5 rounded-md border border-[var(--bbp-border)] bg-[var(--bbp-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--bbp-navy)]"
+                                        class="mt-4 inline-flex w-fit items-center gap-1.5 rounded-md border border-(--bbp-border) bg-(--bbp-surface) px-2.5 py-1 text-xs font-semibold text-(--bbp-navy)"
                                     >
                                         <Calendar class="size-3.5 shrink-0" aria-hidden="true" />
                                         <span>{item.date}</span>
@@ -189,7 +189,7 @@
                                 {#if !isLastInRow && !isLastItem}
                                     <span
                                         aria-hidden="true"
-                                        class="pointer-events-none absolute top-1/2 -right-3 z-10 hidden size-5 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--bbp-border)] bg-[var(--bbp-surface)] text-[var(--bbp-navy)] lg:flex"
+                                        class="pointer-events-none absolute top-1/2 -right-3 z-10 hidden size-5 -translate-y-1/2 items-center justify-center rounded-full border border-(--bbp-border) bg-(--bbp-surface) text-(--bbp-navy) lg:flex"
                                     >
                                         <ChevronRight class="size-3.5" />
                                     </span>

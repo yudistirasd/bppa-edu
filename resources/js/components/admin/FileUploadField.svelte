@@ -31,7 +31,7 @@
         error,
         existingUrl = null,
         existingName = null,
-        previewAspectClass = 'aspect-[16/10]',
+        previewAspectClass = 'aspect-16/10',
         files = $bindable<File[]>([]),
         onchange,
     }: {

@@ -63,37 +63,37 @@
         <article class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <Link
                 href="/berita"
-                class="inline-flex items-center gap-1.5 text-sm font-semibold text-[var(--bbp-navy)] hover:underline"
+                class="inline-flex items-center gap-1.5 text-sm font-semibold text-(--bbp-navy) hover:underline"
             >
                 <ArrowLeft class="size-4" aria-hidden="true" />
                 Kembali ke Berita &amp; Pengumuman
             </Link>
 
-            <header class="mt-6 border-b border-[var(--bbp-border)] pb-6">
+            <header class="mt-6 border-b border-(--bbp-border) pb-6">
                 <div class="flex flex-wrap items-center gap-3 text-xs">
                     <span
-                        class="inline-flex items-center gap-1.5 rounded bg-[var(--bbp-surface)] px-2.5 py-1 font-semibold text-[var(--bbp-navy)]"
+                        class="inline-flex items-center gap-1.5 rounded bg-(--bbp-surface) px-2.5 py-1 font-semibold text-(--bbp-navy)"
                     >
                         <Newspaper class="size-3.5" aria-hidden="true" />
                         {post.category}
                     </span>
-                    <span class="inline-flex items-center gap-1 text-[var(--bbp-muted)]">
+                    <span class="inline-flex items-center gap-1 text-(--bbp-muted)">
                         <CalendarDays class="size-3.5" aria-hidden="true" />
                         {post.date}
                     </span>
                 </div>
 
                 <h1
-                    class="mt-3 text-2xl font-extrabold tracking-tight text-[var(--bbp-text)] sm:text-4xl"
+                    class="mt-3 text-2xl font-extrabold tracking-tight text-(--bbp-text) sm:text-4xl"
                 >
                     {post.title}
                 </h1>
-                <p class="mt-3 text-base leading-relaxed text-[var(--bbp-muted)]">
+                <p class="mt-3 text-base leading-relaxed text-(--bbp-muted)">
                     {post.summary}
                 </p>
             </header>
 
-            <div class="blog-prose mt-8 space-y-5 text-base leading-relaxed text-[var(--bbp-text)]">
+            <div class="blog-prose mt-8 space-y-5 text-base leading-relaxed text-(--bbp-text)">
                 {#each post.content as block, idx (idx)}
                     {#if isStringBlock(block)}
                         <p>{block}</p>
@@ -103,25 +103,25 @@
                         <p>{block.text}</p>
                     {:else if block.type === 'heading'}
                         <h2
-                            class="pt-3 text-xl font-bold tracking-tight text-[var(--bbp-text)] sm:text-2xl"
+                            class="pt-3 text-xl font-bold tracking-tight text-(--bbp-text) sm:text-2xl"
                         >
                             {block.text}
                         </h2>
                     {:else if block.type === 'image'}
-                        <figure class="my-6 overflow-hidden rounded-xl border border-[var(--bbp-border)] bg-[var(--bbp-surface)]">
+                        <figure class="my-6 overflow-hidden rounded-xl border border-(--bbp-border) bg-(--bbp-surface)">
                             <img
                                 src={block.url}
                                 alt={block.caption || post.title}
                                 class="max-h-[480px] w-full object-cover"
                             />
                             {#if block.caption}
-                                <figcaption class="px-4 py-2.5 text-center text-xs text-[var(--bbp-muted)]">
+                                <figcaption class="px-4 py-2.5 text-center text-xs text-(--bbp-muted)">
                                     {block.caption}
                                 </figcaption>
                             {/if}
                         </figure>
                     {:else if block.type === 'list'}
-                        <ul class="list-disc space-y-1.5 pl-6 text-[var(--bbp-text)]">
+                        <ul class="list-disc space-y-1.5 pl-6 text-(--bbp-text)">
                             {#each block.items as item, itemIdx (itemIdx)}
                                 <li>{item}</li>
                             {/each}
@@ -133,26 +133,26 @@
 
         {#if relatedPosts.length > 0}
             <section
-                class="mx-auto mt-14 max-w-5xl border-t border-[var(--bbp-border)] px-4 pt-10 sm:px-6 lg:px-8"
+                class="mx-auto mt-14 max-w-5xl border-t border-(--bbp-border) px-4 pt-10 sm:px-6 lg:px-8"
             >
-                <h2 class="text-lg font-bold text-[var(--bbp-text)] sm:text-xl">
+                <h2 class="text-lg font-bold text-(--bbp-text) sm:text-xl">
                     Artikel Lainnya
                 </h2>
                 <div class="mt-5 grid gap-4 md:grid-cols-3">
                     {#each relatedPosts as other (other.id)}
                         <Link
                             href={`/berita/${other.slug ?? other.id}`}
-                            class="flex flex-col justify-between rounded-xl border border-[var(--bbp-border)] bg-[var(--bbp-surface)] p-4 transition-colors hover:border-[var(--bbp-navy)]"
+                            class="flex flex-col justify-between rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-4 transition-colors hover:border-(--bbp-navy)"
                         >
                             <div>
-                                <span class="text-xs font-semibold text-[var(--bbp-navy)]">
+                                <span class="text-xs font-semibold text-(--bbp-navy)">
                                     {other.category}
                                 </span>
-                                <h3 class="mt-1.5 text-sm font-bold text-[var(--bbp-text)]">
+                                <h3 class="mt-1.5 text-sm font-bold text-(--bbp-text)">
                                     {other.title}
                                 </h3>
                             </div>
-                            <span class="mt-3 text-xs text-[var(--bbp-muted)]">
+                            <span class="mt-3 text-xs text-(--bbp-muted)">
                                 {other.date}
                             </span>
                         </Link>

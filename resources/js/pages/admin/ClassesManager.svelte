@@ -548,7 +548,7 @@
                         hint="JPG, PNG, atau WebP · Maks. 1 MB · Otomatis dikompres ke WebP"
                         accept=".jpg,.jpeg,.png,.webp"
                         maxSizeMb={1}
-                        previewAspectClass="aspect-[1055/1491]"
+                        previewAspectClass="aspect-1055/1491"
                         existingUrl={selectedClass?.resolved_cover_url ?? null}
                         error={errors.cover_image}
                         bind:files={classCoverFiles}
@@ -622,7 +622,7 @@
                                         <img
                                             src={mat.resolved_cover_url}
                                             alt={`Cover ${mat.title}`}
-                                            class="aspect-[1055/1491] w-20 shrink-0 rounded-md border bg-slate-900 object-contain"
+                                            class="aspect-1055/1491 w-20 shrink-0 rounded-md border bg-slate-900 object-contain"
                                         />
                                     {/if}
                                     <div class="space-y-1">
@@ -722,7 +722,7 @@
                                 hint="JPG/PNG/WebP · Maks. 1 MB"
                                 accept=".jpg,.jpeg,.png,.webp"
                                 maxSizeMb={1}
-                                previewAspectClass="aspect-[1055/1491]"
+                                previewAspectClass="aspect-1055/1491"
                                 error={errors.cover_image}
                                 bind:files={materialCoverFiles}
                                 onchange={(selected) => {

@@ -63,16 +63,16 @@
 <section
     id="fasilitas-persyaratan"
     data-landing-section
-    class="border-b border-[var(--bbp-border)] bg-[var(--bbp-bg)] py-12 sm:py-16"
+    class="border-b border-(--bbp-border) bg-(--bbp-bg) py-12 sm:py-16"
 >
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="max-w-3xl">
             <h2
-                class="text-2xl font-bold tracking-tight text-[var(--bbp-text)] sm:text-3xl"
+                class="text-2xl font-bold tracking-tight text-(--bbp-text) sm:text-3xl"
             >
                 Fasilitas &amp; Persyaratan
             </h2>
-            <p class="mt-2 text-sm leading-relaxed text-[var(--bbp-muted)] sm:text-base">
+            <p class="mt-2 text-sm leading-relaxed text-(--bbp-muted) sm:text-base">
                 Perlengkapan dan dukungan belajar tatap muka yang aman dengan
                 laporan rutin ke orang tua.
             </p>
@@ -82,13 +82,13 @@
             <div class="mt-8 grid gap-6 md:grid-cols-3">
                 {#each visualFacilities as item, idx (`visual-${item.label}-${idx}`)}
                     <article
-                        class="group flex flex-col overflow-hidden rounded-2xl border border-[var(--bbp-border)] bg-[var(--bbp-surface)] shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--bbp-blue)] hover:shadow-md"
+                        class="group flex flex-col overflow-hidden rounded-2xl border border-(--bbp-border) bg-(--bbp-surface) shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-(--bbp-blue) hover:shadow-md"
                     >
                         <button
                             type="button"
                             onclick={() => openLightbox(item.image!, item.label)}
                             aria-label={`Perbesar foto ${item.label}`}
-                            class="relative aspect-[4/3] w-full cursor-zoom-in overflow-hidden border-b border-[var(--bbp-border)] bg-white p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                            class="relative aspect-4/3 w-full cursor-zoom-in overflow-hidden border-b border-(--bbp-border) bg-white p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                         >
                             <img
                                 src={item.image!}
@@ -105,10 +105,10 @@
                         </button>
                         <div class="flex flex-1 items-start gap-2.5 p-5">
                             <CheckCircle2
-                                class="mt-0.5 size-4 shrink-0 text-[var(--bbp-blue)]"
+                                class="mt-0.5 size-4 shrink-0 text-(--bbp-blue)"
                                 aria-hidden="true"
                             />
-                            <h3 class="text-base font-bold leading-snug text-[var(--bbp-navy)]">
+                            <h3 class="text-base font-bold leading-snug text-(--bbp-navy)">
                                 {item.label}
                             </h3>
                         </div>
@@ -121,10 +121,10 @@
             <div class="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {#each textFacilities as item, idx (`text-${item.label}-${idx}`)}
                     <div
-                        class="flex items-start gap-2.5 rounded-2xl border border-[var(--bbp-border)] bg-[var(--bbp-surface)] px-4 py-3.5 text-sm font-medium text-[var(--bbp-text)] shadow-xs"
+                        class="flex items-start gap-2.5 rounded-2xl border border-(--bbp-border) bg-(--bbp-surface) px-4 py-3.5 text-sm font-medium text-(--bbp-text) shadow-xs"
                     >
                         <CheckCircle2
-                            class="mt-0.5 size-4 shrink-0 text-[var(--bbp-blue)]"
+                            class="mt-0.5 size-4 shrink-0 text-(--bbp-blue)"
                             aria-hidden="true"
                         />
                         <span class="leading-snug">{item.label}</span>
@@ -135,12 +135,12 @@
 
         {#if requirementsList.length > 0}
             <div
-                class="mt-8 rounded-2xl border border-[var(--bbp-border)] bg-[var(--bbp-surface)] p-6 shadow-xs"
+                class="mt-8 rounded-2xl border border-(--bbp-border) bg-(--bbp-surface) p-6 shadow-xs"
             >
                 <div class="grid gap-6 lg:grid-cols-12 lg:items-center">
                     <div class="lg:col-span-8">
                         <h3
-                            class="flex items-center gap-2 text-lg font-bold text-[var(--bbp-navy)]"
+                            class="flex items-center gap-2 text-lg font-bold text-(--bbp-navy)"
                         >
                             <ClipboardList class="size-5" aria-hidden="true" />
                             Persyaratan Pendaftaran
@@ -148,10 +148,10 @@
                         <ul class="mt-4 grid gap-3 sm:grid-cols-2">
                             {#each requirementsList as req, idx (`${req}-${idx}`)}
                                 <li
-                                    class="flex items-start gap-3 rounded-xl border border-[var(--bbp-border)] bg-[var(--bbp-bg)] px-4 py-3 text-sm text-[var(--bbp-text)]"
+                                    class="flex items-start gap-3 rounded-xl border border-(--bbp-border) bg-(--bbp-bg) px-4 py-3 text-sm text-(--bbp-text)"
                                 >
                                     <span
-                                        class="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--bbp-gold)]/20 text-xs font-bold text-[var(--bbp-navy)]"
+                                        class="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-(--bbp-gold)/20 text-xs font-bold text-(--bbp-navy)"
                                         aria-hidden="true"
                                     >
                                         {idx + 1}
@@ -164,19 +164,19 @@
 
                     <div class="lg:col-span-4">
                         <div
-                            class="flex h-full items-start gap-3 rounded-xl border border-[var(--bbp-blue)]/20 bg-[var(--bbp-blue)]/5 p-5"
+                            class="flex h-full items-start gap-3 rounded-xl border border-(--bbp-blue)/20 bg-(--bbp-blue)/5 p-5"
                         >
                             <span
-                                class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--bbp-navy)] text-white"
+                                class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-(--bbp-navy) text-white"
                                 aria-hidden="true"
                             >
                                 <ShieldCheck class="size-5" />
                             </span>
                             <div>
-                                <p class="text-sm font-bold text-[var(--bbp-navy)]">
+                                <p class="text-sm font-bold text-(--bbp-navy)">
                                     {brand.guarantee}
                                 </p>
-                                <p class="mt-1 text-xs leading-relaxed text-[var(--bbp-muted)]">
+                                <p class="mt-1 text-xs leading-relaxed text-(--bbp-muted)">
                                     Pendampingan bertahap hingga proyek selesai
                                     secara mandiri.
                                 </p>

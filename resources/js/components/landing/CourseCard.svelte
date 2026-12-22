@@ -17,13 +17,13 @@
 </script>
 
 <article
-    class="group flex flex-col overflow-hidden rounded-2xl border bg-[var(--bbp-bg)] shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--bbp-blue)] hover:shadow-md {pkg.featured
-        ? 'border-[var(--bbp-blue)] ring-1 ring-[var(--bbp-blue)]/20'
-        : 'border-[var(--bbp-border)]'}"
+    class="group flex flex-col overflow-hidden rounded-2xl border bg-(--bbp-bg) shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-(--bbp-blue) hover:shadow-md {pkg.featured
+        ? 'border-(--bbp-blue) ring-1 ring-(--bbp-blue)/20'
+        : 'border-(--bbp-border)'}"
 >
     <Link
         href={`/kelas/${pkg.id}`}
-        class="relative block aspect-[1055/1491] w-full overflow-hidden bg-[#072963]"
+        class="relative block aspect-1055/1491 w-full overflow-hidden bg-[#072963]"
         aria-label={`Lihat detail ${pkg.name}`}
     >
         {#if pkg.coverUrl}
@@ -35,7 +35,7 @@
             />
             <div
                 aria-hidden="true"
-                class="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/60 via-transparent to-slate-950/20"
+                class="pointer-events-none absolute inset-0 bg-linear-to-t from-slate-950/60 via-transparent to-slate-950/20"
             ></div>
         {:else}
             <div
@@ -84,54 +84,54 @@
 
     <div class="flex flex-1 flex-col justify-between p-5">
         <div>
-            <h3 class="text-xl font-bold tracking-tight text-[var(--bbp-text)]">
+            <h3 class="text-xl font-bold tracking-tight text-(--bbp-text)">
                 <Link
                     href={`/kelas/${pkg.id}`}
-                    class="hover:text-[var(--bbp-navy)] hover:underline"
+                    class="hover:text-(--bbp-navy) hover:underline"
                 >
                     {pkg.name}
                 </Link>
             </h3>
-            <p class="mt-1.5 text-sm leading-relaxed text-[var(--bbp-muted)]">
+            <p class="mt-1.5 text-sm leading-relaxed text-(--bbp-muted)">
                 {pkg.summary}
             </p>
 
             <div
-                class="mt-4 rounded-xl border border-[var(--bbp-border)] bg-[var(--bbp-surface)] p-3.5"
+                class="mt-4 rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-3.5"
             >
                 <div class="flex items-baseline justify-between gap-2">
-                    <span class="text-xs font-medium text-[var(--bbp-muted)]">
+                    <span class="text-xs font-medium text-(--bbp-muted)">
                         Total Paket
                     </span>
-                    <span class="text-2xl font-extrabold tracking-tight text-[var(--bbp-navy)] tabular-nums">
+                    <span class="text-2xl font-extrabold tracking-tight text-(--bbp-navy) tabular-nums">
                         {pkg.totalFee}
                     </span>
                 </div>
-                <dl class="mt-2.5 space-y-1 border-t border-[var(--bbp-border)] pt-2 text-xs">
+                <dl class="mt-2.5 space-y-1 border-t border-(--bbp-border) pt-2 text-xs">
                     <div class="flex justify-between gap-2">
-                        <dt class="text-[var(--bbp-muted)]">
+                        <dt class="text-(--bbp-muted)">
                             {pkg.sessions}x @ {pkg.perSessionFee}
                         </dt>
-                        <dd class="font-semibold text-[var(--bbp-text)] tabular-nums">
+                        <dd class="font-semibold text-(--bbp-text) tabular-nums">
                             {pkg.tuitionTotal}
                         </dd>
                     </div>
                     <div class="flex justify-between gap-2">
-                        <dt class="text-[var(--bbp-muted)]">
+                        <dt class="text-(--bbp-muted)">
                             Biaya Pendaftaran
                         </dt>
-                        <dd class="font-semibold text-[var(--bbp-text)] tabular-nums">
+                        <dd class="font-semibold text-(--bbp-text) tabular-nums">
                             {pkg.registrationFee}
                         </dd>
                     </div>
                 </dl>
             </div>
 
-            <ul class="mt-4 space-y-2 text-sm text-[var(--bbp-text)]">
+            <ul class="mt-4 space-y-2 text-sm text-(--bbp-text)">
                 {#each pkg.outputs as output (output)}
                     <li class="flex items-start gap-2">
                         <span
-                            class="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-[var(--bbp-surface)] text-[var(--bbp-navy)]"
+                            class="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-(--bbp-surface) text-(--bbp-navy)"
                             aria-hidden="true"
                         >
                             <Check class="size-3" />
@@ -145,13 +145,13 @@
         <div class="mt-5 flex flex-col gap-2">
             <Link
                 href={toUrl(login())}
-                class="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[#0B3D91] px-4 text-sm font-bold text-white transition-colors hover:bg-[#082E70] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bbp-blue)]"
+                class="inline-flex min-h-11 w-full items-center justify-center rounded-lg bg-[#0B3D91] px-4 text-sm font-bold text-white transition-colors hover:bg-[#082E70] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--bbp-blue)"
             >
                 Daftar {pkg.name}
             </Link>
             <Link
                 href={`/kelas/${pkg.id}`}
-                class="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--bbp-border)] bg-[var(--bbp-surface)] px-4 text-sm font-semibold text-[var(--bbp-text)] transition-colors hover:border-[var(--bbp-blue)] hover:text-[var(--bbp-navy)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bbp-blue)]"
+                class="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border border-(--bbp-border) bg-(--bbp-surface) px-4 text-sm font-semibold text-(--bbp-text) transition-colors hover:border-(--bbp-blue) hover:text-(--bbp-navy) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--bbp-blue)"
             >
                 <span>Lihat Detail &amp; Materi</span>
                 <ArrowRight class="size-4" aria-hidden="true" />

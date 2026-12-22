@@ -773,7 +773,7 @@
                                             maxSizeMb={5}
                                             uploading={uploadingIndex === idx}
                                             existingUrl={item.image || null}
-                                            previewAspectClass="aspect-[4/3]"
+                                            previewAspectClass="aspect-4/3"
                                             onchange={(selected) => {
                                                 void uploadMediaFile(
                                                     selected[0],
@@ -987,7 +987,7 @@
                                                             error={bannerErrors[slide.id] || null}
                                                             uploading={uploadingIndex === idx}
                                                             existingUrl={slide.image || null}
-                                                            previewAspectClass="aspect-[21/9]"
+                                                            previewAspectClass="aspect-21/9"
                                                             onchange={(selected) => {
                                                                 void handleBannerUpload(
                                                                     selected[0],
@@ -1056,7 +1056,7 @@
                                                             maxSizeMb={5}
                                                             uploading={uploadingIndex === idx}
                                                             existingUrl={slide.promo.image || null}
-                                                            previewAspectClass="aspect-[16/10]"
+                                                            previewAspectClass="aspect-16/10"
                                                             onchange={(selected) => {
                                                                 void uploadMediaFile(
                                                                     selected[0],

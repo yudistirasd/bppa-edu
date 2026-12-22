@@ -36,17 +36,17 @@
 <section
     id="paket-kursus"
     data-landing-section
-    class="border-b border-[var(--bbp-border)] bg-[var(--bbp-surface)] py-12 sm:py-16"
+    class="border-b border-(--bbp-border) bg-(--bbp-surface) py-12 sm:py-16"
 >
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div class="max-w-3xl">
                 <h2
-                    class="text-2xl font-bold tracking-tight text-[var(--bbp-text)] sm:text-3xl"
+                    class="text-2xl font-bold tracking-tight text-(--bbp-text) sm:text-3xl"
                 >
                     Paket Pembelajaran &amp; Rincian Biaya
                 </h2>
-                <p class="mt-2 text-sm leading-relaxed text-[var(--bbp-muted)] sm:text-base">
+                <p class="mt-2 text-sm leading-relaxed text-(--bbp-muted) sm:text-base">
                     Transparansi biaya pertemuan dan pendaftaran sebelum memilih paket. Klik detail kelas untuk melihat cover dan rincian materi setiap pertemuan.
                 </p>
             </div>
@@ -64,9 +64,9 @@
                             role="tab"
                             aria-selected={isActive}
                             onclick={() => (selectedCategory = cat)}
-                            class="inline-flex min-h-11 cursor-pointer items-center rounded-md border px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bbp-blue)] {isActive
+                            class="inline-flex min-h-11 cursor-pointer items-center rounded-md border px-3.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--bbp-blue) {isActive
                                 ? 'border-[#0B3D91] bg-[#0B3D91] text-white'
-                                : 'border-[var(--bbp-border)] bg-[var(--bbp-bg)] text-[var(--bbp-text)] hover:border-[var(--bbp-blue)]'}"
+                                : 'border-(--bbp-border) bg-(--bbp-bg) text-(--bbp-text) hover:border-(--bbp-blue)'}"
                         >
                             {cat}
                         </button>
@@ -77,7 +77,7 @@
 
         {#if filteredPackages.length === 0}
             <div
-                class="mt-8 rounded-xl border border-[var(--bbp-border)] bg-[var(--bbp-bg)] p-8 text-center text-sm text-[var(--bbp-muted)]"
+                class="mt-8 rounded-xl border border-(--bbp-border) bg-(--bbp-bg) p-8 text-center text-sm text-(--bbp-muted)"
             >
                 Belum ada kelas pada kategori {selectedCategory}.
             </div>
@@ -90,9 +90,9 @@
         {/if}
 
         <div
-            class="mt-8 rounded-xl border border-[var(--bbp-border)] bg-[var(--bbp-bg)] p-4 text-sm text-[var(--bbp-muted)]"
+            class="mt-8 rounded-xl border border-(--bbp-border) bg-(--bbp-bg) p-4 text-sm text-(--bbp-muted)"
         >
-            <p class="font-semibold text-[var(--bbp-text)]">
+            <p class="font-semibold text-(--bbp-text)">
                 Ketentuan Pembayaran &amp; Akses Modul:
             </p>
             <ul class="mt-1.5 list-disc space-y-1 pl-5">

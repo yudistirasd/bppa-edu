@@ -23,7 +23,7 @@
 </AppHead>
 
 <PublicLayout {landingContent}>
-    <section class="border-b border-[var(--bbp-border)] bg-[#0B3D91] py-10 text-white sm:py-12">
+    <section class="border-b border-(--bbp-border) bg-[#0B3D91] py-10 text-white sm:py-12">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <p class="text-xs font-semibold uppercase tracking-wide text-amber-300">
                 Profil Lembaga

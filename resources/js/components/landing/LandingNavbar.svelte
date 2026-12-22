@@ -136,10 +136,10 @@
                     </SheetTrigger>
                     <SheetContent
                         side="right"
-                        class="w-72 border-[var(--bbp-border)] bg-[var(--bbp-bg)] text-[var(--bbp-text)]"
+                        class="w-72 border-(--bbp-border) bg-(--bbp-bg) text-(--bbp-text)"
                     >
                         <SheetHeader>
-                            <SheetTitle class="text-left text-[var(--bbp-navy)]">
+                            <SheetTitle class="text-left text-(--bbp-navy)">
                                 {brand.shortName}
                             </SheetTitle>
                         </SheetHeader>
@@ -150,14 +150,14 @@
                                     href={item.href}
                                     aria-current={active ? 'page' : undefined}
                                     onclick={handleMobileNavClick}
-                                    class="flex min-h-11 items-center rounded-md px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--bbp-blue)] {active
-                                        ? 'bg-[var(--bbp-surface)] font-semibold text-[var(--bbp-navy)]'
-                                        : 'text-[var(--bbp-text)] hover:bg-[var(--bbp-surface)]'}"
+                                    class="flex min-h-11 items-center rounded-md px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--bbp-blue) {active
+                                        ? 'bg-(--bbp-surface) font-semibold text-(--bbp-navy)'
+                                        : 'text-(--bbp-text) hover:bg-(--bbp-surface)'}"
                                 >
                                     {item.label}
                                 </Link>
                             {/each}
-                            <div class="mt-4 border-t border-[var(--bbp-border)] pt-4">
+                            <div class="mt-4 border-t border-(--bbp-border) pt-4">
                                 <Link
                                     href={toUrl(
                                         isAuthenticated ? dashboard() : login(),

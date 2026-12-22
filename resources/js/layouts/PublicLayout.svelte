@@ -70,7 +70,7 @@
 
 <div
     id="top"
-    class="flex min-h-screen flex-col overflow-x-clip bg-[var(--bbp-bg)] text-[var(--bbp-text)] antialiased"
+    class="flex min-h-screen flex-col overflow-x-clip bg-(--bbp-bg) text-(--bbp-text) antialiased"
 >
     <div class="sticky top-0 z-40">
         {#if showAnnouncement}

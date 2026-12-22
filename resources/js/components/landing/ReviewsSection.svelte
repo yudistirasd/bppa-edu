@@ -23,19 +23,19 @@
 <section
     id="review-peserta"
     data-landing-section
-    class="border-b border-[var(--bbp-border)] bg-[var(--bbp-surface)] py-12 sm:py-16"
+    class="border-b border-(--bbp-border) bg-(--bbp-surface) py-12 sm:py-16"
 >
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {#if reviewsData.mode === 'published' && reviewsData.items.length > 0}
             <div class="max-w-2xl">
-                <div class="inline-flex items-center gap-2 text-sm font-semibold text-[var(--bbp-navy)]">
+                <div class="inline-flex items-center gap-2 text-sm font-semibold text-(--bbp-navy)">
                     <MessageSquareQuote class="size-4" aria-hidden="true" />
                     <span>{reviewsData.badge}</span>
                 </div>
-                <h2 class="mt-2 text-2xl font-bold tracking-tight text-[var(--bbp-text)] sm:text-3xl">
+                <h2 class="mt-2 text-2xl font-bold tracking-tight text-(--bbp-text) sm:text-3xl">
                     {reviewsData.headline}
                 </h2>
-                <p class="mt-2 text-sm leading-relaxed text-[var(--bbp-muted)]">
+                <p class="mt-2 text-sm leading-relaxed text-(--bbp-muted)">
                     {reviewsData.description}
                 </p>
             </div>
@@ -43,16 +43,16 @@
             <div class="mt-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
                 {#each reviewsData.items as item (item.id)}
                     <article
-                        class="flex flex-col justify-between rounded-xl border border-[var(--bbp-border)] bg-[var(--bbp-bg)] p-5"
+                        class="flex flex-col justify-between rounded-xl border border-(--bbp-border) bg-(--bbp-bg) p-5"
                     >
-                        <p class="text-sm leading-relaxed text-[var(--bbp-text)]">
+                        <p class="text-sm leading-relaxed text-(--bbp-text)">
                             &ldquo;{item.quote}&rdquo;
                         </p>
-                        <div class="mt-4 border-t border-[var(--bbp-border)] pt-3">
-                            <p class="text-sm font-bold text-[var(--bbp-navy)]">
+                        <div class="mt-4 border-t border-(--bbp-border) pt-3">
+                            <p class="text-sm font-bold text-(--bbp-navy)">
                                 {item.author}
                             </p>
-                            <p class="text-xs text-[var(--bbp-muted)]">
+                            <p class="text-xs text-(--bbp-muted)">
                                 {item.role}
                             </p>
                         </div>
@@ -61,25 +61,25 @@
             </div>
         {:else}
             <div
-                class="flex flex-col gap-6 rounded-xl border border-[var(--bbp-border)] bg-[var(--bbp-bg)] p-6 sm:p-8 lg:flex-row lg:items-center lg:justify-between"
+                class="flex flex-col gap-6 rounded-xl border border-(--bbp-border) bg-(--bbp-bg) p-6 sm:p-8 lg:flex-row lg:items-center lg:justify-between"
             >
                 <div class="max-w-2xl">
-                    <div class="inline-flex items-center gap-2 text-sm font-semibold text-[var(--bbp-navy)]">
+                    <div class="inline-flex items-center gap-2 text-sm font-semibold text-(--bbp-navy)">
                         <MessageSquareQuote class="size-4" aria-hidden="true" />
                         <span>{reviewsData.badge}</span>
                     </div>
-                    <h2 class="mt-2 text-2xl font-bold tracking-tight text-[var(--bbp-text)]">
+                    <h2 class="mt-2 text-2xl font-bold tracking-tight text-(--bbp-text)">
                         {reviewsData.headline}
                     </h2>
-                    <p class="mt-2 text-sm leading-relaxed text-[var(--bbp-muted)]">
+                    <p class="mt-2 text-sm leading-relaxed text-(--bbp-muted)">
                         {reviewsData.description}
                     </p>
                 </div>
 
                 <div
-                    class="shrink-0 rounded-lg border border-dashed border-[var(--bbp-border)] bg-[var(--bbp-surface)] px-5 py-4 text-sm text-[var(--bbp-muted)]"
+                    class="shrink-0 rounded-lg border border-dashed border-(--bbp-border) bg-(--bbp-surface) px-5 py-4 text-sm text-(--bbp-muted)"
                 >
-                    <p class="font-semibold text-[var(--bbp-text)]">
+                    <p class="font-semibold text-(--bbp-text)">
                         {reviewsData.statusTitle}
                     </p>
                     <p class="mt-1 text-xs">
