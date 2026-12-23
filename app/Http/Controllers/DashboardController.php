@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\BlogPost;
 use App\Models\CourseClass;
 use App\Models\CourseMaterial;
+use App\Models\CourseRegistration;
 use App\Models\CourseSchedule;
+use App\Models\FinalProjectSubmission;
 use App\Models\LandingSection;
+use App\Models\ParticipantCertificate;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -20,12 +23,36 @@ class DashboardController extends Controller
         $isAdmin = $user?->role === 'admin';
 
         if (! $isAdmin) {
+            $profile = $user->participantProfile;
+            $latestRegistrations = CourseRegistration::query()
+                ->with('courseClass:id,name')
+                ->where('user_id', $user->id)
+                ->latest()
+                ->limit(5)
+                ->get()
+                ->map(fn (CourseRegistration $reg) => [
+                    'id' => $reg->id,
+                    'registration_number' => $reg->registration_number,
+                    'class_name' => $reg->courseClass?->name ?? '-',
+                    'wave_name' => $reg->wave_name,
+                    'status' => $reg->status,
+                    'total_amount' => $reg->total_amount,
+                ]);
+
             return Inertia::render('Dashboard', [
                 'isAdmin' => false,
                 'stats' => null,
                 'recentClasses' => [],
                 'activeSchedules' => [],
                 'recentPosts' => [],
+                'pesertaSummary' => [
+                    'participantCode' => $user->participant_code,
+                    'profileComplete' => $profile !== null && $profile->isComplete(),
+                    'registrationsCount' => CourseRegistration::where('user_id', $user->id)->count(),
+                    'paidClassesCount' => CourseRegistration::where('user_id', $user->id)->where('status', 'paid')->distinct('course_class_id')->count('course_class_id'),
+                    'certificatesCount' => ParticipantCertificate::where('user_id', $user->id)->count(),
+                    'recentRegistrations' => $latestRegistrations,
+                ],
             ]);
         }
 
@@ -45,6 +72,9 @@ class DashboardController extends Controller
             'landingSectionsVisible' => LandingSection::where('is_visible', true)->count(),
             'usersTotal' => User::count(),
             'usersAdmin' => User::where('role', 'admin')->count(),
+            'registrationsPendingReview' => CourseRegistration::where('status', 'pending_review')->count(),
+            'registrationsPaymentVerification' => CourseRegistration::where('status', 'payment_verification')->count(),
+            'finalProjectsSubmitted' => FinalProjectSubmission::where('status', 'submitted')->count(),
         ];
 
         $recentClasses = CourseClass::query()
@@ -104,6 +134,7 @@ class DashboardController extends Controller
             'recentClasses' => $recentClasses,
             'activeSchedules' => $activeSchedules,
             'recentPosts' => $recentPosts,
+            'pesertaSummary' => null,
         ]);
     }
 }

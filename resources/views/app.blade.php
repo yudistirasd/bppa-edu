@@ -15,7 +15,22 @@
 
         @vite(['resources/css/app.css', 'resources/js/app.ts'])
         <x-inertia::head>
-            <title>{{ config('app.name', 'Laravel') }}</title>
+            <title>BBP Academy - Kursus IT, Desain, IoT &amp; Robotik Terbaik</title>
+            <meta name="description" content="Berkah Bina Prestasi Academy - Program kursus IT, desain, IoT, dan robotik dengan modul lengkap, proyek akhir, sertifikat, dan transkrip nilai.">
+            <meta property="og:site_name" content="{{ config('app.name', 'BBP Academy') }}">
+            <meta property="og:type" content="website">
+            <meta property="og:url" content="{{ url()->current() }}">
+            <meta property="og:title" content="BBP Academy - Kursus IT, Desain, IoT &amp; Robotik Terbaik">
+            <meta property="og:description" content="Berkah Bina Prestasi Academy - Program kursus IT, desain, IoT, dan robotik dengan modul lengkap, proyek akhir, sertifikat, dan transkrip nilai.">
+            <meta property="og:image" content="{{ asset('og-image.png') }}">
+            <meta property="og:image:width" content="1200">
+            <meta property="og:image:height" content="630">
+            <meta property="og:image:alt" content="BBP Academy - Kursus IT, Desain, IoT &amp; Robotik. Daftar Sekarang.">
+            <meta property="og:logo" content="{{ asset('logo-transparan.webp') }}">
+            <meta name="twitter:card" content="summary_large_image">
+            <meta name="twitter:title" content="BBP Academy - Kursus IT, Desain, IoT &amp; Robotik Terbaik">
+            <meta name="twitter:description" content="Berkah Bina Prestasi Academy - Program kursus IT, desain, IoT, dan robotik dengan modul lengkap, proyek akhir, sertifikat, dan transkrip nilai.">
+            <meta name="twitter:image" content="{{ asset('og-image.png') }}">
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">

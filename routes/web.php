@@ -1,19 +1,24 @@
 <?php
 
+use App\Http\Controllers\Admin\BankAccountController;
 use App\Http\Controllers\Admin\BlogPostController;
+use App\Http\Controllers\Admin\CertificateController;
 use App\Http\Controllers\Admin\CourseClassController;
 use App\Http\Controllers\Admin\CourseMaterialController;
 use App\Http\Controllers\Admin\CourseScheduleController;
+use App\Http\Controllers\Admin\FinalProjectController;
 use App\Http\Controllers\Admin\LandingContentController;
 use App\Http\Controllers\Admin\LandingMediaController;
+use App\Http\Controllers\Admin\RegistrationController as AdminRegistrationController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Peserta\ClassAccessController;
+use App\Http\Controllers\Peserta\ProfileController as PesertaProfileController;
+use App\Http\Controllers\Peserta\RegistrationController as PesertaRegistrationController;
 use App\Http\Controllers\PublicPageController;
-use Illuminate\Http\Request;
+use App\Http\Controllers\RegistrationFileController;
 use Illuminate\Support\Facades\Route;
-use Inertia\Inertia;
-use Laravel\Fortify\Features;
 
 Route::get('/', [PublicPageController::class, 'home'])->name('home');
 Route::get('kelas', [PublicPageController::class, 'classes'])->name('classes.index');
@@ -25,12 +30,6 @@ Route::get('berita/{slug}', [BlogController::class, 'show'])->name('berita.show'
 Route::get('faq', [PublicPageController::class, 'faq'])->name('faq.index');
 
 Route::middleware('guest')->group(function () {
-    Route::get('admin/login', fn (Request $request) => Inertia::render('auth/AdminLogin', [
-        'canResetPassword' => Features::enabled(Features::resetPasswords()),
-        'status' => $request->session()->get('status'),
-        'turnstileSiteKey' => config('services.turnstile.site_key'),
-    ]))->name('admin.login');
-
     Route::prefix('auth/google')->name('auth.google.')->group(function () {
         Route::get('redirect', [GoogleAuthController::class, 'redirect'])->name('redirect');
         Route::get('callback', [GoogleAuthController::class, 'callback'])->name('callback');
@@ -39,7 +38,38 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('registrations/{registration}/files/{type}', [RegistrationFileController::class, 'registrationFile'])
+        ->name('registrations.files.download');
+    Route::get('final-projects/{submission}/download', [RegistrationFileController::class, 'finalProject'])
+        ->name('final-projects.download');
+    Route::get('certificates/{certificate}/download', [RegistrationFileController::class, 'certificate'])
+        ->name('certificates.download');
 });
+
+Route::middleware(['auth', 'verified', 'peserta'])
+    ->prefix('peserta')
+    ->name('peserta.')
+    ->group(function () {
+        Route::get('profil', [PesertaProfileController::class, 'edit'])->name('profile.edit');
+        Route::put('profil', [PesertaProfileController::class, 'update'])->name('profile.update');
+
+        Route::middleware('profile.completed')->group(function () {
+            Route::get('pendaftaran', [PesertaRegistrationController::class, 'index'])->name('registrations.index');
+            Route::get('pendaftaran/baru', [PesertaRegistrationController::class, 'create'])->name('registrations.create');
+            Route::post('pendaftaran', [PesertaRegistrationController::class, 'store'])->name('registrations.store');
+            Route::get('pendaftaran/{registration}', [PesertaRegistrationController::class, 'show'])->name('registrations.show');
+            Route::post('pendaftaran/{registration}/resubmit', [PesertaRegistrationController::class, 'resubmit'])->name('registrations.resubmit');
+            Route::post('pendaftaran/{registration}/payment', [PesertaRegistrationController::class, 'uploadPayment'])->name('registrations.payment');
+
+            Route::get('kelas', [ClassAccessController::class, 'index'])->name('classes.index');
+            Route::get('kelas/{courseClass}', [ClassAccessController::class, 'show'])->name('classes.show');
+            Route::post('kelas/{courseClass}/tugas-akhir', [ClassAccessController::class, 'storeFinalProject'])->name('classes.final-project.store');
+            Route::get('materi/{courseMaterial}/download/{type?}', [ClassAccessController::class, 'downloadMaterial'])->name('materials.download');
+            Route::post('materi/{courseMaterial}/complete', [ClassAccessController::class, 'completeMaterial'])->name('materials.complete');
+
+            Route::get('sertifikat', [ClassAccessController::class, 'certificates'])->name('certificates.index');
+        });
+    });
 
 Route::middleware(['auth', 'verified', 'admin'])
     ->prefix('admin')
@@ -54,11 +84,13 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::post('classes', [CourseClassController::class, 'store'])->name('classes.store');
         Route::put('classes/{courseClass}', [CourseClassController::class, 'update'])->name('classes.update');
         Route::delete('classes/{courseClass}', [CourseClassController::class, 'destroy'])->name('classes.destroy');
+        Route::delete('classes/{courseClass}/cover-images', [CourseClassController::class, 'deleteCoverImage'])->name('classes.cover-images.destroy');
 
         Route::post('classes/{courseClass}/materials', [CourseMaterialController::class, 'store'])->name('classes.materials.store');
         Route::put('materials/{courseMaterial}', [CourseMaterialController::class, 'update'])->name('materials.update');
         Route::delete('materials/{courseMaterial}', [CourseMaterialController::class, 'destroy'])->name('materials.destroy');
         Route::get('materials/{courseMaterial}/download/{type?}', [CourseMaterialController::class, 'download'])->name('materials.download');
+        Route::delete('materials/{courseMaterial}/files/{type}', [CourseMaterialController::class, 'deleteFile'])->name('materials.files.destroy');
 
         Route::post('classes/{courseClass}/schedules', [CourseScheduleController::class, 'store'])->name('classes.schedules.store');
         Route::put('schedules/{courseSchedule}', [CourseScheduleController::class, 'update'])->name('schedules.update');
@@ -68,6 +100,24 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::post('berita', [BlogPostController::class, 'store'])->name('berita.store');
         Route::put('berita/{blogPost}', [BlogPostController::class, 'update'])->name('berita.update');
         Route::delete('berita/{blogPost}', [BlogPostController::class, 'destroy'])->name('berita.destroy');
+
+        Route::get('registrations', [AdminRegistrationController::class, 'index'])->name('registrations.index');
+        Route::get('registrations/{registration}', [AdminRegistrationController::class, 'show'])->name('registrations.show');
+        Route::post('registrations/{registration}/approve-documents', [AdminRegistrationController::class, 'approveDocuments'])->name('registrations.approve-documents');
+        Route::post('registrations/{registration}/request-revision', [AdminRegistrationController::class, 'requestRevision'])->name('registrations.request-revision');
+        Route::post('registrations/{registration}/verify-payment', [AdminRegistrationController::class, 'verifyPayment'])->name('registrations.verify-payment');
+        Route::post('registrations/{registration}/reject-payment', [AdminRegistrationController::class, 'rejectPayment'])->name('registrations.reject-payment');
+
+        Route::get('bank-accounts', [BankAccountController::class, 'index'])->name('bank-accounts.index');
+        Route::post('bank-accounts', [BankAccountController::class, 'store'])->name('bank-accounts.store');
+        Route::put('bank-accounts/{bankAccount}', [BankAccountController::class, 'update'])->name('bank-accounts.update');
+        Route::delete('bank-accounts/{bankAccount}', [BankAccountController::class, 'destroy'])->name('bank-accounts.destroy');
+
+        Route::get('final-projects', [FinalProjectController::class, 'index'])->name('final-projects.index');
+        Route::post('final-projects/{submission}/review', [FinalProjectController::class, 'review'])->name('final-projects.review');
+
+        Route::post('certificates', [CertificateController::class, 'store'])->name('certificates.store');
+        Route::delete('certificates/{certificate}', [CertificateController::class, 'destroy'])->name('certificates.destroy');
     });
 
 require __DIR__.'/settings.php';

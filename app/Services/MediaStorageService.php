@@ -5,7 +5,10 @@ namespace App\Services;
 use App\Models\BlogPost;
 use App\Models\CourseClass;
 use App\Models\CourseMaterial;
+use App\Models\CourseRegistration;
+use App\Models\FinalProjectSubmission;
 use App\Models\LandingSection;
+use App\Models\ParticipantCertificate;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
@@ -30,6 +33,10 @@ class MediaStorageService
         'classes' => 'Cover Kelas',
         'materials' => 'Materi & Cover Pertemuan',
         'assignments' => 'Berkas Tugas',
+        'assignments-submissions' => 'Tugas Peserta',
+        'registrations' => 'Berkas Pendaftaran & Bukti Transfer',
+        'final-projects' => 'Tugas Akhir Peserta',
+        'certificates' => 'Sertifikat & Transkrip',
         'blog' => 'Media Blog & Pengumuman',
         'lainnya' => 'Lainnya',
     ];
@@ -277,7 +284,7 @@ class MediaStorageService
             }
         };
 
-        $prefixes = ['landing', 'blog', 'classes', 'materials', 'assignments'];
+        $prefixes = ['landing', 'blog', 'classes', 'materials', 'assignments', 'assignments-submissions', 'registrations', 'final-projects', 'certificates'];
         $scanValue = function (mixed $node, string $label) use (&$scanValue, $addRef, $prefixes): void {
             if (is_string($node)) {
                 foreach ($prefixes as $prefix) {
@@ -309,9 +316,14 @@ class MediaStorageService
         }
 
         if (Schema::hasTable('course_classes')) {
-            CourseClass::query()->select(['name', 'cover_path'])->chunk(100, function ($classes) use ($addRef): void {
+            CourseClass::query()->select(['name', 'cover_path', 'cover_images'])->chunk(100, function ($classes) use ($addRef): void {
                 foreach ($classes as $class) {
                     $addRef($class->cover_path, 'Kelas', $class->name ? "Cover: {$class->name}" : null);
+                    foreach ($class->cover_images ?? [] as $img) {
+                        if (is_array($img) && ! empty($img['path'])) {
+                            $addRef($img['path'], 'Kelas', $class->name ? "Slider: {$class->name}" : null);
+                        }
+                    }
                 }
             });
         }
@@ -345,6 +357,73 @@ class MediaStorageService
                     $scanValue($section->payload, 'Konten Landing');
                 }
             });
+        }
+
+        if (Schema::hasTable('course_registrations')) {
+            CourseRegistration::query()
+                ->select([
+                    'id',
+                    'registration_number',
+                    'tata_tertib_path',
+                    'tata_tertib_name',
+                    'surat_pernyataan_path',
+                    'surat_pernyataan_name',
+                    'payment_proof_path',
+                    'payment_proof_name',
+                ])
+                ->chunk(100, function ($registrations) use ($addRef): void {
+                    foreach ($registrations as $registration) {
+                        $addRef(
+                            $registration->tata_tertib_path,
+                            'Pendaftaran',
+                            $registration->tata_tertib_name,
+                            $registration->tata_tertib_path ? "/registrations/{$registration->id}/files/tata_tertib" : null,
+                        );
+                        $addRef(
+                            $registration->surat_pernyataan_path,
+                            'Pendaftaran',
+                            $registration->surat_pernyataan_name,
+                            $registration->surat_pernyataan_path ? "/registrations/{$registration->id}/files/surat_pernyataan" : null,
+                        );
+                        $addRef(
+                            $registration->payment_proof_path,
+                            'Pendaftaran',
+                            $registration->payment_proof_name,
+                            $registration->payment_proof_path ? "/registrations/{$registration->id}/files/payment_proof" : null,
+                        );
+                    }
+                });
+        }
+
+        if (Schema::hasTable('final_project_submissions')) {
+            FinalProjectSubmission::query()
+                ->select(['id', 'file_path', 'file_name'])
+                ->chunk(100, function ($submissions) use ($addRef): void {
+                    foreach ($submissions as $submission) {
+                        $addRef(
+                            $submission->file_path,
+                            'Tugas Akhir',
+                            $submission->file_name,
+                            "/final-projects/{$submission->id}/download",
+                        );
+                    }
+                });
+        }
+
+        if (Schema::hasTable('participant_certificates')) {
+            ParticipantCertificate::query()
+                ->select(['id', 'file_path', 'file_name', 'document_type'])
+                ->chunk(100, function ($certificates) use ($addRef): void {
+                    foreach ($certificates as $certificate) {
+                        $label = $certificate->document_type === 'transcript' ? 'Transkrip' : 'Sertifikat';
+                        $addRef(
+                            $certificate->file_path,
+                            $label,
+                            $certificate->file_name,
+                            "/certificates/{$certificate->id}/download",
+                        );
+                    }
+                });
         }
 
         return $refs;

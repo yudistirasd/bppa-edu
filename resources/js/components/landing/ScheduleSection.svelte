@@ -26,6 +26,44 @@
             ? schedules
             : schedules.filter((item) => item.id === selectedCourseId),
     );
+
+    const cardThemes = [
+        {
+            header: 'bg-[#0B3D91] text-white',
+            badge: 'bg-white/20 text-white',
+            border: 'border-[#0B3D91]/30 hover:border-[#0B3D91]',
+            slot: 'border-sky-200 bg-sky-50 text-sky-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200',
+            satBox: 'border-sky-200 bg-sky-50/70 dark:border-sky-800 dark:bg-sky-950/30',
+        },
+        {
+            header: 'bg-emerald-700 text-white',
+            badge: 'bg-white/20 text-white',
+            border: 'border-emerald-300/70 hover:border-emerald-600 dark:border-emerald-800',
+            slot: 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200',
+            satBox: 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/30',
+        },
+        {
+            header: 'bg-amber-600 text-white',
+            badge: 'bg-white/20 text-white',
+            border: 'border-amber-300/70 hover:border-amber-600 dark:border-amber-800',
+            slot: 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200',
+            satBox: 'border-amber-200 bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/30',
+        },
+        {
+            header: 'bg-indigo-700 text-white',
+            badge: 'bg-white/20 text-white',
+            border: 'border-indigo-300/70 hover:border-indigo-600 dark:border-indigo-800',
+            slot: 'border-indigo-200 bg-indigo-50 text-indigo-900 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-200',
+            satBox: 'border-indigo-200 bg-indigo-50/70 dark:border-indigo-800 dark:bg-indigo-950/30',
+        },
+        {
+            header: 'bg-teal-700 text-white',
+            badge: 'bg-white/20 text-white',
+            border: 'border-teal-300/70 hover:border-teal-600 dark:border-teal-800',
+            slot: 'border-teal-200 bg-teal-50 text-teal-900 dark:border-teal-800 dark:bg-teal-950/40 dark:text-teal-200',
+            satBox: 'border-teal-200 bg-teal-50/70 dark:border-teal-800 dark:bg-teal-950/30',
+        },
+    ];
 </script>
 
 <section
@@ -93,21 +131,20 @@
                 in:fly={{ y: 6, duration: 220, easing: cubicOut }}
                 class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
             >
-                {#each visibleSchedules as item (item.id)}
+                {#each visibleSchedules as item, idx (item.id)}
+                    {@const theme = cardThemes[idx % cardThemes.length]}
                     <article
-                        class="flex flex-col justify-between rounded-xl border border-(--bbp-border) bg-(--bbp-bg) p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
+                        class="flex flex-col justify-between overflow-hidden rounded-xl border bg-(--bbp-bg) shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md {theme.border}"
                     >
                         <div>
                             <div
-                                class="flex items-center justify-between gap-3 border-b border-(--bbp-border) pb-3.5"
+                                class="flex items-center justify-between gap-3 px-5 py-3.5 {theme.header}"
                             >
-                                <h3
-                                    class="text-lg font-bold text-(--bbp-navy)"
-                                >
+                                <h3 class="text-lg font-bold">
                                     {item.course}
                                 </h3>
                                 <span
-                                    class="inline-flex shrink-0 items-center gap-1 rounded bg-(--bbp-gold-soft) px-2.5 py-1 text-xs font-semibold text-(--bbp-gold)"
+                                    class="inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold {theme.badge}"
                                 >
                                     <CalendarDays
                                         class="size-3.5"
@@ -117,7 +154,7 @@
                                 </span>
                             </div>
 
-                            <div class="mt-4 space-y-4">
+                            <div class="space-y-4 p-5">
                                 <div>
                                     <div
                                         class="flex items-center justify-between gap-2 text-xs"
@@ -136,10 +173,10 @@
                                     <div class="mt-2 flex flex-wrap gap-2">
                                         {#each item.session1Slots as slot (slot)}
                                             <span
-                                                class="inline-flex items-center gap-1.5 rounded-md border border-(--bbp-border) bg-(--bbp-surface) px-2.5 py-1.5 text-xs font-semibold text-(--bbp-text)"
+                                                class="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-xs font-semibold {theme.slot}"
                                             >
                                                 <Clock
-                                                    class="size-3.5 text-(--bbp-navy)"
+                                                    class="size-3.5"
                                                     aria-hidden="true"
                                                 />
                                                 {slot}
@@ -149,7 +186,7 @@
                                 </div>
 
                                 <div
-                                    class="rounded-lg border border-(--bbp-border) bg-(--bbp-surface) p-3"
+                                    class="rounded-lg border p-3 {theme.satBox}"
                                 >
                                     <div
                                         class="flex items-center justify-between gap-2 text-xs"

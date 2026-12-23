@@ -17,14 +17,14 @@ class UserSeeder extends Seeder
         $users = [
             [
                 'name' => 'Administrator',
-                'email' => 'admin@bppedu.com',
+                'email' => 'admin@bbpedu.com',
                 'password' => 'password',
                 'email_verified_at' => $now,
                 'role' => 'admin',
             ],
             [
                 'name' => 'Peserta',
-                'email' => 'peserta@bppedu.com',
+                'email' => 'peserta@bbpedu.com',
                 'password' => 'password',
                 'email_verified_at' => $now,
                 'role' => 'peserta',

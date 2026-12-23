@@ -108,37 +108,59 @@
                         <h3 class="text-base font-bold text-(--bbp-navy) sm:text-lg">
                             {activeWave.name}: {activeWave.period}
                         </h3>
-                        <span class="rounded-md bg-(--bbp-bg) px-2.5 py-1 text-xs font-semibold text-(--bbp-muted) sm:text-sm">
-                            {activeWave.quotaNote}
-                        </span>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                <span class="size-2 rounded-full bg-emerald-600" aria-hidden="true"></span>
+                                Selesai
+                            </span>
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-semibold text-sky-800 dark:bg-sky-950/60 dark:text-sky-300">
+                                <span class="size-2 rounded-full bg-[#0B3D91]" aria-hidden="true"></span>
+                                Berjalan
+                            </span>
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                                <span class="size-2 rounded-full bg-amber-500" aria-hidden="true"></span>
+                                Akan Berjalan
+                            </span>
+                            <span class="inline-flex items-center gap-1.5 rounded-full bg-slate-200 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                                <span class="size-2 rounded-full bg-slate-400" aria-hidden="true"></span>
+                                Terjadwal
+                            </span>
+                            <span class="rounded-md bg-(--bbp-bg) px-2.5 py-1 text-xs font-semibold text-(--bbp-muted) sm:text-sm">
+                                {activeWave.quotaNote}
+                            </span>
+                        </div>
                     </div>
 
                     <ol class="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         {#each activeWave.milestones as item, idx (item.stage)}
                             {@const Icon = iconComponents[item.icon]}
                             {@const computedStatus = resolveMilestoneStatus(item.date, item.status)}
+                            {@const prevStatus = idx > 0 ? resolveMilestoneStatus(activeWave.milestones[idx - 1].date, activeWave.milestones[idx - 1].status) : 'completed'}
+                            {@const isNextUpcoming = computedStatus === 'upcoming' && (prevStatus === 'active' || prevStatus === 'completed')}
                             {@const isLastInRow = (idx + 1) % 4 === 0}
                             {@const isLastItem = idx === activeWave.milestones.length - 1}
                             <li class="relative flex flex-col">
                                 <div
-                                    class="flex flex-1 flex-col justify-between rounded-xl border bg-(--bbp-bg) p-4 shadow-xs transition-colors {computedStatus ===
-                                    'active'
-                                        ? 'border-[#0B3D91] ring-1 ring-[#0B3D91]/25'
-                                        : computedStatus === 'completed'
-                                          ? 'border-emerald-500/50'
-                                          : 'border-(--bbp-border)'}"
+                                    class="flex flex-1 flex-col justify-between rounded-xl border p-4 shadow-xs transition-colors {computedStatus === 'completed'
+                                        ? 'border-emerald-300 bg-emerald-50/85 dark:border-emerald-800 dark:bg-emerald-950/35'
+                                        : computedStatus === 'active'
+                                          ? 'border-sky-400 bg-sky-50/90 ring-1 ring-[#0B3D91]/25 dark:border-sky-700 dark:bg-sky-950/40'
+                                          : isNextUpcoming
+                                            ? 'border-amber-300 bg-amber-50/80 dark:border-amber-800 dark:bg-amber-950/30'
+                                            : 'border-slate-300 bg-slate-100/80 dark:border-slate-700 dark:bg-slate-900/45'}"
                                 >
                                     <div>
                                         <div class="flex items-center justify-between gap-2">
                                             <div class="flex items-center gap-2">
                                                 <span
                                                     aria-hidden="true"
-                                                    class="flex size-8 shrink-0 items-center justify-center rounded-lg {computedStatus ===
-                                                    'completed'
+                                                    class="flex size-8 shrink-0 items-center justify-center rounded-lg {computedStatus === 'completed'
                                                         ? 'bg-emerald-600 text-white'
                                                         : computedStatus === 'active'
                                                           ? 'bg-[#0B3D91] text-white'
-                                                          : 'border border-(--bbp-border) bg-(--bbp-surface) text-(--bbp-navy)'}"
+                                                          : isNextUpcoming
+                                                            ? 'bg-amber-500 text-white'
+                                                            : 'bg-slate-400 text-white dark:bg-slate-600'}"
                                                 >
                                                     <Icon class="size-4" />
                                                 </span>
@@ -149,21 +171,27 @@
 
                                             {#if computedStatus === 'completed'}
                                                 <span
-                                                    class="inline-flex items-center gap-1 rounded bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+                                                    class="inline-flex items-center gap-1 rounded bg-emerald-200/80 px-2 py-0.5 text-[11px] font-semibold text-emerald-900 dark:bg-emerald-900/70 dark:text-emerald-200"
                                                 >
                                                     <CheckCircle2 class="size-3" aria-hidden="true" />
                                                     Selesai
                                                 </span>
                                             {:else if computedStatus === 'active'}
                                                 <span
-                                                    class="inline-flex items-center gap-1 rounded bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-300"
+                                                    class="inline-flex items-center gap-1 rounded bg-sky-200/80 px-2 py-0.5 text-[11px] font-semibold text-sky-900 dark:bg-sky-900/70 dark:text-sky-200"
                                                 >
                                                     <Loader2 class="size-3 animate-spin" aria-hidden="true" />
-                                                    Aktif
+                                                    Berjalan
+                                                </span>
+                                            {:else if isNextUpcoming}
+                                                <span
+                                                    class="rounded bg-amber-200/90 px-2 py-0.5 text-[11px] font-semibold text-amber-900 dark:bg-amber-900/70 dark:text-amber-200"
+                                                >
+                                                    Akan Berjalan
                                                 </span>
                                             {:else}
                                                 <span
-                                                    class="rounded bg-(--bbp-surface) px-2 py-0.5 text-[11px] font-medium text-(--bbp-muted)"
+                                                    class="rounded bg-slate-200 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300"
                                                 >
                                                     Terjadwal
                                                 </span>
@@ -179,7 +207,13 @@
                                     </div>
 
                                     <div
-                                        class="mt-4 inline-flex w-fit items-center gap-1.5 rounded-md border border-(--bbp-border) bg-(--bbp-surface) px-2.5 py-1 text-xs font-semibold text-(--bbp-navy)"
+                                        class="mt-4 inline-flex w-fit items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold {computedStatus === 'completed'
+                                            ? 'border-emerald-300 bg-white/80 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200'
+                                            : computedStatus === 'active'
+                                              ? 'border-sky-300 bg-white/80 text-[#0B3D91] dark:border-sky-800 dark:bg-sky-950/60 dark:text-sky-200'
+                                              : isNextUpcoming
+                                                ? 'border-amber-300 bg-white/80 text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200'
+                                                : 'border-slate-300 bg-white/70 text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300'}"
                                     >
                                         <Calendar class="size-3.5 shrink-0" aria-hidden="true" />
                                         <span>{item.date}</span>

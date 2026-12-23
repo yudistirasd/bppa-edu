@@ -21,7 +21,7 @@
         ></button>
         <div
             class={cn(
-                'relative z-10 w-full max-w-lg rounded-lg border bg-background p-6 shadow-lg',
+                'relative z-10 flex w-full max-w-lg flex-col gap-4 rounded-lg border bg-background p-6 shadow-lg',
                 className,
             )}
             role="dialog"

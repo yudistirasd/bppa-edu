@@ -117,7 +117,7 @@
                 href={toUrl(isAuthenticated ? dashboard() : login())}
                 class="hidden min-h-11 items-center justify-center rounded-md bg-white px-4 text-sm font-bold text-[#0B3D91] transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B3D91] sm:inline-flex"
             >
-                {isAuthenticated ? 'Dashboard' : 'Masuk Portal'}
+                {isAuthenticated ? 'Dashboard' : 'Masuk / Daftar'}
             </Link>
 
             <div class="lg:hidden">
@@ -167,7 +167,7 @@
                                 >
                                     {isAuthenticated
                                         ? 'Buka Dashboard'
-                                        : 'Masuk Portal Peserta'}
+                                        : 'Masuk / Daftar Peserta'}
                                 </Link>
                             </div>
                         </div>

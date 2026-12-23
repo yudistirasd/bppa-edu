@@ -1,9 +1,14 @@
 <script lang="ts">
     import { Link, page } from '@inertiajs/svelte';
+    import Award from '@lucide/svelte/icons/award';
     import BookOpenCheck from '@lucide/svelte/icons/book-open-check';
+    import ClipboardCheck from '@lucide/svelte/icons/clipboard-check';
+    import FileCheck2 from '@lucide/svelte/icons/file-check-2';
+    import Landmark from '@lucide/svelte/icons/landmark';
     import LayoutGrid from '@lucide/svelte/icons/layout-grid';
     import Newspaper from '@lucide/svelte/icons/newspaper';
     import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
+    import UserRound from '@lucide/svelte/icons/user-round';
     import type { Snippet } from 'svelte';
     import AppLogo from '@/components/AppLogo.svelte';
     import NavMain from '@/components/NavMain.svelte';
@@ -39,6 +44,21 @@
         ...(isAdmin
             ? [
                   {
+                      title: 'Pendaftaran',
+                      href: '/admin/registrations',
+                      icon: ClipboardCheck,
+                  },
+                  {
+                      title: 'Tugas & Sertifikat',
+                      href: '/admin/final-projects',
+                      icon: Award,
+                  },
+                  {
+                      title: 'Rekening Bank',
+                      href: '/admin/bank-accounts',
+                      icon: Landmark,
+                  },
+                  {
                       title: 'Konten Landing',
                       href: '/admin/landing',
                       icon: SlidersHorizontal,
@@ -54,7 +74,28 @@
                       icon: Newspaper,
                   },
               ]
-            : []),
+            : [
+                  {
+                      title: 'Profil Peserta',
+                      href: '/peserta/profil',
+                      icon: UserRound,
+                  },
+                  {
+                      title: 'Pendaftaran',
+                      href: '/peserta/pendaftaran',
+                      icon: FileCheck2,
+                  },
+                  {
+                      title: 'Kelas Saya',
+                      href: '/peserta/kelas',
+                      icon: BookOpenCheck,
+                  },
+                  {
+                      title: 'Sertifikat & Transkrip',
+                      href: '/peserta/sertifikat',
+                      icon: Award,
+                  },
+              ]),
     ]);
 </script>
 

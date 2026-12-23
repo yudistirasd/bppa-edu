@@ -79,12 +79,19 @@ export interface CoursePackage {
     perSessionFee: string;
     tuitionTotal: string;
     registrationFee: string;
+    examFee?: string;
+    grossTotal?: string;
+    discountPercent?: number;
+    discountAmount?: string;
+    savingsAmount?: string | null;
+    totalAfterDiscount?: string;
     totalFee: string;
     discountNote?: string | null;
     quota?: number;
     hasFinalProject?: boolean;
     summary: string;
     coverUrl?: string | null;
+    coverSlides?: string[];
     outputs: string[];
     featured?: boolean;
 }

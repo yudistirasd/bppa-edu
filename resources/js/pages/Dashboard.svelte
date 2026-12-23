@@ -23,6 +23,11 @@
     import Star from '@lucide/svelte/icons/star';
     import Users from '@lucide/svelte/icons/users';
     import AppHead from '@/components/AppHead.svelte';
+    import {
+        formatRupiah,
+        getStatusMeta,
+        registrationStatusMeta,
+    } from '@/lib/registration';
 
     interface DashboardStats {
         classesTotal: number;
@@ -40,6 +45,25 @@
         landingSectionsVisible: number;
         usersTotal: number;
         usersAdmin: number;
+        registrationsPendingReview?: number;
+        registrationsPaymentVerification?: number;
+        finalProjectsSubmitted?: number;
+    }
+
+    interface PesertaSummary {
+        participantCode: string | null;
+        profileComplete: boolean;
+        registrationsCount: number;
+        paidClassesCount: number;
+        certificatesCount: number;
+        recentRegistrations: Array<{
+            id: string;
+            registration_number: string;
+            class_name: string;
+            wave_name: string;
+            status: string;
+            total_amount: number;
+        }>;
     }
 
     interface ClassSummary {
@@ -80,12 +104,14 @@
         recentClasses = [],
         activeSchedules = [],
         recentPosts = [],
+        pesertaSummary = null,
     }: {
         isAdmin?: boolean;
         stats?: DashboardStats | null;
         recentClasses?: ClassSummary[];
         activeSchedules?: ScheduleSummary[];
         recentPosts?: PostSummary[];
+        pesertaSummary?: PesertaSummary | null;
     } = $props();
 
     const user = $derived(page.props.auth?.user);
@@ -462,15 +488,122 @@
         </div>
     {:else}
         <section
-            class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-6"
+            class="rounded-xl border border-[#082E70] bg-[#0B3D91] p-5 text-white shadow-sm sm:p-6"
         >
-            <h1 class="text-xl font-bold text-(--bbp-navy)">
-                Halo, {firstName}
-            </h1>
-            <p class="mt-1 text-sm text-(--bbp-muted)">
-                Dashboard peserta sedang disiapkan. Saat ini halaman ringkasan
-                hanya tersedia untuk admin.
-            </p>
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div class="space-y-1.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span
+                            class="inline-flex items-center rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-amber-300"
+                        >
+                            Portal Peserta
+                        </span>
+                        {#if pesertaSummary?.participantCode}
+                            <span class="rounded bg-white/15 px-2 py-0.5 font-mono text-xs text-white">
+                                ID: {pesertaSummary.participantCode}
+                            </span>
+                        {/if}
+                    </div>
+                    <h1 class="text-2xl font-bold tracking-tight">
+                        Halo, {firstName}
+                    </h1>
+                    <p class="max-w-xl text-sm text-slate-200">
+                        {#if pesertaSummary && !pesertaSummary.profileComplete}
+                            Lengkapi biodata peserta terlebih dahulu sebelum mendaftar kelas.
+                        {:else}
+                            Kelola pendaftaran, pembayaran, akses kelas, tugas akhir, serta sertifikat Anda.
+                        {/if}
+                    </p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    {#if pesertaSummary && !pesertaSummary.profileComplete}
+                        <Link
+                            href="/peserta/profil"
+                            class="inline-flex h-9 items-center rounded-md bg-white px-3.5 text-sm font-semibold text-[#0B3D91] hover:bg-slate-100"
+                        >
+                            Lengkapi Biodata
+                        </Link>
+                    {:else}
+                        <Link
+                            href="/peserta/pendaftaran/baru"
+                            class="inline-flex h-9 items-center rounded-md bg-white px-3.5 text-sm font-semibold text-[#0B3D91] hover:bg-slate-100"
+                        >
+                            Daftar Kelas
+                        </Link>
+                        <Link
+                            href="/peserta/kelas"
+                            class="inline-flex h-9 items-center rounded-md border border-white/35 bg-white/10 px-3.5 text-sm font-medium text-white hover:bg-white/20"
+                        >
+                            Kelas Saya
+                        </Link>
+                    {/if}
+                </div>
+            </div>
         </section>
+
+        {#if pesertaSummary}
+            <section class="grid gap-4 sm:grid-cols-3">
+                <Link
+                    href="/peserta/pendaftaran"
+                    class="rounded-xl border border-sky-200 border-t-4 border-t-[#0B3D91] bg-sky-50/70 p-4 transition-colors hover:border-sky-400 dark:border-sky-800 dark:bg-sky-950/35"
+                >
+                    <p class="text-sm font-semibold text-[#0B3D91] dark:text-sky-300">Total Pendaftaran</p>
+                    <p class="mt-2 text-3xl font-extrabold text-(--bbp-text)">
+                        {pesertaSummary.registrationsCount}
+                    </p>
+                    <p class="mt-1 text-xs text-(--bbp-muted)">Pantau status berkas &amp; pembayaran</p>
+                </Link>
+                <Link
+                    href="/peserta/kelas"
+                    class="rounded-xl border border-emerald-200 border-t-4 border-t-emerald-600 bg-emerald-50/70 p-4 transition-colors hover:border-emerald-400 dark:border-emerald-800 dark:bg-emerald-950/35"
+                >
+                    <p class="text-sm font-semibold text-emerald-800 dark:text-emerald-300">Kelas Terbuka</p>
+                    <p class="mt-2 text-3xl font-extrabold text-(--bbp-text)">
+                        {pesertaSummary.paidClassesCount}
+                    </p>
+                    <p class="mt-1 text-xs text-(--bbp-muted)">Lanjutkan materi &amp; tugas Anda</p>
+                </Link>
+                <Link
+                    href="/peserta/sertifikat"
+                    class="rounded-xl border border-amber-200 border-t-4 border-t-amber-500 bg-amber-50/70 p-4 transition-colors hover:border-amber-400 dark:border-amber-800 dark:bg-amber-950/35"
+                >
+                    <p class="text-sm font-semibold text-amber-800 dark:text-amber-300">Sertifikat &amp; Transkrip</p>
+                    <p class="mt-2 text-3xl font-extrabold text-(--bbp-text)">
+                        {pesertaSummary.certificatesCount}
+                    </p>
+                    <p class="mt-1 text-xs text-(--bbp-muted)">Dokumen kelulusan siap diunduh</p>
+                </Link>
+            </section>
+
+            {#if pesertaSummary.recentRegistrations.length > 0}
+                <section class="rounded-xl border border-(--bbp-border) bg-(--bbp-bg)">
+                    <div class="flex items-center justify-between border-b border-(--bbp-border) px-4 py-3.5 sm:px-5">
+                        <h2 class="text-base font-bold text-(--bbp-navy)">Pendaftaran Terbaru</h2>
+                        <Link href="/peserta/pendaftaran" class="text-xs font-semibold text-(--bbp-blue) hover:underline">
+                            Lihat semua
+                        </Link>
+                    </div>
+                    <div class="divide-y divide-(--bbp-border)/70">
+                        {#each pesertaSummary.recentRegistrations as reg (reg.id)}
+                            {@const meta = getStatusMeta(registrationStatusMeta, reg.status)}
+                            <Link
+                                href={`/peserta/pendaftaran/${reg.id}`}
+                                class="flex flex-col gap-2 px-4 py-3.5 transition-colors hover:bg-(--bbp-surface) sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                            >
+                                <div>
+                                    <p class="text-sm font-semibold text-(--bbp-text)">{reg.class_name}</p>
+                                    <p class="text-xs text-(--bbp-muted)">
+                                        {reg.registration_number} · {reg.wave_name} · {formatRupiah(reg.total_amount)}
+                                    </p>
+                                </div>
+                                <span class="w-fit rounded-full px-2.5 py-0.5 text-[11px] font-semibold {meta.className}">
+                                    {meta.label}
+                                </span>
+                            </Link>
+                        {/each}
+                    </div>
+                </section>
+            {/if}
+        {/if}
     {/if}
 </div>

@@ -133,6 +133,9 @@
                             <p class="mt-1.5 text-sm font-medium text-sky-200 sm:text-base lg:text-lg">
                                 {brand.tagline}
                             </p>
+                            <p class="mt-1 text-xs font-medium italic text-amber-200 sm:text-sm">
+                                &ldquo;Keberhasilan dan Kepuasan Konsumen itu adalah Moto Kami&rdquo;
+                            </p>
 
                             <div
                                 role="region"

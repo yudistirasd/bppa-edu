@@ -14,7 +14,6 @@
     } from '@/data/landing';
     import { toUrl } from '@/lib/utils';
     import { dashboard, login } from '@/routes';
-    import { login as adminLogin } from '@/routes/admin';
 
     let {
         isAuthenticated = false,
@@ -186,13 +185,7 @@
                         href={toUrl(login())}
                         class="inline-flex min-h-11 items-center text-(--bbp-navy) hover:underline md:min-h-0"
                     >
-                        Portal Peserta
-                    </Link>
-                    <Link
-                        href={toUrl(adminLogin())}
-                        class="inline-flex min-h-11 items-center text-(--bbp-muted) hover:text-(--bbp-navy) hover:underline md:min-h-0"
-                    >
-                        Portal Admin
+                        Masuk / Daftar
                     </Link>
                 </div>
             </div>

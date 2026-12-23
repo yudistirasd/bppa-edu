@@ -1,0 +1,189 @@
+<script module lang="ts">
+    export const layout = {
+        breadcrumbs: [
+            { title: 'Dashboard', href: '/dashboard' },
+            { title: 'Pendaftaran Peserta', href: '/admin/registrations' },
+        ],
+    };
+</script>
+
+<script lang="ts">
+    import { untrack } from 'svelte';
+    import { Link, router } from '@inertiajs/svelte';
+    import Search from '@lucide/svelte/icons/search';
+    import AppHead from '@/components/AppHead.svelte';
+    import { Input } from '@/components/ui/input';
+    import {
+        formatDateTime,
+        formatRupiah,
+        getStatusMeta,
+        registrationStatusMeta,
+    } from '@/lib/registration';
+
+    interface RegistrationItem {
+        id: string;
+        registration_number: string;
+        participant_code: string | null;
+        participant_name: string;
+        participant_email: string;
+        wave_id: string;
+        wave_name: string;
+        class_name: string;
+        purchase_type: string;
+        meeting_count: number | null;
+        total_amount: number;
+        status: string;
+        created_at: string | null;
+    }
+
+    let {
+        registrations = [],
+        counts,
+        waves = [],
+        filters,
+    }: {
+        registrations?: RegistrationItem[];
+        counts: Record<string, number>;
+        waves?: Array<{ wave_id: string; wave_name: string }>;
+        filters: { status: string; wave: string; search: string };
+    } = $props();
+
+    let search = $state(untrack(() => filters.search));
+
+    const tabs = $derived([
+        { key: 'all', label: 'Semua', count: counts.all ?? 0 },
+        { key: 'pending_review', label: 'Review Berkas', count: counts.pending_review ?? 0 },
+        { key: 'needs_revision', label: 'Koreksi', count: counts.needs_revision ?? 0 },
+        { key: 'awaiting_payment', label: 'Menunggu Bayar', count: counts.awaiting_payment ?? 0 },
+        { key: 'payment_verification', label: 'Verifikasi Bayar', count: counts.payment_verification ?? 0 },
+        { key: 'paid', label: 'Lunas', count: counts.paid ?? 0 },
+    ]);
+
+    function applyFilters(next: { status?: string; wave?: string; search?: string }) {
+        router.get(
+            '/admin/registrations',
+            {
+                status: next.status ?? filters.status,
+                wave: next.wave ?? filters.wave,
+                search: next.search ?? search,
+            },
+            { preserveState: true, replace: true },
+        );
+    }
+
+    function submitSearch(e: SubmitEvent) {
+        e.preventDefault();
+        applyFilters({ search });
+    }
+</script>
+
+<AppHead title="Pendaftaran Peserta" />
+
+<div class="flex flex-1 flex-col gap-5 bg-(--bbp-bg) p-4 sm:p-6">
+    <div>
+        <h1 class="text-2xl font-bold tracking-tight text-(--bbp-navy)">
+            Pendaftaran Peserta
+        </h1>
+        <p class="text-sm text-(--bbp-muted)">
+            Review berkas tata tertib &amp; surat pernyataan serta verifikasi bukti transfer peserta.
+        </p>
+    </div>
+
+    <div class="flex flex-wrap gap-2">
+        {#each tabs as tab (tab.key)}
+            <button
+                type="button"
+                onclick={() => applyFilters({ status: tab.key })}
+                class="inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors {filters.status === tab.key
+                    ? 'border-[#0B3D91] bg-[#0B3D91] text-white'
+                    : 'border-(--bbp-border) bg-(--bbp-surface) text-(--bbp-text) hover:border-(--bbp-blue)'}"
+            >
+                {tab.label}
+                <span class="rounded-full bg-black/10 px-1.5 py-0.5 text-[10px]">
+                    {tab.count}
+                </span>
+            </button>
+        {/each}
+    </div>
+
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <form onsubmit={submitSearch} class="relative flex-1 max-w-md">
+            <Search class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-(--bbp-muted)" aria-hidden="true" />
+            <Input
+                bind:value={search}
+                placeholder="Cari ID peserta, nama, email, atau no registrasi..."
+                class="bg-(--bbp-surface) pl-9"
+            />
+        </form>
+
+        <select
+            value={filters.wave}
+            onchange={(e) => applyFilters({ wave: (e.currentTarget as HTMLSelectElement).value })}
+            class="h-10 rounded-md border border-(--bbp-border) bg-(--bbp-surface) px-3 text-sm text-(--bbp-text)"
+        >
+            <option value="all">Semua Gelombang</option>
+            {#each waves as wave (wave.wave_id)}
+                <option value={wave.wave_id}>{wave.wave_name}</option>
+            {/each}
+        </select>
+    </div>
+
+    {#if registrations.length === 0}
+        <div class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-10 text-center text-sm text-(--bbp-muted)">
+            Tidak ada pendaftaran sesuai filter saat ini.
+        </div>
+    {:else}
+        <div class="overflow-x-auto rounded-xl border border-(--bbp-border) bg-(--bbp-surface)">
+            <table class="w-full min-w-[760px] text-left text-sm">
+                <thead class="border-b border-(--bbp-border) bg-(--bbp-bg) text-xs font-semibold text-(--bbp-muted)">
+                    <tr>
+                        <th class="px-4 py-3">Peserta</th>
+                        <th class="px-4 py-3">Gelombang / Kelas</th>
+                        <th class="px-4 py-3">Skema</th>
+                        <th class="px-4 py-3">Nominal</th>
+                        <th class="px-4 py-3">Status</th>
+                        <th class="px-4 py-3 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-(--bbp-border)/70">
+                    {#each registrations as reg (reg.id)}
+                        {@const meta = getStatusMeta(registrationStatusMeta, reg.status)}
+                        <tr class="hover:bg-(--bbp-bg)/60">
+                            <td class="px-4 py-3">
+                                <p class="font-semibold text-(--bbp-text)">{reg.participant_name}</p>
+                                <p class="font-mono text-xs text-(--bbp-muted)">
+                                    ID: {reg.participant_code ?? '-'} · {reg.registration_number}
+                                </p>
+                            </td>
+                            <td class="px-4 py-3">
+                                <p class="font-medium text-(--bbp-text)">{reg.class_name}</p>
+                                <p class="text-xs text-(--bbp-muted)">{reg.wave_name} · {formatDateTime(reg.created_at)}</p>
+                            </td>
+                            <td class="px-4 py-3 text-xs text-(--bbp-text)">
+                                {reg.purchase_type === 'package'
+                                    ? 'Paket 1 Kelas'
+                                    : `${reg.meeting_count ?? 1} Pertemuan`}
+                            </td>
+                            <td class="px-4 py-3 font-semibold text-(--bbp-navy)">
+                                {formatRupiah(reg.total_amount)}
+                            </td>
+                            <td class="px-4 py-3">
+                                <span class="inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold {meta.className}">
+                                    {meta.label}
+                                </span>
+                            </td>
+                            <td class="px-4 py-3 text-right">
+                                <Link
+                                    href={`/admin/registrations/${reg.id}`}
+                                    class="inline-flex h-8 items-center rounded-md bg-[#0B3D91] px-3 text-xs font-semibold text-white hover:bg-[#082E70]"
+                                >
+                                    Detail
+                                </Link>
+                            </td>
+                        </tr>
+                    {/each}
+                </tbody>
+            </table>
+        </div>
+    {/if}
+</div>

@@ -162,6 +162,41 @@ class CourseMaterialController extends Controller
         return Storage::disk($disk)->download($path, $name);
     }
 
+    public function deleteFile(CourseMaterial $courseMaterial, string $type): RedirectResponse
+    {
+        if ($type === 'material') {
+            $this->mediaStorage->delete($courseMaterial->material_file_disk, $courseMaterial->material_file_path);
+            $courseMaterial->update([
+                'material_file_path' => null,
+                'material_file_name' => null,
+            ]);
+            $label = 'File modul';
+        } elseif ($type === 'assignment') {
+            $this->mediaStorage->delete($courseMaterial->material_file_disk, $courseMaterial->assignment_file_path);
+            $courseMaterial->update([
+                'assignment_file_path' => null,
+                'assignment_file_name' => null,
+            ]);
+            $label = 'File lampiran tugas';
+        } elseif ($type === 'cover') {
+            $this->mediaStorage->delete($courseMaterial->cover_disk, $courseMaterial->cover_path);
+            $courseMaterial->update([
+                'cover_disk' => null,
+                'cover_path' => null,
+                'cover_url' => null,
+            ]);
+            $label = 'Cover materi';
+        } else {
+            abort(404);
+        }
+
+        $this->landingContent->forgetCache();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "{$label} berhasil dihapus."]);
+
+        return back()->with('success', "{$label} berhasil dihapus.");
+    }
+
     /**
      * @return array<string, mixed>
      */

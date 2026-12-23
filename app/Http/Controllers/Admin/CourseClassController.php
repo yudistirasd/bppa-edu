@@ -33,12 +33,29 @@ class CourseClassController extends Controller
                     $class->cover_path,
                     $class->cover_url,
                 );
+                $data['resolved_cover_images'] = collect($class->cover_images ?? [])
+                    ->filter(fn ($img) => is_array($img) && ! empty($img['path']))
+                    ->map(fn (array $img): array => [
+                        'disk' => (string) ($img['disk'] ?? $this->mediaStorage->disk()),
+                        'path' => (string) $img['path'],
+                        'url' => $this->mediaStorage->url($img['disk'] ?? null, $img['path']),
+                    ])
+                    ->values()
+                    ->all();
                 $data['materials'] = $class->materials->map(function ($m): array {
                     $mData = $m->toArray();
                     $mData['resolved_cover_url'] = $this->mediaStorage->url(
                         $m->cover_disk,
                         $m->cover_path,
                         $m->cover_url,
+                    );
+                    $mData['resolved_material_file_url'] = $this->mediaStorage->url(
+                        $m->material_file_disk,
+                        $m->material_file_path,
+                    );
+                    $mData['resolved_assignment_file_url'] = $this->mediaStorage->url(
+                        $m->material_file_disk,
+                        $m->assignment_file_path,
                     );
 
                     return $mData;
@@ -57,7 +74,7 @@ class CourseClassController extends Controller
     {
         $validated = $this->validateClass($request);
         $validated['slug'] = $this->generateUniqueSlug($validated['name']);
-        unset($validated['cover_image']);
+        unset($validated['cover_image'], $validated['cover_images']);
 
         if ($request->hasFile('cover_image')) {
             $uploaded = $this->mediaStorage->uploadImage(
@@ -68,6 +85,22 @@ class CourseClassController extends Controller
             $validated['cover_disk'] = $uploaded['disk'];
             $validated['cover_path'] = $uploaded['path'];
             $validated['cover_url'] = null;
+        }
+
+        if ($request->hasFile('cover_images')) {
+            $gallery = [];
+            foreach ($request->file('cover_images') as $file) {
+                $uploaded = $this->mediaStorage->uploadImage(
+                    $file,
+                    "classes/{$validated['slug']}/gallery",
+                    'cover_images',
+                );
+                $gallery[] = [
+                    'disk' => $uploaded['disk'],
+                    'path' => $uploaded['path'],
+                ];
+            }
+            $validated['cover_images'] = $gallery;
         }
 
         CourseClass::query()->create($validated);
@@ -82,7 +115,7 @@ class CourseClassController extends Controller
     {
         $validated = $this->validateClass($request);
         $validated['slug'] = $courseClass->slug ?: $this->generateUniqueSlug($validated['name'], $courseClass->id);
-        unset($validated['cover_image']);
+        unset($validated['cover_image'], $validated['cover_images']);
 
         if ($request->hasFile('cover_image')) {
             $uploaded = $this->mediaStorage->uploadImage(
@@ -93,6 +126,22 @@ class CourseClassController extends Controller
             $validated['cover_disk'] = $uploaded['disk'];
             $validated['cover_path'] = $uploaded['path'];
             $validated['cover_url'] = null;
+        }
+
+        if ($request->hasFile('cover_images')) {
+            $gallery = is_array($courseClass->cover_images) ? $courseClass->cover_images : [];
+            foreach ($request->file('cover_images') as $file) {
+                $uploaded = $this->mediaStorage->uploadImage(
+                    $file,
+                    "classes/{$validated['slug']}/gallery",
+                    'cover_images',
+                );
+                $gallery[] = [
+                    'disk' => $uploaded['disk'],
+                    'path' => $uploaded['path'],
+                ];
+            }
+            $validated['cover_images'] = array_values($gallery);
         }
 
         $courseClass->update($validated);
@@ -111,6 +160,32 @@ class CourseClassController extends Controller
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Kelas berhasil dihapus.']);
 
         return back()->with('success', 'Kelas berhasil dihapus.');
+    }
+
+    public function deleteCoverImage(Request $request, CourseClass $courseClass): RedirectResponse
+    {
+        $validated = $request->validate([
+            'path' => ['required', 'string'],
+        ]);
+
+        $gallery = collect($courseClass->cover_images ?? []);
+        $target = $gallery->first(fn ($img) => is_array($img) && ($img['path'] ?? null) === $validated['path']);
+
+        if ($target) {
+            $this->mediaStorage->delete($target['disk'] ?? null, $target['path']);
+        }
+
+        $updated = $gallery
+            ->reject(fn ($img) => is_array($img) && ($img['path'] ?? null) === $validated['path'])
+            ->values()
+            ->all();
+
+        $courseClass->update(['cover_images' => $updated]);
+        $this->landingContent->forgetCache();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Cover slider berhasil dihapus.']);
+
+        return back()->with('success', 'Cover slider berhasil dihapus.');
     }
 
     private function generateUniqueSlug(string $name, ?string $ignoreId = null): string
@@ -144,6 +219,8 @@ class CourseClassController extends Controller
             'package_fee' => ['required', 'integer', 'min:0'],
             'per_meeting_fee' => ['required', 'integer', 'min:0'],
             'registration_fee' => ['required', 'integer', 'min:0'],
+            'exam_fee' => ['required', 'integer', 'min:0'],
+            'discount_percent' => ['required', 'integer', 'min:0', 'max:100'],
             'package_discount_note' => ['nullable', 'string', 'max:255'],
             'is_recommended_package' => ['boolean'],
             'quota' => ['required', 'integer', 'min:1', 'max:500'],
@@ -152,6 +229,8 @@ class CourseClassController extends Controller
             'final_project_brief' => ['nullable', 'string', 'max:1000'],
             'summary' => ['required', 'string', 'max:500'],
             'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:1024'],
+            'cover_images' => ['nullable', 'array', 'max:2'],
+            'cover_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:1024'],
             'outputs' => ['required', 'array', 'min:1'],
             'outputs.*' => ['required', 'string', 'max:255'],
             'graduation_documents' => ['required', 'array', 'min:1'],

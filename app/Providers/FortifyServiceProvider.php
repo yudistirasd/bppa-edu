@@ -51,12 +51,6 @@ class FortifyServiceProvider extends ServiceProvider
             $user = User::where('email', $request->input(Fortify::username()))->first();
 
             if ($user && $user->password !== null && Hash::check((string) $request->input('password'), $user->password)) {
-                if ($user->role !== 'admin') {
-                    throw ValidationException::withMessages([
-                        Fortify::username() => 'Akun selain admin wajib login menggunakan Google.',
-                    ]);
-                }
-
                 return $user;
             }
 
@@ -104,8 +98,8 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureViews(): void
     {
         Fortify::loginView(fn (Request $request) => Inertia::render('auth/Login', [
-            'canResetPassword' => Features::enabled(Features::resetPasswords()),
             'status' => $request->session()->get('status'),
+            'turnstileSiteKey' => config('services.turnstile.site_key'),
         ]));
 
         Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/ResetPassword', [

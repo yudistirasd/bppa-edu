@@ -56,7 +56,7 @@
         { key: 'instructors', label: 'Tim Instruktur', desc: 'Profil pembimbing & foto.' },
         { key: 'reviews', label: 'Review Peserta', desc: 'Mode placeholder atau daftar testimoni terbit.' },
         { key: 'faqs', label: 'FAQ', desc: 'Pertanyaan yang sering diajukan.' },
-        { key: 'helpdesk', label: 'Helpdesk & Footer', desc: 'WhatsApp, email, Instagram, dan alamat.' },
+        { key: 'helpdesk', label: 'Helpdesk & Footer', desc: 'WhatsApp, email, Instagram, website, dan alamat.' },
     ];
 
     function clonePayload(value: unknown): any {
@@ -675,6 +675,39 @@
                             rows="3"
                             class="w-full rounded-md border bg-background px-3 py-2 text-sm"
                         ></textarea>
+                    </div>
+                    <div class="space-y-2">
+                        <Label>Daftar Website</Label>
+                        {#each draftPayload.websites ?? [] as _, idx (idx)}
+                            <div class="flex gap-2">
+                                <Input
+                                    bind:value={draftPayload.websites[idx]}
+                                    placeholder="contoh: bbpac.com"
+                                />
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    onclick={() => {
+                                        draftPayload.websites = (draftPayload.websites ?? []).filter(
+                                            (__: unknown, i: number) => i !== idx,
+                                        );
+                                    }}
+                                >
+                                    <Trash2 class="size-4" />
+                                </Button>
+                            </div>
+                        {/each}
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onclick={() => {
+                                draftPayload.websites = [...(draftPayload.websites ?? []), ''];
+                            }}
+                        >
+                            <Plus class="mr-1.5 size-4" /> Tambah Website
+                        </Button>
                     </div>
                 {:else if activeKey === 'schedule_info'}
                     <div class="grid gap-1.5">

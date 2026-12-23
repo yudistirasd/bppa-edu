@@ -1,0 +1,427 @@
+<script module lang="ts">
+    export const layout = {
+        breadcrumbs: [
+            { title: 'Dashboard', href: '/dashboard' },
+            { title: 'Pendaftaran', href: '/peserta/pendaftaran' },
+            { title: 'Detail', href: '#' },
+        ],
+    };
+</script>
+
+<script lang="ts">
+    import { untrack } from 'svelte';
+    import { Link, useForm } from '@inertiajs/svelte';
+    import CheckCircle2 from '@lucide/svelte/icons/check-circle-2';
+    import Download from '@lucide/svelte/icons/download';
+    import Landmark from '@lucide/svelte/icons/landmark';
+    import AppHead from '@/components/AppHead.svelte';
+    import InputError from '@/components/InputError.svelte';
+    import { Button } from '@/components/ui/button';
+    import { Input } from '@/components/ui/input';
+    import { Label } from '@/components/ui/label';
+    import { Spinner } from '@/components/ui/spinner';
+    import {
+        documentStatusMeta,
+        formatDateTime,
+        formatRupiah,
+        getStatusMeta,
+        registrationStatusMeta,
+    } from '@/lib/registration';
+
+    interface BankAccountOption {
+        id: string;
+        bank_name: string;
+        account_number: string;
+        account_holder: string;
+        instructions: string | null;
+    }
+
+    interface DocInfo {
+        name: string | null;
+        status: string;
+        note: string | null;
+        url: string | null;
+    }
+
+    interface RegistrationDetailData {
+        id: string;
+        registration_number: string;
+        wave_name: string;
+        status: string;
+        purchase_type: string;
+        meeting_count: number | null;
+        subtotal_amount: number;
+        registration_fee_amount: number;
+        total_amount: number;
+        course_class: { id: string; name: string; category: string } | null;
+        items: Array<{ id: string; meeting_label: string; title: string; unit_price: number }>;
+        tata_tertib: DocInfo;
+        surat_pernyataan: DocInfo;
+        admin_note: string | null;
+        payment: {
+            bank_account_id: string | null;
+            bank_account: { bank_name: string; account_number: string; account_holder: string } | null;
+            proof_name: string | null;
+            proof_url: string | null;
+            sender_name: string | null;
+            bank_name: string | null;
+            transferred_at: string | null;
+            submitted_at: string | null;
+            verified_at: string | null;
+            note: string | null;
+        };
+    }
+
+    let {
+        registration,
+        bankAccounts = [],
+    }: {
+        registration: RegistrationDetailData;
+        bankAccounts?: BankAccountOption[];
+    } = $props();
+
+    const statusMeta = $derived(getStatusMeta(registrationStatusMeta, registration.status));
+
+    const reviseForm = useForm<{
+        tata_tertib_file: File | null;
+        surat_pernyataan_file: File | null;
+    }>({
+        tata_tertib_file: null,
+        surat_pernyataan_file: null,
+    });
+
+    const paymentForm = useForm<{
+        bank_account_id: string;
+        payment_sender_name: string;
+        payment_bank_name: string;
+        payment_transferred_at: string;
+        payment_proof_file: File | null;
+    }>(
+        untrack(() => ({
+            bank_account_id: registration.payment.bank_account_id ?? bankAccounts[0]?.id ?? '',
+            payment_sender_name: registration.payment.sender_name ?? '',
+            payment_bank_name: registration.payment.bank_name ?? '',
+            payment_transferred_at:
+                registration.payment.transferred_at ?? new Date().toISOString().slice(0, 10),
+            payment_proof_file: null,
+        })),
+    );
+
+    function submitRevision(e: SubmitEvent) {
+        e.preventDefault();
+        reviseForm.post(`/peserta/pendaftaran/${registration.id}/resubmit`, {
+            forceFormData: true,
+        });
+    }
+
+    function submitPayment(e: SubmitEvent) {
+        e.preventDefault();
+        paymentForm.post(`/peserta/pendaftaran/${registration.id}/payment`, {
+            forceFormData: true,
+        });
+    }
+</script>
+
+<AppHead title={`Pendaftaran ${registration.registration_number}`} />
+
+<div class="flex flex-1 flex-col gap-5 bg-(--bbp-bg) p-4 sm:p-6">
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+            <p class="font-mono text-xs font-semibold text-(--bbp-muted)">
+                {registration.registration_number} · {registration.wave_name}
+            </p>
+            <h1 class="text-2xl font-bold tracking-tight text-(--bbp-navy)">
+                {registration.course_class?.name ?? 'Detail Pendaftaran'}
+            </h1>
+        </div>
+        <span class="w-fit rounded-full px-3 py-1 text-xs font-semibold {statusMeta.className}">
+            {statusMeta.label}
+        </span>
+    </div>
+
+    {#if registration.status === 'paid'}
+        <div class="flex flex-col gap-3 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-950 sm:flex-row sm:items-center sm:justify-between dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+            <div class="flex items-start gap-2.5">
+                <CheckCircle2 class="mt-0.5 size-5 shrink-0 text-emerald-600" aria-hidden="true" />
+                <div>
+                    <p class="text-sm font-bold">Pembayaran Lunas — Akses Kelas Terbuka</p>
+                    <p class="text-xs opacity-90">
+                        Diverifikasi pada {formatDateTime(registration.payment.verified_at)}.
+                    </p>
+                </div>
+            </div>
+            {#if registration.course_class}
+                <Link
+                    href={`/peserta/kelas/${registration.course_class.id}`}
+                    class="inline-flex h-9 w-fit items-center rounded-md bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800"
+                >
+                    Buka Kelas
+                </Link>
+            {/if}
+        </div>
+    {/if}
+
+    <div class="grid gap-5 lg:grid-cols-12">
+        <div class="space-y-5 lg:col-span-7">
+            <section class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-5 space-y-4">
+                <h2 class="text-base font-bold text-(--bbp-navy)">Berkas Pendaftaran</h2>
+
+                {#if registration.admin_note}
+                    <div class="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                        <strong>Catatan Admin:</strong> {registration.admin_note}
+                    </div>
+                {/if}
+
+                <div class="space-y-3">
+                    {#each [
+                        { key: 'tata_tertib_file', label: 'Tata Tertib', doc: registration.tata_tertib },
+                        { key: 'surat_pernyataan_file', label: 'Surat Pernyataan', doc: registration.surat_pernyataan },
+                    ] as item (item.key)}
+                        {@const docMeta = getStatusMeta(documentStatusMeta, item.doc.status)}
+                        <div class="rounded-lg border border-(--bbp-border) bg-(--bbp-bg) p-4 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <p class="text-sm font-semibold text-(--bbp-text)">{item.label}</p>
+                                <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold {docMeta.className}">
+                                    {docMeta.label}
+                                </span>
+                            </div>
+                            {#if item.doc.url}
+                                <a
+                                    href={item.doc.url}
+                                    class="inline-flex items-center gap-1.5 text-xs font-medium text-(--bbp-blue) hover:underline"
+                                >
+                                    <Download class="size-3.5" aria-hidden="true" />
+                                    {item.doc.name ?? 'Unduh berkas'}
+                                </a>
+                            {/if}
+                            {#if item.doc.note}
+                                <p class="rounded bg-rose-50 px-2.5 py-1.5 text-xs text-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
+                                    Catatan koreksi: {item.doc.note}
+                                </p>
+                            {/if}
+                        </div>
+                    {/each}
+                </div>
+
+                {#if registration.status === 'needs_revision'}
+                    <form onsubmit={submitRevision} class="space-y-3 border-t border-(--bbp-border) pt-4">
+                        <p class="text-xs font-semibold text-(--bbp-navy)">
+                            Upload Ulang Berkas Koreksi
+                        </p>
+                        {#if registration.tata_tertib.status === 'needs_revision'}
+                            <div class="grid gap-1">
+                                <Label for="revise_tata">Tata Tertib Baru</Label>
+                                <input
+                                    id="revise_tata"
+                                    type="file"
+                                    accept=".pdf,.jpg,.jpeg,.png"
+                                    required
+                                    onchange={(e) => {
+                                        reviseForm.tata_tertib_file = (e.currentTarget as HTMLInputElement).files?.[0] ?? null;
+                                    }}
+                                    class="w-full rounded-md border border-(--bbp-border) bg-(--bbp-bg) px-2.5 py-2 text-xs"
+                                />
+                                <InputError message={reviseForm.errors.tata_tertib_file} />
+                            </div>
+                        {/if}
+                        {#if registration.surat_pernyataan.status === 'needs_revision'}
+                            <div class="grid gap-1">
+                                <Label for="revise_surat">Surat Pernyataan Baru</Label>
+                                <input
+                                    id="revise_surat"
+                                    type="file"
+                                    accept=".pdf,.jpg,.jpeg,.png"
+                                    required
+                                    onchange={(e) => {
+                                        reviseForm.surat_pernyataan_file = (e.currentTarget as HTMLInputElement).files?.[0] ?? null;
+                                    }}
+                                    class="w-full rounded-md border border-(--bbp-border) bg-(--bbp-bg) px-2.5 py-2 text-xs"
+                                />
+                                <InputError message={reviseForm.errors.surat_pernyataan_file} />
+                            </div>
+                        {/if}
+                        <Button
+                            type="submit"
+                            disabled={reviseForm.processing}
+                            class="bg-[#0B3D91] text-white hover:bg-[#082E70]"
+                        >
+                            {#if reviseForm.processing}<Spinner />{/if}
+                            Kirim Ulang Berkas
+                        </Button>
+                    </form>
+                {/if}
+            </section>
+
+            {#if registration.status === 'awaiting_payment'}
+                <section class="rounded-xl border border-sky-300 bg-sky-50/70 p-5 space-y-4 dark:border-sky-800 dark:bg-sky-950/30">
+                    <div class="flex items-center gap-2">
+                        <Landmark class="size-5 text-(--bbp-navy)" aria-hidden="true" />
+                        <h2 class="text-base font-bold text-(--bbp-navy)">
+                            Instruksi Pembayaran &amp; Konfirmasi Transfer
+                        </h2>
+                    </div>
+
+                    {#if registration.payment.note}
+                        <div class="rounded-md border border-rose-300 bg-rose-50 p-3 text-xs text-rose-900 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
+                            <strong>Bukti sebelumnya ditolak:</strong> {registration.payment.note}
+                        </div>
+                    {/if}
+
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        {#each bankAccounts as account (account.id)}
+                            <div class="rounded-lg border border-(--bbp-border) bg-(--bbp-bg) p-3.5 text-xs space-y-1">
+                                <p class="font-bold text-(--bbp-navy)">{account.bank_name}</p>
+                                <p class="font-mono text-sm font-bold text-(--bbp-text)">{account.account_number}</p>
+                                <p class="text-(--bbp-muted)">a.n. {account.account_holder}</p>
+                                {#if account.instructions}
+                                    <p class="pt-1 text-(--bbp-muted)">{account.instructions}</p>
+                                {/if}
+                            </div>
+                        {:else}
+                            <p class="text-xs text-(--bbp-muted)">
+                                Rekening pembayaran belum diatur oleh admin.
+                            </p>
+                        {/each}
+                    </div>
+
+                    <form onsubmit={submitPayment} class="space-y-3 border-t border-(--bbp-border) pt-4">
+                        <div class="grid gap-1.5">
+                            <Label for="bank_account_id">Rekening Tujuan Transfer</Label>
+                            <select
+                                id="bank_account_id"
+                                bind:value={paymentForm.bank_account_id}
+                                required
+                                class="h-10 w-full rounded-md border border-(--bbp-border) bg-(--bbp-bg) px-3 text-sm"
+                            >
+                                {#each bankAccounts as account (account.id)}
+                                    <option value={account.id}>
+                                        {account.bank_name} — {account.account_number} (a.n. {account.account_holder})
+                                    </option>
+                                {/each}
+                            </select>
+                            <InputError message={paymentForm.errors.bank_account_id} />
+                        </div>
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            <div class="grid gap-1.5">
+                                <Label for="payment_sender_name">Nama Pengirim</Label>
+                                <Input
+                                    id="payment_sender_name"
+                                    bind:value={paymentForm.payment_sender_name}
+                                    required
+                                    class="bg-(--bbp-bg)"
+                                />
+                                <InputError message={paymentForm.errors.payment_sender_name} />
+                            </div>
+                            <div class="grid gap-1.5">
+                                <Label for="payment_bank_name">Bank Pengirim</Label>
+                                <Input
+                                    id="payment_bank_name"
+                                    bind:value={paymentForm.payment_bank_name}
+                                    required
+                                    placeholder="BCA / Mandiri / BSI / dll"
+                                    class="bg-(--bbp-bg)"
+                                />
+                                <InputError message={paymentForm.errors.payment_bank_name} />
+                            </div>
+                        </div>
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            <div class="grid gap-1.5">
+                                <Label for="payment_transferred_at">Tanggal Transfer</Label>
+                                <Input
+                                    id="payment_transferred_at"
+                                    type="date"
+                                    bind:value={paymentForm.payment_transferred_at}
+                                    required
+                                    class="bg-(--bbp-bg)"
+                                />
+                                <InputError message={paymentForm.errors.payment_transferred_at} />
+                            </div>
+                            <div class="grid gap-1.5">
+                                <Label for="payment_proof_file">Bukti Transfer (PDF/JPG/PNG)</Label>
+                                <input
+                                    id="payment_proof_file"
+                                    type="file"
+                                    accept=".pdf,.jpg,.jpeg,.png"
+                                    required
+                                    onchange={(e) => {
+                                        paymentForm.payment_proof_file = (e.currentTarget as HTMLInputElement).files?.[0] ?? null;
+                                    }}
+                                    class="w-full rounded-md border border-(--bbp-border) bg-(--bbp-bg) px-2.5 py-2 text-xs"
+                                />
+                                <InputError message={paymentForm.errors.payment_proof_file} />
+                            </div>
+                        </div>
+                        <Button
+                            type="submit"
+                            disabled={paymentForm.processing || bankAccounts.length === 0}
+                            class="bg-[#0B3D91] text-white hover:bg-[#082E70]"
+                        >
+                            {#if paymentForm.processing}<Spinner />{/if}
+                            Kirim Bukti Transfer
+                        </Button>
+                    </form>
+                </section>
+            {:else if registration.payment.proof_url}
+                <section class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-5 space-y-2 text-sm">
+                    <h2 class="text-base font-bold text-(--bbp-navy)">Informasi Pembayaran</h2>
+                    <p class="text-xs text-(--bbp-muted)">
+                        Pengirim: {registration.payment.sender_name ?? '-'} ({registration.payment.bank_name ?? '-'}) ·
+                        Tanggal: {registration.payment.transferred_at ?? '-'}
+                    </p>
+                    <a
+                        href={registration.payment.proof_url}
+                        class="inline-flex items-center gap-1.5 text-xs font-medium text-(--bbp-blue) hover:underline"
+                    >
+                        <Download class="size-3.5" aria-hidden="true" />
+                        Unduh Bukti Transfer ({registration.payment.proof_name ?? 'file'})
+                    </a>
+                </section>
+            {/if}
+        </div>
+
+        <aside class="lg:col-span-5">
+            <div class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-5 space-y-4">
+                <h2 class="text-base font-bold text-(--bbp-navy)">Rincian Tagihan</h2>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-(--bbp-muted)">Skema</span>
+                        <span class="font-medium text-(--bbp-text)">
+                            {registration.purchase_type === 'package'
+                                ? 'Paket 1 Kelas Penuh'
+                                : `${registration.meeting_count ?? 1} Pertemuan Berurutan`}
+                        </span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-(--bbp-muted)">Biaya Kelas</span>
+                        <span>{formatRupiah(registration.subtotal_amount)}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-(--bbp-muted)">Biaya Pendaftaran</span>
+                        <span>{formatRupiah(registration.registration_fee_amount)}</span>
+                    </div>
+                    <div class="border-t border-(--bbp-border) pt-2 flex justify-between font-bold">
+                        <span class="text-(--bbp-navy)">Total Transfer</span>
+                        <span class="text-lg text-[#0B3D91] dark:text-sky-300">
+                            {formatRupiah(registration.total_amount)}
+                        </span>
+                    </div>
+                </div>
+
+                {#if registration.items.length > 0}
+                    <div class="border-t border-(--bbp-border) pt-3 space-y-1.5">
+                        <p class="text-xs font-semibold text-(--bbp-navy)">
+                            Pertemuan yang Dibeli (Berurutan):
+                        </p>
+                        <ul class="space-y-1 text-xs">
+                            {#each registration.items as item (item.id)}
+                                <li class="rounded bg-(--bbp-bg) px-2.5 py-1.5">
+                                    <span class="font-semibold">{item.meeting_label}</span> — {item.title}
+                                </li>
+                            {/each}
+                        </ul>
+                    </div>
+                {/if}
+            </div>
+        </aside>
+    </div>
+</div>

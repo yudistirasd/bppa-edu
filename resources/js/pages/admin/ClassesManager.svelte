@@ -45,10 +45,12 @@
         material_file_path: string | null;
         material_file_name: string | null;
         resolved_cover_url?: string | null;
+        resolved_material_file_url?: string | null;
         has_assignment: boolean;
         assignment_instruction: string | null;
         assignment_file_path: string | null;
         assignment_file_name: string | null;
+        resolved_assignment_file_url?: string | null;
         is_final_project: boolean;
         sort_order: number;
     }
@@ -71,6 +73,8 @@
         package_fee: number;
         per_meeting_fee: number;
         registration_fee: number;
+        exam_fee: number;
+        discount_percent: number;
         package_discount_note: string | null;
         is_recommended_package: boolean;
         quota: number;
@@ -79,6 +83,11 @@
         final_project_brief: string | null;
         summary: string;
         resolved_cover_url?: string | null;
+        resolved_cover_images?: Array<{
+            disk: string;
+            path: string;
+            url: string | null;
+        }>;
         outputs: string[];
         graduation_documents: string[];
         sort_order: number;
@@ -112,6 +121,7 @@
     );
 
     let classCoverFiles = $state<File[]>([]);
+    let classGalleryFiles = $state<File[]>([]);
     let materialCoverFiles = $state<File[]>([]);
     let materialDocFiles = $state<File[]>([]);
     let assignmentDocFiles = $state<File[]>([]);
@@ -123,6 +133,8 @@
         package_fee: 400000,
         per_meeting_fee: 50000,
         registration_fee: 150000,
+        exam_fee: 0,
+        discount_percent: 0,
         package_discount_note: '',
         is_recommended_package: false,
         quota: 20,
@@ -131,6 +143,7 @@
         final_project_brief: '',
         summary: '',
         cover_image: null as File | null,
+        cover_images: [] as File[],
         outputsText: '',
         docsText: 'Sertifikat\nTranskrip Nilai\nPortofolio',
         sort_order: 0,
@@ -224,6 +237,8 @@
                 package_fee: 400000,
                 per_meeting_fee: 50000,
                 registration_fee: 150000,
+                exam_fee: 0,
+                discount_percent: 0,
                 package_discount_note: '',
                 is_recommended_package: false,
                 quota: 20,
@@ -232,6 +247,7 @@
                 final_project_brief: '',
                 summary: '',
                 cover_image: null,
+                cover_images: [],
                 outputsText: '',
                 docsText: 'Sertifikat\nTranskrip Nilai\nPortofolio',
                 sort_order: classes.length,
@@ -247,6 +263,8 @@
             package_fee: cls.package_fee,
             per_meeting_fee: cls.per_meeting_fee,
             registration_fee: cls.registration_fee,
+            exam_fee: cls.exam_fee ?? 0,
+            discount_percent: cls.discount_percent ?? 0,
             package_discount_note: cls.package_discount_note ?? '',
             is_recommended_package: cls.is_recommended_package,
             quota: cls.quota,
@@ -255,6 +273,7 @@
             final_project_brief: cls.final_project_brief ?? '',
             summary: cls.summary,
             cover_image: null,
+            cover_images: [],
             outputsText: (cls.outputs ?? []).join('\n'),
             docsText: (cls.graduation_documents ?? []).join('\n'),
             sort_order: cls.sort_order,
@@ -276,6 +295,8 @@
             package_fee: Number(form.package_fee),
             per_meeting_fee: Number(form.per_meeting_fee),
             registration_fee: Number(form.registration_fee),
+            exam_fee: Number(form.exam_fee),
+            discount_percent: Number(form.discount_percent),
             package_discount_note: form.package_discount_note || null,
             is_recommended_package: form.is_recommended_package,
             quota: Number(form.quota),
@@ -284,6 +305,7 @@
             final_project_brief: form.final_project_brief || null,
             summary: form.summary,
             ...(form.cover_image ? { cover_image: form.cover_image } : {}),
+            ...(form.cover_images.length > 0 ? { cover_images: form.cover_images } : {}),
             outputs: form.outputsText.split('\n').map((s) => s.trim()).filter(Boolean),
             graduation_documents: form.docsText.split('\n').map((s) => s.trim()).filter(Boolean),
             sort_order: Number(form.sort_order),
@@ -400,6 +422,77 @@
                         }
                     },
                     onError: (errors) => showErrorToast(errors, 'Gagal menghapus materi.'),
+                    onFinish: () => {
+                        deleting = false;
+                    },
+                });
+            },
+        };
+        confirmOpen = true;
+    }
+
+    let previewOpen = $state(false);
+    let previewFile = $state<{
+        label: string;
+        name: string;
+        url: string | null;
+        downloadUrl: string | null;
+    } | null>(null);
+
+    function isImageFile(name: string): boolean {
+        return /\.(jpe?g|png|webp|gif|svg)$/i.test(name);
+    }
+
+    function isPdfFile(name: string): boolean {
+        return /\.pdf$/i.test(name);
+    }
+
+    function openFilePreview(
+        label: string,
+        name: string,
+        url: string | null | undefined,
+        downloadUrl: string | null = null,
+    ): void {
+        previewFile = { label, name, url: url ?? null, downloadUrl };
+        previewOpen = true;
+    }
+
+    function deleteClassCoverImage(cls: CourseClassRecord, path: string): void {
+        pendingDelete = {
+            title: 'Hapus cover slider?',
+            description: 'Gambar ini akan dihapus dari slider cover kelas dan penyimpanan.',
+            action: () => {
+                deleting = true;
+                router.delete(`/admin/classes/${cls.id}/cover-images`, {
+                    data: { path },
+                    preserveScroll: true,
+                    onSuccess: () => {
+                        confirmOpen = false;
+                        pendingDelete = null;
+                    },
+                    onError: (errors) => showErrorToast(errors, 'Gagal menghapus cover slider.'),
+                    onFinish: () => {
+                        deleting = false;
+                    },
+                });
+            },
+        };
+        confirmOpen = true;
+    }
+
+    function deleteMaterialFile(mat: MaterialRecord, type: 'cover' | 'material' | 'assignment', label: string): void {
+        pendingDelete = {
+            title: `Hapus ${label}?`,
+            description: `${label} akan dihapus dari penyimpanan dan tidak lagi tersedia untuk peserta.`,
+            action: () => {
+                deleting = true;
+                router.delete(`/admin/materials/${mat.id}/files/${type}`, {
+                    preserveScroll: true,
+                    onSuccess: () => {
+                        confirmOpen = false;
+                        pendingDelete = null;
+                    },
+                    onError: (errors) => showErrorToast(errors, `Gagal menghapus ${label.toLowerCase()}.`),
                     onFinish: () => {
                         deleting = false;
                     },
@@ -593,6 +686,33 @@
 
                     <div class="grid gap-4 sm:grid-cols-3">
                         <div class="grid gap-1.5">
+                            <Label>Investasi Ujian (Rp)</Label>
+                            <Input type="number" min="0" bind:value={form.exam_fee} />
+                            <InputError message={errors.exam_fee} />
+                        </div>
+                        <div class="grid gap-1.5">
+                            <Label>Diskon (%)</Label>
+                            <Input type="number" min="0" max="100" bind:value={form.discount_percent} />
+                            <InputError message={errors.discount_percent} />
+                        </div>
+                        <div class="grid gap-1.5">
+                            <Label>Total setelah Diskon (Rp)</Label>
+                            <div class="flex h-9 items-center rounded-md border border-(--bbp-border) bg-(--bbp-surface) px-3 text-sm font-bold text-(--bbp-navy)">
+                                {formatRupiah(
+                                    Math.max(
+                                        0,
+                                        Math.round(
+                                            (Number(form.package_fee) + Number(form.registration_fee) + Number(form.exam_fee)) *
+                                                (1 - Number(form.discount_percent) / 100),
+                                        ),
+                                    ),
+                                )}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid gap-4 sm:grid-cols-3">
+                        <div class="grid gap-1.5">
                             <Label>Kuota Peserta</Label>
                             <Input type="number" bind:value={form.quota} />
                             <InputError message={errors.quota} />
@@ -622,7 +742,7 @@
                     </div>
 
                     <FileUploadField
-                        label="Cover Kelas (rasio 1055:1491 / A4)"
+                        label="Cover Kelas Utama (rasio 1055:1491 / A4)"
                         hint="JPG, PNG, atau WebP · Maks. 1 MB · Otomatis dikompres ke WebP"
                         accept=".jpg,.jpeg,.png,.webp"
                         maxSizeMb={1}
@@ -634,6 +754,64 @@
                             form.cover_image = selected[0] ?? null;
                         }}
                     />
+
+                    <div class="space-y-3 rounded-lg border bg-background p-4">
+                        <FileUploadField
+                            label="Cover Slider Tambahan (opsional, multi upload)"
+                            hint="Bisa pilih lebih dari 1 file sekaligus (maks. 2 file per upload · JPG/PNG/WebP · maks. 1 MB/file)"
+                            accept=".jpg,.jpeg,.png,.webp"
+                            multiple={true}
+                            maxFiles={2}
+                            maxSizeMb={1}
+                            previewAspectClass="aspect-1055/1491"
+                            error={errors.cover_images}
+                            bind:files={classGalleryFiles}
+                            onchange={(selected) => {
+                                form.cover_images = selected;
+                            }}
+                        />
+
+                        {#if selectedClass?.resolved_cover_images && selectedClass.resolved_cover_images.length > 0}
+                            <div class="grid grid-cols-2 gap-3 pt-1 sm:grid-cols-4">
+                                {#each selectedClass.resolved_cover_images as img, idx (img.path)}
+                                    <div class="overflow-hidden rounded-lg border bg-(--bbp-surface)">
+                                        <div class="aspect-1055/1491 w-full bg-[#072963]">
+                                            {#if img.url}
+                                                <img
+                                                    src={img.url}
+                                                    alt={`Slider ${idx + 1}`}
+                                                    class="h-full w-full object-contain"
+                                                />
+                                            {/if}
+                                        </div>
+                                        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 text-[11px]">
+                                            <button
+                                                type="button"
+                                                onclick={() =>
+                                                    openFilePreview(
+                                                        'Cover Slider',
+                                                        `${selectedClass.name} #${idx + 1}`,
+                                                        img.url,
+                                                    )}
+                                                class="inline-flex cursor-pointer items-center gap-1 font-semibold text-(--bbp-blue) hover:underline"
+                                            >
+                                                <Eye class="size-3" aria-hidden="true" />
+                                                Lihat
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onclick={() => deleteClassCoverImage(selectedClass, img.path)}
+                                                class="inline-flex cursor-pointer items-center gap-1 font-semibold text-rose-600 hover:underline"
+                                            >
+                                                <Trash2 class="size-3" aria-hidden="true" />
+                                                Hapus
+                                            </button>
+                                        </div>
+                                    </div>
+                                {/each}
+                            </div>
+                        {/if}
+                    </div>
 
                     <div class="flex flex-wrap gap-6 py-1">
                         <label class="flex cursor-pointer items-center gap-2 text-sm font-medium">
@@ -843,46 +1021,160 @@
                                 <InputError message={errors.assignment_instruction} />
                             </div>
                         {/if}
-                        <div class="grid gap-4 sm:grid-cols-3">
-                            <FileUploadField
-                                label="Cover Materi (opsional)"
-                                hint="JPG/PNG/WebP · Maks. 1 MB"
-                                accept=".jpg,.jpeg,.png,.webp"
-                                maxSizeMb={1}
-                                previewAspectClass="aspect-1055/1491"
-                                existingUrl={editingMaterial?.resolved_cover_url ?? null}
-                                error={errors.cover_image}
-                                bind:files={materialCoverFiles}
-                                onchange={(selected) => {
-                                    newMaterial.cover_image = selected[0] ?? null;
-                                }}
-                            />
-                            <FileUploadField
-                                label="File Modul (opsional)"
-                                hint={editingMaterial?.material_file_name
-                                    ? `Saat ini: ${editingMaterial.material_file_name} (biarkan kosong jika tidak diganti)`
-                                    : 'PDF/PPT/DOC/ZIP · Maks. 20 MB'}
-                                accept=".pdf,.ppt,.pptx,.doc,.docx,.zip"
-                                maxSizeMb={20}
-                                error={errors.material_file}
-                                bind:files={materialDocFiles}
-                                onchange={(selected) => {
-                                    newMaterial.material_file = selected[0] ?? null;
-                                }}
-                            />
-                            <FileUploadField
-                                label="File Lampiran Tugas (opsional)"
-                                hint={editingMaterial?.assignment_file_name
-                                    ? `Saat ini: ${editingMaterial.assignment_file_name} (biarkan kosong jika tidak diganti)`
-                                    : 'PDF/DOC/ZIP · Maks. 20 MB'}
-                                accept=".pdf,.doc,.docx,.zip"
-                                maxSizeMb={20}
-                                error={errors.assignment_file}
-                                bind:files={assignmentDocFiles}
-                                onchange={(selected) => {
-                                    newMaterial.assignment_file = selected[0] ?? null;
-                                }}
-                            />
+                        <div class="space-y-4">
+                            <div class="space-y-3 rounded-lg border bg-background p-4">
+                                {#if editingMaterial?.resolved_cover_url}
+                                    <div class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-(--bbp-border) bg-(--bbp-surface) px-3 py-2 text-xs">
+                                        <span class="truncate font-medium text-(--bbp-text)">
+                                            Cover materi terpasang
+                                        </span>
+                                        <div class="flex shrink-0 items-center gap-3">
+                                            <button
+                                                type="button"
+                                                onclick={() =>
+                                                    openFilePreview(
+                                                        'Cover Materi',
+                                                        editingMaterial.title,
+                                                        editingMaterial.resolved_cover_url,
+                                                    )}
+                                                class="inline-flex cursor-pointer items-center gap-1 font-semibold text-(--bbp-blue) hover:underline"
+                                            >
+                                                <Eye class="size-3.5" aria-hidden="true" />
+                                                Lihat
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onclick={() => deleteMaterialFile(editingMaterial, 'cover', 'Cover materi')}
+                                                class="inline-flex cursor-pointer items-center gap-1 font-semibold text-rose-600 hover:underline"
+                                            >
+                                                <Trash2 class="size-3.5" aria-hidden="true" />
+                                                Hapus
+                                            </button>
+                                        </div>
+                                    </div>
+                                {/if}
+                                <FileUploadField
+                                    label="Cover Materi (opsional)"
+                                    hint="JPG/PNG/WebP · Maks. 1 MB"
+                                    accept=".jpg,.jpeg,.png,.webp"
+                                    maxSizeMb={1}
+                                    previewAspectClass="aspect-1055/1491"
+                                    existingUrl={editingMaterial?.resolved_cover_url ?? null}
+                                    error={errors.cover_image}
+                                    bind:files={materialCoverFiles}
+                                    onchange={(selected) => {
+                                        newMaterial.cover_image = selected[0] ?? null;
+                                    }}
+                                />
+                            </div>
+
+                            <div class="space-y-3 rounded-lg border bg-background p-4">
+                                {#if editingMaterial?.material_file_path}
+                                    <div class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-(--bbp-border) bg-(--bbp-surface) px-3 py-2 text-xs">
+                                        <span class="truncate font-medium text-(--bbp-text)">
+                                            File saat ini: {editingMaterial.material_file_name ?? 'Modul'}
+                                        </span>
+                                        <div class="flex shrink-0 items-center gap-3">
+                                            <button
+                                                type="button"
+                                                onclick={() =>
+                                                    openFilePreview(
+                                                        'File Modul',
+                                                        editingMaterial.material_file_name ?? 'Modul',
+                                                        editingMaterial.resolved_material_file_url,
+                                                        `/admin/materials/${editingMaterial.id}/download/material`,
+                                                    )}
+                                                class="inline-flex cursor-pointer items-center gap-1 font-semibold text-(--bbp-blue) hover:underline"
+                                            >
+                                                <Eye class="size-3.5" aria-hidden="true" />
+                                                Lihat
+                                            </button>
+                                            <a
+                                                href={`/admin/materials/${editingMaterial.id}/download/material`}
+                                                class="inline-flex items-center gap-1 font-semibold text-(--bbp-navy) hover:underline"
+                                            >
+                                                <Download class="size-3.5" aria-hidden="true" />
+                                                Unduh
+                                            </a>
+                                            <button
+                                                type="button"
+                                                onclick={() => deleteMaterialFile(editingMaterial, 'material', 'File modul')}
+                                                class="inline-flex cursor-pointer items-center gap-1 font-semibold text-rose-600 hover:underline"
+                                            >
+                                                <Trash2 class="size-3.5" aria-hidden="true" />
+                                                Hapus
+                                            </button>
+                                        </div>
+                                    </div>
+                                {/if}
+                                <FileUploadField
+                                    label="File Modul (opsional)"
+                                    hint={editingMaterial?.material_file_name
+                                        ? 'Biarkan kosong jika tidak ingin mengganti file saat ini.'
+                                        : 'PDF/PPT/DOC/ZIP · Maks. 20 MB'}
+                                    accept=".pdf,.ppt,.pptx,.doc,.docx,.zip"
+                                    maxSizeMb={20}
+                                    error={errors.material_file}
+                                    bind:files={materialDocFiles}
+                                    onchange={(selected) => {
+                                        newMaterial.material_file = selected[0] ?? null;
+                                    }}
+                                />
+                            </div>
+
+                            <div class="space-y-3 rounded-lg border bg-background p-4">
+                                {#if editingMaterial?.assignment_file_path}
+                                    <div class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-(--bbp-border) bg-(--bbp-surface) px-3 py-2 text-xs">
+                                        <span class="truncate font-medium text-(--bbp-text)">
+                                            File saat ini: {editingMaterial.assignment_file_name ?? 'Lampiran Tugas'}
+                                        </span>
+                                        <div class="flex shrink-0 items-center gap-3">
+                                            <button
+                                                type="button"
+                                                onclick={() =>
+                                                    openFilePreview(
+                                                        'File Lampiran Tugas',
+                                                        editingMaterial.assignment_file_name ?? 'Lampiran Tugas',
+                                                        editingMaterial.resolved_assignment_file_url,
+                                                        `/admin/materials/${editingMaterial.id}/download/assignment`,
+                                                    )}
+                                                class="inline-flex cursor-pointer items-center gap-1 font-semibold text-(--bbp-blue) hover:underline"
+                                            >
+                                                <Eye class="size-3.5" aria-hidden="true" />
+                                                Lihat
+                                            </button>
+                                            <a
+                                                href={`/admin/materials/${editingMaterial.id}/download/assignment`}
+                                                class="inline-flex items-center gap-1 font-semibold text-(--bbp-navy) hover:underline"
+                                            >
+                                                <Download class="size-3.5" aria-hidden="true" />
+                                                Unduh
+                                            </a>
+                                            <button
+                                                type="button"
+                                                onclick={() => deleteMaterialFile(editingMaterial, 'assignment', 'File lampiran tugas')}
+                                                class="inline-flex cursor-pointer items-center gap-1 font-semibold text-rose-600 hover:underline"
+                                            >
+                                                <Trash2 class="size-3.5" aria-hidden="true" />
+                                                Hapus
+                                            </button>
+                                        </div>
+                                    </div>
+                                {/if}
+                                <FileUploadField
+                                    label="File Lampiran Tugas (opsional)"
+                                    hint={editingMaterial?.assignment_file_name
+                                        ? 'Biarkan kosong jika tidak ingin mengganti file saat ini.'
+                                        : 'PDF/DOC/ZIP · Maks. 20 MB'}
+                                    accept=".pdf,.doc,.docx,.zip"
+                                    maxSizeMb={20}
+                                    error={errors.assignment_file}
+                                    bind:files={assignmentDocFiles}
+                                    onchange={(selected) => {
+                                        newMaterial.assignment_file = selected[0] ?? null;
+                                    }}
+                                />
+                            </div>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             <Button type="button" onclick={saveMaterial} disabled={saving}>
@@ -1023,6 +1315,28 @@
                             <p class="font-semibold">{formatRupiah(selectedClass.registration_fee)}</p>
                         </div>
                         <div>
+                            <p class="text-xs text-muted-foreground">Investasi Ujian</p>
+                            <p class="font-semibold">{formatRupiah(selectedClass.exam_fee ?? 0)}</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-muted-foreground">Diskon</p>
+                            <p class="font-semibold">{selectedClass.discount_percent ?? 0}%</p>
+                        </div>
+                        <div>
+                            <p class="text-xs text-muted-foreground">Total setelah Diskon</p>
+                            <p class="font-bold text-(--bbp-navy)">
+                                {formatRupiah(
+                                    Math.max(
+                                        0,
+                                        Math.round(
+                                            ((selectedClass.package_fee ?? 0) + (selectedClass.registration_fee ?? 0) + (selectedClass.exam_fee ?? 0)) *
+                                                (1 - (selectedClass.discount_percent ?? 0) / 100),
+                                        ),
+                                    ),
+                                )}
+                            </p>
+                        </div>
+                        <div>
                             <p class="text-xs text-muted-foreground">Standar Lulus</p>
                             <p class="font-semibold">{selectedClass.passing_score}</p>
                         </div>
@@ -1092,6 +1406,63 @@
                     {/snippet}
                 </Button>
                 <Button type="button" onclick={() => (viewClassOpen = false)}>Tutup</Button>
+            </DialogFooter>
+        {/if}
+    </DialogContent>
+</Dialog>
+
+<Dialog bind:open={previewOpen}>
+    <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+        {#if previewFile}
+            <div class="space-y-1">
+                <DialogTitle class="break-all text-sm font-bold">
+                    {previewFile.label}: {previewFile.name}
+                </DialogTitle>
+            </div>
+            <div class="overflow-hidden rounded-lg border bg-muted/30">
+                {#if previewFile.url && (isImageFile(previewFile.url) || isImageFile(previewFile.name))}
+                    <div class="flex max-h-[65vh] items-center justify-center p-2">
+                        <img
+                            src={previewFile.url}
+                            alt={previewFile.name}
+                            class="max-h-[60vh] w-auto max-w-full rounded object-contain"
+                        />
+                    </div>
+                {:else if previewFile.url && (isPdfFile(previewFile.url) || isPdfFile(previewFile.name))}
+                    <iframe
+                        src={previewFile.url}
+                        title={previewFile.name}
+                        class="h-[65vh] w-full bg-white"
+                    ></iframe>
+                {:else}
+                    <div class="flex flex-col items-center justify-center gap-2 p-10 text-center text-sm text-muted-foreground">
+                        <p>Format file ini tidak dapat dipratinjau langsung di browser.</p>
+                    </div>
+                {/if}
+            </div>
+            <DialogFooter class="gap-2 sm:justify-between">
+                <div class="flex flex-wrap items-center gap-2">
+                    {#if previewFile.downloadUrl}
+                        <a
+                            href={previewFile.downloadUrl}
+                            class="inline-flex h-9 items-center gap-1.5 rounded-md border border-(--bbp-border) px-3 text-sm font-medium hover:bg-muted"
+                        >
+                            <Download class="size-4" aria-hidden="true" />
+                            Unduh
+                        </a>
+                    {/if}
+                    {#if previewFile.url}
+                        <a
+                            href={previewFile.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex h-9 items-center gap-1.5 rounded-md border border-(--bbp-border) px-3 text-sm font-medium hover:bg-muted"
+                        >
+                            Buka di Tab Baru
+                        </a>
+                    {/if}
+                </div>
+                <Button type="button" onclick={() => (previewOpen = false)}>Tutup</Button>
             </DialogFooter>
         {/if}
     </DialogContent>

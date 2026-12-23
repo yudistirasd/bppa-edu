@@ -217,7 +217,36 @@ class LandingContentService
 
         foreach ($classes as $class) {
             $tuitionTotal = $class->package_fee;
-            $totalFee = $tuitionTotal + $class->registration_fee;
+            $examFee = (int) ($class->exam_fee ?? 0);
+            $discountPercent = (int) ($class->discount_percent ?? 0);
+            $grossPackage = $tuitionTotal + $class->registration_fee + $examFee;
+            $normalTotal = ($class->total_meetings * $class->per_meeting_fee) + $class->registration_fee + $examFee;
+            $discountAmount = (int) round($grossPackage * ($discountPercent / 100));
+            $totalAfterDiscount = max(0, $grossPackage - $discountAmount);
+            $savingsAmount = max(0, $normalTotal - $totalAfterDiscount);
+
+            $classCoverUrl = $this->resolveClassCover($class);
+            $topics = $class->materials->map(fn ($m, int $index): array => [
+                'meeting' => $m->meeting_label,
+                'title' => $m->title,
+                'targets' => $m->targets ?? [],
+                'deliverable' => $m->deliverable,
+                'coverUrl' => $this->resolveMaterialCover($m, $class, $index),
+                'hasAssignment' => $m->has_assignment,
+                'isFinalProject' => $m->is_final_project,
+            ])->all();
+
+            $galleryUrls = collect($class->cover_images ?? [])
+                ->filter(fn ($img) => is_array($img) && ! empty($img['path']))
+                ->map(fn (array $img) => $this->mediaStorage->url($img['disk'] ?? null, $img['path']))
+                ->all();
+
+            $coverSlides = collect([$classCoverUrl])
+                ->merge($galleryUrls)
+                ->filter(fn ($url) => is_string($url) && trim($url) !== '')
+                ->unique()
+                ->values()
+                ->all();
 
             $packages[] = [
                 'id' => $class->slug,
@@ -229,12 +258,19 @@ class LandingContentService
                 'perSessionFee' => $this->formatRupiah($class->per_meeting_fee),
                 'tuitionTotal' => $this->formatRupiah($tuitionTotal),
                 'registrationFee' => $this->formatRupiah($class->registration_fee),
-                'totalFee' => $this->formatRupiah($totalFee),
+                'examFee' => $this->formatRupiah($examFee),
+                'grossTotal' => $this->formatRupiah($grossPackage),
+                'discountPercent' => $discountPercent,
+                'discountAmount' => $this->formatRupiah($discountAmount),
+                'savingsAmount' => $savingsAmount > 0 ? $this->formatRupiah($savingsAmount) : null,
+                'totalAfterDiscount' => $this->formatRupiah($totalAfterDiscount),
+                'totalFee' => $this->formatRupiah($totalAfterDiscount),
                 'discountNote' => $class->package_discount_note,
                 'quota' => $class->quota,
                 'hasFinalProject' => $class->has_final_project,
                 'summary' => $class->summary,
-                'coverUrl' => $this->resolveClassCover($class),
+                'coverUrl' => $classCoverUrl,
+                'coverSlides' => $coverSlides,
                 'outputs' => $class->outputs ?? [],
                 'featured' => $class->is_recommended_package,
             ];
@@ -246,17 +282,9 @@ class LandingContentService
                 'passingScore' => $class->passing_score,
                 'hasFinalProject' => $class->has_final_project,
                 'finalProjectBrief' => $class->final_project_brief,
-                'coverUrl' => $this->resolveClassCover($class),
+                'coverUrl' => $classCoverUrl,
                 'documents' => $class->graduation_documents ?? [],
-                'topics' => $class->materials->map(fn ($m, int $index): array => [
-                    'meeting' => $m->meeting_label,
-                    'title' => $m->title,
-                    'targets' => $m->targets ?? [],
-                    'deliverable' => $m->deliverable,
-                    'coverUrl' => $this->resolveMaterialCover($m, $class, $index),
-                    'hasAssignment' => $m->has_assignment,
-                    'isFinalProject' => $m->is_final_project,
-                ])->all(),
+                'topics' => $topics,
             ];
 
             foreach ($class->schedules as $schedule) {
@@ -290,7 +318,30 @@ class LandingContentService
 
         foreach ($defaultClasses as $class) {
             $tuitionTotal = (int) $class['package_fee'];
-            $totalFee = $tuitionTotal + (int) $class['registration_fee'];
+            $examFee = (int) ($class['exam_fee'] ?? 0);
+            $discountPercent = (int) ($class['discount_percent'] ?? 0);
+            $grossPackage = $tuitionTotal + (int) $class['registration_fee'] + $examFee;
+            $normalTotal = ((int) $class['total_meetings'] * (int) $class['per_meeting_fee']) + (int) $class['registration_fee'] + $examFee;
+            $discountAmount = (int) round($grossPackage * ($discountPercent / 100));
+            $totalAfterDiscount = max(0, $grossPackage - $discountAmount);
+            $savingsAmount = max(0, $normalTotal - $totalAfterDiscount);
+
+            $classCoverUrl = $class['cover_url'] ?? (self::DEFAULT_COVERS[$class['slug']] ?? null);
+            $topics = array_map(fn (array $m, int $index): array => [
+                'meeting' => $m['meeting_label'],
+                'title' => $m['title'],
+                'targets' => $m['targets'],
+                'deliverable' => $m['deliverable'],
+                'coverUrl' => $m['cover_url'] ?? ($index === 0 ? $classCoverUrl : null),
+                'hasAssignment' => $m['has_assignment'],
+                'isFinalProject' => $m['is_final_project'],
+            ], $class['materials'], array_keys($class['materials']));
+
+            $coverSlides = collect([$classCoverUrl])
+                ->filter(fn ($url) => is_string($url) && trim($url) !== '')
+                ->unique()
+                ->values()
+                ->all();
 
             $packages[] = [
                 'id' => $class['slug'],
@@ -300,12 +351,19 @@ class LandingContentService
                 'perSessionFee' => $this->formatRupiah((int) $class['per_meeting_fee']),
                 'tuitionTotal' => $this->formatRupiah($tuitionTotal),
                 'registrationFee' => $this->formatRupiah((int) $class['registration_fee']),
-                'totalFee' => $this->formatRupiah($totalFee),
+                'examFee' => $this->formatRupiah($examFee),
+                'grossTotal' => $this->formatRupiah($grossPackage),
+                'discountPercent' => $discountPercent,
+                'discountAmount' => $this->formatRupiah($discountAmount),
+                'savingsAmount' => $savingsAmount > 0 ? $this->formatRupiah($savingsAmount) : null,
+                'totalAfterDiscount' => $this->formatRupiah($totalAfterDiscount),
+                'totalFee' => $this->formatRupiah($totalAfterDiscount),
                 'discountNote' => $class['package_discount_note'],
                 'quota' => $class['quota'],
                 'hasFinalProject' => $class['has_final_project'],
                 'summary' => $class['summary'],
-                'coverUrl' => $class['cover_url'] ?? (self::DEFAULT_COVERS[$class['slug']] ?? null),
+                'coverUrl' => $classCoverUrl,
+                'coverSlides' => $coverSlides,
                 'outputs' => $class['outputs'],
                 'featured' => $class['is_recommended_package'],
             ];
@@ -317,17 +375,9 @@ class LandingContentService
                 'passingScore' => $class['passing_score'],
                 'hasFinalProject' => $class['has_final_project'],
                 'finalProjectBrief' => $class['final_project_brief'],
-                'coverUrl' => $class['cover_url'] ?? (self::DEFAULT_COVERS[$class['slug']] ?? null),
+                'coverUrl' => $classCoverUrl,
                 'documents' => $class['graduation_documents'],
-                'topics' => array_map(fn (array $m, int $index): array => [
-                    'meeting' => $m['meeting_label'],
-                    'title' => $m['title'],
-                    'targets' => $m['targets'],
-                    'deliverable' => $m['deliverable'],
-                    'coverUrl' => $m['cover_url'] ?? ($index === 0 ? ($class['cover_url'] ?? (self::DEFAULT_COVERS[$class['slug']] ?? null)) : null),
-                    'hasAssignment' => $m['has_assignment'],
-                    'isFinalProject' => $m['is_final_project'],
-                ], $class['materials'], array_keys($class['materials'])),
+                'topics' => $topics,
             ];
 
             $schedules[] = [

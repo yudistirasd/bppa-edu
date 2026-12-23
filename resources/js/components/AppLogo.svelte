@@ -1,3 +1,13 @@
+<script lang="ts">
+    import { page } from '@inertiajs/svelte';
+
+    const portalLabel = $derived(
+        page.props.auth?.user?.role === 'admin'
+            ? 'Portal Admin'
+            : 'Portal Peserta',
+    );
+</script>
+
 <div
     class="flex h-8 w-10 shrink-0 items-center justify-center overflow-hidden rounded-md bg-white p-0.5 shadow-sm group-data-[collapsible=icon]:size-8"
 >
@@ -14,6 +24,6 @@
         BBP Academy
     </span>
     <span class="truncate text-xs font-medium text-amber-300">
-        Portal Admin
+        {portalLabel}
     </span>
 </div>
