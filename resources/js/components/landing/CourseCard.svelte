@@ -192,7 +192,7 @@
                 {#if pkg.discountPercent && pkg.discountPercent > 0}
                     <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                         <span class="inline-flex items-center rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
-                            HEMAT {pkg.discountPercent}%{pkg.discountAmount ? ` (${pkg.discountAmount})` : ''}
+                            {pkg.discountAmount ? `HEMAT ${pkg.discountAmount}` : `HEMAT ${pkg.discountPercent}%`}
                         </span>
                         {#if pkg.grossTotal}
                             <span class="text-xs font-medium text-(--bbp-muted) line-through tabular-nums">
@@ -203,67 +203,55 @@
                 {/if}
                 <div class="flex items-baseline justify-between gap-2">
                     <span class="text-xs font-semibold text-(--bbp-navy)">
-                        {pkg.discountPercent && pkg.discountPercent > 0 ? 'Harga Paket' : 'Total Paket'}
+                        Investasi Belajar
                     </span>
                     <span class="text-2xl font-extrabold tracking-tight text-[#0B3D91] tabular-nums dark:text-sky-300">
                         {pkg.totalFee}
                     </span>
                 </div>
-                {#if pkg.discountPercent && pkg.discountPercent > 0 && pkg.grossTotal}
-                    <p class="mt-1 text-[11px] font-medium text-amber-800 dark:text-amber-300">
-                        Bayar sekaligus satu paket, lebih hemat dari bayar satuan.
+                <div class="mt-2.5 border-t border-(--bbp-border) pt-2 text-xs">
+                    <p class="mb-1.5 text-[11px] font-semibold text-(--bbp-muted)">
+                        Sudah termasuk:
                     </p>
-                {/if}
-                <dl class="mt-2.5 space-y-1 border-t border-(--bbp-border) pt-2 text-xs">
-                    <div class="flex justify-between gap-2">
-                        <dt class="text-(--bbp-muted)">
-                            {pkg.sessions}x @ {pkg.perSessionFee}
-                        </dt>
-                        <dd class="font-semibold text-(--bbp-text) tabular-nums">
-                            {pkg.tuitionTotal}
-                        </dd>
-                    </div>
-                    <div class="flex justify-between gap-2">
-                        <dt class="text-(--bbp-muted)">
-                            Biaya Pendaftaran
-                        </dt>
-                        <dd class="font-semibold text-(--bbp-text) tabular-nums">
-                            {pkg.registrationFee}
-                        </dd>
-                    </div>
-                    {#if pkg.examFee}
-                        <div class="flex justify-between gap-2">
-                            <dt class="text-(--bbp-muted)">Investasi Ujian</dt>
-                            <dd class="font-semibold text-(--bbp-text) tabular-nums">
-                                {pkg.examFee}
-                            </dd>
-                        </div>
+                    <ul class="space-y-1">
+                        <li class="flex items-center justify-between gap-2">
+                            <span class="inline-flex items-center gap-1.5 text-(--bbp-text)">
+                                <Check class="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                                {pkg.sessions}x pertemuan (@ {pkg.perSessionFee})
+                            </span>
+                            <span class="font-medium text-(--bbp-muted) tabular-nums">
+                                {pkg.tuitionTotal}
+                            </span>
+                        </li>
+                        <li class="flex items-center justify-between gap-2">
+                            <span class="inline-flex items-center gap-1.5 text-(--bbp-text)">
+                                <Check class="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                                Pendaftaran
+                            </span>
+                            <span class="font-medium text-(--bbp-muted) tabular-nums">
+                                {pkg.registrationFee}
+                            </span>
+                        </li>
+                        {#if pkg.examFee}
+                            <li class="flex items-center justify-between gap-2">
+                                <span class="inline-flex items-center gap-1.5 text-(--bbp-text)">
+                                    <Check class="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+                                    Ujian &amp; sertifikat
+                                </span>
+                                <span class="font-medium text-(--bbp-muted) tabular-nums">
+                                    {pkg.examFee}
+                                </span>
+                            </li>
+                        {/if}
+                    </ul>
+                    {#if pkg.discountPercent && pkg.discountPercent > 0 && pkg.grossTotal}
+                        <p class="mt-2 border-t border-(--bbp-border)/70 pt-2 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                            {pkg.discountAmount
+                                ? `Pilih kelas per pertemuan lebih mahal ${pkg.discountAmount}.`
+                                : 'Pilih kelas per pertemuan lebih mahal daripada paket.'}
+                        </p>
                     {/if}
-                    {#if pkg.grossTotal}
-                        <div class="flex justify-between gap-2 border-t border-(--bbp-border)/70 pt-1">
-                            <dt class="text-(--bbp-muted)">Total Normal</dt>
-                            <dd class="font-semibold text-(--bbp-text) tabular-nums">
-                                {pkg.grossTotal}
-                            </dd>
-                        </div>
-                    {/if}
-                    {#if pkg.discountPercent && pkg.discountPercent > 0}
-                        <div class="flex justify-between gap-2">
-                            <dt class="text-(--bbp-muted)">Diskon Paket ({pkg.discountPercent}%)</dt>
-                            <dd class="font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
-                                -{pkg.discountAmount ?? ''}
-                            </dd>
-                        </div>
-                    {/if}
-                    {#if pkg.totalAfterDiscount}
-                        <div class="flex justify-between gap-2 border-t border-(--bbp-border)/70 pt-1">
-                            <dt class="font-semibold text-(--bbp-navy)">Total setelah Diskon</dt>
-                            <dd class="font-extrabold text-(--bbp-navy) tabular-nums">
-                                {pkg.totalAfterDiscount}
-                            </dd>
-                        </div>
-                    {/if}
-                </dl>
+                </div>
             </div>
 
             <ul class="mt-4 space-y-2 text-sm text-(--bbp-text)">

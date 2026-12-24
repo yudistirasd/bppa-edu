@@ -262,7 +262,7 @@ export const heroSlides: HeroSlide[] = [
             imageAlt: 'Suasana praktik kelas komputer BBP Academy',
             description:
                 'Pendaftaran online 21 - 31 Des 2026, mulai kelas 11 Jan 2027. Kuota terbatas 20 peserta.',
-            ctaLabel: 'Lihat Paket & Biaya',
+            ctaLabel: 'Lihat Paket & Investasi',
             ctaHref: '#paket-kursus',
         },
     },

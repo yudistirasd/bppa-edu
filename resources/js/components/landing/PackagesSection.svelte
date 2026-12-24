@@ -44,10 +44,10 @@
                 <h2
                     class="text-2xl font-bold tracking-tight text-(--bbp-text) sm:text-3xl"
                 >
-                    Paket Pembelajaran &amp; Rincian Biaya
+                    Paket Pembelajaran &amp; Rincian Investasi
                 </h2>
                 <p class="mt-2 text-sm leading-relaxed text-(--bbp-muted) sm:text-base">
-                    Transparansi biaya pertemuan dan pendaftaran sebelum memilih paket. Klik detail kelas untuk melihat cover dan rincian materi setiap pertemuan.
+                    Transparansi investasi pertemuan dan pendaftaran sebelum memilih paket. Klik detail kelas untuk melihat cover dan rincian materi setiap pertemuan.
                 </p>
             </div>
 

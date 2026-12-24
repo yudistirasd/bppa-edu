@@ -36,7 +36,7 @@
 <AppHead title={`${title} - BBP Academy`}>
     <meta
         name="description"
-        content={coursePackage?.summary ?? `Rincian materi, jadwal, dan biaya ${title} di BBP Academy.`}
+        content={coursePackage?.summary ?? `Rincian materi, jadwal, dan investasi ${title} di BBP Academy.`}
     />
 </AppHead>
 
@@ -106,7 +106,7 @@
                 {#if coursePackage}
                     <aside class="rounded-2xl border border-(--bbp-border) bg-(--bbp-bg) p-6 shadow-xs lg:col-span-5 lg:sticky lg:top-32">
                         <p class="text-xs font-semibold uppercase tracking-wide text-(--bbp-muted)">
-                            Rincian Biaya Paket
+                            Rincian Investasi Belajar
                         </p>
                         <p class="mt-1 text-3xl font-extrabold text-(--bbp-navy) tabular-nums">
                             {coursePackage.totalFee}
@@ -122,7 +122,7 @@
                                 </dd>
                             </div>
                             <div class="flex justify-between gap-2">
-                                <dt class="text-(--bbp-muted)">Biaya Pendaftaran</dt>
+                                <dt class="text-(--bbp-muted)">Investasi Pendaftaran</dt>
                                 <dd class="font-semibold text-(--bbp-text) tabular-nums">
                                     {coursePackage.registrationFee}
                                 </dd>

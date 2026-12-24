@@ -10,6 +10,7 @@
 <script lang="ts">
     import { tick, untrack } from 'svelte';
     import { page, router } from '@inertiajs/svelte';
+    import AlertTriangle from '@lucide/svelte/icons/alert-triangle';
     import BookOpen from '@lucide/svelte/icons/book-open';
     import CalendarDays from '@lucide/svelte/icons/calendar-days';
     import Download from '@lucide/svelte/icons/download';
@@ -552,7 +553,7 @@
         <div>
             <h1 class="text-2xl font-bold tracking-tight">Kelas, Materi &amp; Jadwal</h1>
             <p class="text-sm text-muted-foreground">
-                Kelola master kelas, biaya paket, proyek akhir, upload modul/tugas (disk: {materialsDisk}), dan jadwal reguler.
+                Kelola master kelas, investasi belajar, proyek akhir, upload modul/tugas (disk: {materialsDisk}), dan jadwal reguler.
             </p>
         </div>
         <Button
@@ -576,6 +577,7 @@
     <div class="grid gap-6 lg:grid-cols-12">
         <aside class="space-y-2 lg:col-span-3">
             {#each classes as cls (cls.id)}
+                {@const isIncomplete = cls.materials.length < cls.total_meetings}
                 <button
                     type="button"
                     onclick={() => {
@@ -583,7 +585,9 @@
                     }}
                     class="flex w-full cursor-pointer flex-col rounded-lg border p-3 text-left transition-colors {selectedId === cls.id
                         ? 'border-primary bg-primary/5'
-                        : 'border-border bg-card hover:bg-accent/50'}"
+                        : isIncomplete
+                          ? 'border-amber-300 bg-amber-50/40 hover:bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/20 dark:hover:bg-amber-950/35'
+                          : 'border-border bg-card hover:bg-accent/50'}"
                 >
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-sm font-bold">{cls.name}</span>
@@ -592,6 +596,12 @@
                     <span class="mt-1 text-xs text-muted-foreground">
                         Kuota {cls.quota} | {cls.materials.length} materi
                     </span>
+                    {#if isIncomplete}
+                        <span class="mt-2 inline-flex items-start gap-1.5 rounded-md bg-amber-100/80 px-2 py-1 text-[11px] font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                            <AlertTriangle class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                            <span>Materi/tugas belum lengkap ({cls.materials.length}/{cls.total_meetings})</span>
+                        </span>
+                    {/if}
                 </button>
             {/each}
         </aside>
@@ -605,7 +615,7 @@
                         variant={activeTab === 'info' ? 'default' : 'outline'}
                         onclick={() => (activeTab = 'info')}
                     >
-                        Info &amp; Biaya Kelas
+                        Info &amp; Investasi Kelas
                     </Button>
                     {#if selectedClass}
                         <Button
@@ -668,17 +678,17 @@
                             <InputError message={errors.total_meetings} />
                         </div>
                         <div class="grid gap-1.5">
-                            <Label>Biaya Paket (Rp)</Label>
+                            <Label>Investasi Belajar (Rp)</Label>
                             <Input type="number" bind:value={form.package_fee} />
                             <InputError message={errors.package_fee} />
                         </div>
                         <div class="grid gap-1.5">
-                            <Label>Biaya / Pertemuan (Rp)</Label>
+                            <Label>Investasi / Pertemuan (Rp)</Label>
                             <Input type="number" bind:value={form.per_meeting_fee} />
                             <InputError message={errors.per_meeting_fee} />
                         </div>
                         <div class="grid gap-1.5">
-                            <Label>Biaya Pendaftaran (Rp)</Label>
+                            <Label>Investasi Pendaftaran (Rp)</Label>
                             <Input type="number" bind:value={form.registration_fee} />
                             <InputError message={errors.registration_fee} />
                         </div>
@@ -729,7 +739,7 @@
                         </div>
                     </div>
 
-                    <div class="grid gap-1.5">
+                    <div class="hidden gap-1.5">
                         <Label>Catatan Rekomendasi Diskon Paket</Label>
                         <Input bind:value={form.package_discount_note} />
                         <InputError message={errors.package_discount_note} />
@@ -1303,7 +1313,7 @@
                             <p class="font-semibold">{selectedClass.quota} peserta</p>
                         </div>
                         <div>
-                            <p class="text-xs text-muted-foreground">Biaya Paket</p>
+                            <p class="text-xs text-muted-foreground">Investasi Belajar</p>
                             <p class="font-semibold">{formatRupiah(selectedClass.package_fee)}</p>
                         </div>
                         <div>
@@ -1311,7 +1321,7 @@
                             <p class="font-semibold">{formatRupiah(selectedClass.per_meeting_fee)}</p>
                         </div>
                         <div>
-                            <p class="text-xs text-muted-foreground">Biaya Pendaftaran</p>
+                            <p class="text-xs text-muted-foreground">Investasi Pendaftaran</p>
                             <p class="font-semibold">{formatRupiah(selectedClass.registration_fee)}</p>
                         </div>
                         <div>

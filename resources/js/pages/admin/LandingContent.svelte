@@ -50,7 +50,7 @@
         { key: 'brand', label: 'Identitas & Brand', desc: 'Nama lembaga, tagline, moto, dan izin.' },
         { key: 'registration_steps', label: 'Alur Pendaftaran', desc: '4 langkah pendaftaran peserta.' },
         { key: 'waves', label: 'Gelombang & Timeline', desc: 'Jadwal gelombang 1, 2, 3 dan milestone.' },
-        { key: 'payment_notes', label: 'Catatan Pembayaran', desc: 'Catatan di bawah kartu paket biaya.' },
+        { key: 'payment_notes', label: 'Catatan Pembayaran', desc: 'Catatan di bawah kartu paket investasi.' },
         { key: 'schedule_info', label: 'Info Jadwal Reguler', desc: 'Periode, aturan 2x/minggu & catatan fleksibilitas.' },
         { key: 'facilities_requirements', label: 'Fasilitas & Persyaratan', desc: 'Daftar fasilitas peserta & syarat daftar.' },
         { key: 'instructors', label: 'Tim Instruktur', desc: 'Profil pembimbing & foto.' },
@@ -1104,7 +1104,7 @@
                                                     <div class="grid gap-3 sm:grid-cols-2">
                                                         <div class="grid gap-1.5">
                                                             <Label>Teks Tombol CTA</Label>
-                                                            <Input bind:value={slide.promo.ctaLabel} placeholder="Lihat Paket & Biaya" />
+                                                            <Input bind:value={slide.promo.ctaLabel} placeholder="Lihat Paket & Investasi" />
                                                         </div>
                                                         <div class="grid gap-1.5">
                                                             <Label>Tujuan Tombol CTA</Label>

@@ -170,7 +170,7 @@
                                     tabindex={isActive ? 0 : -1}
                                     class="inline-flex min-h-11 items-center justify-center rounded-md border border-white/35 bg-white/10 px-6 text-sm font-semibold text-white transition-all duration-200 hover:bg-white/20 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                                 >
-                                    Lihat Paket &amp; Biaya
+                                    Lihat Paket &amp; Investasi
                                 </Link>
                             </div>
 

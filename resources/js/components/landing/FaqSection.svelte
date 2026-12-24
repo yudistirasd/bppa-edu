@@ -37,7 +37,7 @@
             </h2>
             <p class="mt-2 text-sm leading-relaxed text-(--bbp-muted) sm:text-base">
                 Jawaban atas pertanyaan umum calon peserta dan orang tua
-                seputar pendaftaran, biaya, dan pelaksanaan kelas.
+                seputar pendaftaran, investasi, dan pelaksanaan kelas.
             </p>
         </div>
 

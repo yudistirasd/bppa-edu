@@ -3,7 +3,7 @@
 
     const PRESET_TARGETS = [
         { value: '#timeline-gelombang', label: 'Bagian Timeline Gelombang' },
-        { value: '#paket-kursus', label: 'Bagian Paket & Biaya Kursus' },
+        { value: '#paket-kursus', label: 'Bagian Paket & Investasi Kursus' },
         { value: '#kurikulum-materi', label: 'Bagian Kurikulum & Materi' },
         { value: '#jadwal-kelas', label: 'Bagian Jadwal Kelas' },
         { value: '#alur-pendaftaran', label: 'Bagian Alur Pendaftaran' },

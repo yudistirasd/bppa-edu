@@ -15,7 +15,7 @@
 <AppHead title="Program & Paket Kelas - BBP Academy">
     <meta
         name="description"
-        content="Daftar lengkap kelas Microsoft Office, Desain Canva, Google Workspace, IoT ESP32, dan Robotik Arduino beserta biaya dan materi tiap pertemuan."
+        content="Daftar lengkap kelas Microsoft Office, Desain Canva, Google Workspace, IoT ESP32, dan Robotik Arduino beserta investasi dan materi tiap pertemuan."
     />
 </AppHead>
 

@@ -16,7 +16,7 @@
 <AppHead title="FAQ - BBP Academy">
     <meta
         name="description"
-        content="Pertanyaan yang sering diajukan seputar pendaftaran, biaya, jadwal, dan pelaksanaan kursus di Berkah Bina Prestasi Academy."
+        content="Pertanyaan yang sering diajukan seputar pendaftaran, investasi, jadwal, dan pelaksanaan kursus di Berkah Bina Prestasi Academy."
     />
 </AppHead>
 
@@ -30,7 +30,7 @@
                 Pertanyaan yang Sering Diajukan
             </h1>
             <p class="mt-2 max-w-2xl text-sm leading-relaxed text-slate-200 sm:text-base">
-                Jawaban atas pertanyaan umum calon peserta dan orang tua seputar pendaftaran, biaya, dan pelaksanaan kelas.
+                Jawaban atas pertanyaan umum calon peserta dan orang tua seputar pendaftaran, investasi, dan pelaksanaan kelas.
             </p>
         </div>
     </section>

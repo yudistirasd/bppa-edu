@@ -323,7 +323,7 @@
                                                 </dd>
                                             </div>
                                             <div class="flex justify-between gap-2">
-                                                <dt class="text-(--bbp-muted)">Biaya Pendaftaran</dt>
+                                                <dt class="text-(--bbp-muted)">Investasi Pendaftaran</dt>
                                                 <dd class="font-semibold text-(--bbp-text) tabular-nums">
                                                     {hasPriorRegistration ? 'Rp0' : formatRupiah(cls.registration_fee)}
                                                 </dd>
@@ -626,7 +626,7 @@
                         </span>
                     </div>
                     <div class="flex justify-between gap-2">
-                        <span class="text-(--bbp-muted)">Biaya Kelas</span>
+                        <span class="text-(--bbp-muted)">Investasi Kelas</span>
                         <span class="font-medium text-(--bbp-text)">
                             {formatRupiah(
                                 form.purchase_type === 'package' && selectedClass
@@ -658,7 +658,7 @@
                         </div>
                     {/if}
                     <div class="flex justify-between gap-2">
-                        <span class="text-(--bbp-muted)">Biaya Pendaftaran</span>
+                        <span class="text-(--bbp-muted)">Investasi Pendaftaran</span>
                         <span class="font-medium text-(--bbp-text)">
                             {hasPriorRegistration ? 'Rp0 (Sudah dibayar)' : formatRupiah(registrationFee)}
                         </span>

@@ -392,11 +392,11 @@
                         </span>
                     </div>
                     <div class="flex justify-between">
-                        <span class="text-(--bbp-muted)">Biaya Kelas</span>
+                        <span class="text-(--bbp-muted)">Investasi Kelas</span>
                         <span>{formatRupiah(registration.subtotal_amount)}</span>
                     </div>
                     <div class="flex justify-between">
-                        <span class="text-(--bbp-muted)">Biaya Pendaftaran</span>
+                        <span class="text-(--bbp-muted)">Investasi Pendaftaran</span>
                         <span>{formatRupiah(registration.registration_fee_amount)}</span>
                     </div>
                     <div class="border-t border-(--bbp-border) pt-2 flex justify-between font-bold">
