@@ -16,12 +16,16 @@
     import ArrowRight from '@lucide/svelte/icons/arrow-right';
     import BookOpenCheck from '@lucide/svelte/icons/book-open-check';
     import CalendarClock from '@lucide/svelte/icons/calendar-clock';
+    import ClipboardCheck from '@lucide/svelte/icons/clipboard-check';
     import FileText from '@lucide/svelte/icons/file-text';
     import LayoutTemplate from '@lucide/svelte/icons/layout-template';
     import Newspaper from '@lucide/svelte/icons/newspaper';
     import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
     import Star from '@lucide/svelte/icons/star';
+    import Tag from '@lucide/svelte/icons/tag';
+    import TrendingUp from '@lucide/svelte/icons/trending-up';
     import Users from '@lucide/svelte/icons/users';
+    import Wallet from '@lucide/svelte/icons/wallet';
     import AppHead from '@/components/AppHead.svelte';
     import {
         formatRupiah,
@@ -45,9 +49,16 @@
         landingSectionsVisible: number;
         usersTotal: number;
         usersAdmin: number;
-        registrationsPendingReview?: number;
-        registrationsPaymentVerification?: number;
-        finalProjectsSubmitted?: number;
+        participantsTotal: number;
+        registrationsTotal: number;
+        registrationsPaid: number;
+        registrationsPendingReview: number;
+        registrationsPaymentVerification: number;
+        registrationsNeedsReview: number;
+        finalProjectsSubmitted: number;
+        revenue: number;
+        grossRevenue: number;
+        totalDiscount: number;
     }
 
     interface PesertaSummary {
@@ -205,6 +216,145 @@
                         <SlidersHorizontal class="size-4" aria-hidden="true" />
                         Konten Landing
                     </Link>
+                </div>
+            </div>
+        </section>
+
+        <section
+            aria-label="Peserta dan pendaftaran"
+            class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        >
+            <Link
+                href="/admin/registrations"
+                class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-4 transition-colors hover:border-(--bbp-blue)"
+            >
+                <div class="flex items-start justify-between gap-3">
+                    <p class="text-sm font-medium text-(--bbp-muted)">
+                        Peserta Baru / Terdaftar
+                    </p>
+                    <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#0B3D91]/10 text-[#0B3D91] dark:bg-sky-400/15 dark:text-sky-300">
+                        <Users class="size-4" aria-hidden="true" />
+                    </div>
+                </div>
+                <p class="mt-2 text-3xl font-bold tracking-tight text-(--bbp-text) tabular-nums">
+                    {stats.participantsTotal}
+                </p>
+                <p class="mt-1 text-xs text-(--bbp-muted)">
+                    {stats.registrationsTotal} total pendaftaran · {stats.registrationsPaid} lunas
+                </p>
+            </Link>
+
+            <Link
+                href="/admin/registrations?status=pending_review"
+                class="rounded-xl border p-4 transition-colors {stats.registrationsPendingReview > 0
+                    ? 'border-amber-300 bg-amber-50/60 hover:border-amber-500 dark:border-amber-800 dark:bg-amber-950/25'
+                    : 'border-(--bbp-border) bg-(--bbp-surface) hover:border-(--bbp-blue)'}"
+            >
+                <div class="flex items-start justify-between gap-3">
+                    <p class="text-sm font-medium text-(--bbp-muted)">
+                        Perlu Review Berkas
+                    </p>
+                    <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300">
+                        <ClipboardCheck class="size-4" aria-hidden="true" />
+                    </div>
+                </div>
+                <p class="mt-2 text-3xl font-bold tracking-tight text-(--bbp-text) tabular-nums">
+                    {stats.registrationsPendingReview}
+                </p>
+                <p class="mt-1 text-xs text-(--bbp-muted)">
+                    Menunggu persetujuan tata tertib &amp; surat
+                </p>
+            </Link>
+
+            <Link
+                href="/admin/registrations?status=payment_verification"
+                class="rounded-xl border p-4 transition-colors {stats.registrationsPaymentVerification > 0
+                    ? 'border-sky-300 bg-sky-50/60 hover:border-sky-500 dark:border-sky-800 dark:bg-sky-950/25'
+                    : 'border-(--bbp-border) bg-(--bbp-surface) hover:border-(--bbp-blue)'}"
+            >
+                <div class="flex items-start justify-between gap-3">
+                    <p class="text-sm font-medium text-(--bbp-muted)">
+                        Verifikasi Pembayaran
+                    </p>
+                    <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300">
+                        <Wallet class="size-4" aria-hidden="true" />
+                    </div>
+                </div>
+                <p class="mt-2 text-3xl font-bold tracking-tight text-(--bbp-text) tabular-nums">
+                    {stats.registrationsPaymentVerification}
+                </p>
+                <p class="mt-1 text-xs text-(--bbp-muted)">
+                    Total perlu ditinjau: {stats.registrationsNeedsReview} pendaftaran
+                </p>
+            </Link>
+        </section>
+
+        <section
+            aria-label="Ringkasan keuangan"
+            class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-5 space-y-4"
+        >
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-bold text-(--bbp-navy)">
+                        Keuangan (Pendaftaran Lunas)
+                    </h2>
+                    <p class="text-xs text-(--bbp-muted)">
+                        Dihitung dari {stats.registrationsPaid} transaksi berstatus lunas.
+                    </p>
+                </div>
+                <Link
+                    href="/admin/registrations?status=paid"
+                    class="inline-flex items-center gap-1 text-xs font-semibold text-(--bbp-blue) hover:underline"
+                >
+                    Lihat transaksi lunas
+                    <ArrowRight class="size-3.5" aria-hidden="true" />
+                </Link>
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-3">
+                <div class="rounded-xl border border-emerald-300 bg-emerald-50/60 p-4 dark:border-emerald-800 dark:bg-emerald-950/25">
+                    <div class="flex items-start justify-between gap-2">
+                        <p class="text-xs font-semibold uppercase tracking-wide text-emerald-800 dark:text-emerald-300">
+                            Revenue (Bersih)
+                        </p>
+                        <Wallet class="size-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
+                    </div>
+                    <p class="mt-2 text-2xl font-extrabold tracking-tight text-emerald-900 tabular-nums dark:text-emerald-200">
+                        {formatRupiah(stats.revenue)}
+                    </p>
+                    <p class="mt-1 text-xs text-emerald-800/80 dark:text-emerald-300/80">
+                        Total uang masuk terverifikasi
+                    </p>
+                </div>
+
+                <div class="rounded-xl border border-(--bbp-border) bg-(--bbp-bg) p-4">
+                    <div class="flex items-start justify-between gap-2">
+                        <p class="text-xs font-semibold uppercase tracking-wide text-(--bbp-muted)">
+                            Omset Kotor
+                        </p>
+                        <TrendingUp class="size-4 text-(--bbp-navy)" aria-hidden="true" />
+                    </div>
+                    <p class="mt-2 text-2xl font-extrabold tracking-tight text-(--bbp-text) tabular-nums">
+                        {formatRupiah(stats.grossRevenue)}
+                    </p>
+                    <p class="mt-1 text-xs text-(--bbp-muted)">
+                        Total nilai sebelum potongan diskon
+                    </p>
+                </div>
+
+                <div class="rounded-xl border border-amber-300 bg-amber-50/60 p-4 dark:border-amber-800 dark:bg-amber-950/25">
+                    <div class="flex items-start justify-between gap-2">
+                        <p class="text-xs font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">
+                            Total Diskon Dikeluarkan
+                        </p>
+                        <Tag class="size-4 text-amber-700 dark:text-amber-400" aria-hidden="true" />
+                    </div>
+                    <p class="mt-2 text-2xl font-extrabold tracking-tight text-amber-900 tabular-nums dark:text-amber-200">
+                        {formatRupiah(stats.totalDiscount)}
+                    </p>
+                    <p class="mt-1 text-xs text-amber-800/80 dark:text-amber-300/80">
+                        Selisih omset kotor dan revenue
+                    </p>
                 </div>
             </div>
         </section>

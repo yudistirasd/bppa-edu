@@ -56,6 +56,36 @@ class DashboardController extends Controller
             ]);
         }
 
+        $paidRegistrations = CourseRegistration::query()
+            ->with('courseClass:id,exam_fee,discount_percent')
+            ->where('status', 'paid')
+            ->get([
+                'id',
+                'course_class_id',
+                'purchase_type',
+                'subtotal_amount',
+                'registration_fee_amount',
+                'total_amount',
+            ]);
+
+        $revenue = 0;
+        $grossRevenue = 0;
+
+        foreach ($paidRegistrations as $reg) {
+            $net = (int) $reg->total_amount;
+            $revenue += $net;
+
+            $rawGross = (int) $reg->subtotal_amount
+                + (int) $reg->registration_fee_amount
+                + (int) ($reg->courseClass?->exam_fee ?? 0);
+
+            $grossRevenue += $rawGross > $net ? $rawGross : $net;
+        }
+
+        $totalDiscount = max(0, $grossRevenue - $revenue);
+        $pendingReviewCount = CourseRegistration::where('status', 'pending_review')->count();
+        $paymentVerificationCount = CourseRegistration::where('status', 'payment_verification')->count();
+
         $stats = [
             'classesTotal' => CourseClass::count(),
             'classesActive' => CourseClass::where('is_active', true)->count(),
@@ -72,9 +102,16 @@ class DashboardController extends Controller
             'landingSectionsVisible' => LandingSection::where('is_visible', true)->count(),
             'usersTotal' => User::count(),
             'usersAdmin' => User::where('role', 'admin')->count(),
-            'registrationsPendingReview' => CourseRegistration::where('status', 'pending_review')->count(),
-            'registrationsPaymentVerification' => CourseRegistration::where('status', 'payment_verification')->count(),
+            'participantsTotal' => User::where('role', 'peserta')->count(),
+            'registrationsTotal' => CourseRegistration::count(),
+            'registrationsPaid' => $paidRegistrations->count(),
+            'registrationsPendingReview' => $pendingReviewCount,
+            'registrationsPaymentVerification' => $paymentVerificationCount,
+            'registrationsNeedsReview' => $pendingReviewCount + $paymentVerificationCount,
             'finalProjectsSubmitted' => FinalProjectSubmission::where('status', 'submitted')->count(),
+            'revenue' => $revenue,
+            'grossRevenue' => $grossRevenue,
+            'totalDiscount' => $totalDiscount,
         ];
 
         $recentClasses = CourseClass::query()
