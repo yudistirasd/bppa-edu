@@ -4,6 +4,7 @@
     import BookOpenCheck from '@lucide/svelte/icons/book-open-check';
     import ClipboardCheck from '@lucide/svelte/icons/clipboard-check';
     import FileCheck2 from '@lucide/svelte/icons/file-check-2';
+    import FileText from '@lucide/svelte/icons/file-text';
     import Landmark from '@lucide/svelte/icons/landmark';
     import LayoutGrid from '@lucide/svelte/icons/layout-grid';
     import Newspaper from '@lucide/svelte/icons/newspaper';
@@ -36,72 +37,100 @@
     const isAdmin = $derived(page.props.auth?.user?.role === 'admin');
     const appVersion = $derived(String(page.props.appVersion ?? '1.0.0'));
 
-    const mainNavItems = $derived<NavItem[]>([
+    const adminNavGroups = $derived<Array<{ label: string; items: NavItem[] }>>([
+        {
+            label: 'Utama',
+            items: [
+                {
+                    title: 'Dashboard',
+                    href: dashboard(),
+                    icon: LayoutGrid,
+                },
+            ],
+        },
+        {
+            label: 'Operasional & Peserta',
+            items: [
+                {
+                    title: 'Pendaftaran',
+                    href: '/admin/registrations',
+                    icon: ClipboardCheck,
+                },
+                {
+                    title: 'Tugas & Sertifikat',
+                    href: '/admin/final-projects',
+                    icon: Award,
+                },
+                {
+                    title: 'Pengguna',
+                    href: '/admin/users',
+                    icon: Users,
+                },
+            ],
+        },
+        {
+            label: 'Akademik & Konten',
+            items: [
+                {
+                    title: 'Kelas & Jadwal',
+                    href: '/admin/classes',
+                    icon: BookOpenCheck,
+                },
+                {
+                    title: 'Berita',
+                    href: '/admin/berita',
+                    icon: Newspaper,
+                },
+                {
+                    title: 'Konten Landing',
+                    href: '/admin/landing',
+                    icon: SlidersHorizontal,
+                },
+            ],
+        },
+        {
+            label: 'Keuangan & Berkas',
+            items: [
+                {
+                    title: 'Rekening Bank',
+                    href: '/admin/bank-accounts',
+                    icon: Landmark,
+                },
+                {
+                    title: 'Template Berkas',
+                    href: '/admin/templates',
+                    icon: FileText,
+                },
+            ],
+        },
+    ]);
+
+    const pesertaNavItems = $derived<NavItem[]>([
         {
             title: 'Dashboard',
             href: dashboard(),
             icon: LayoutGrid,
         },
-        ...(isAdmin
-            ? [
-                  {
-                      title: 'Pendaftaran',
-                      href: '/admin/registrations',
-                      icon: ClipboardCheck,
-                  },
-                  {
-                      title: 'Pengguna',
-                      href: '/admin/users',
-                      icon: Users,
-                  },
-                  {
-                      title: 'Tugas & Sertifikat',
-                      href: '/admin/final-projects',
-                      icon: Award,
-                  },
-                  {
-                      title: 'Rekening Bank',
-                      href: '/admin/bank-accounts',
-                      icon: Landmark,
-                  },
-                  {
-                      title: 'Konten Landing',
-                      href: '/admin/landing',
-                      icon: SlidersHorizontal,
-                  },
-                  {
-                      title: 'Kelas & Jadwal',
-                      href: '/admin/classes',
-                      icon: BookOpenCheck,
-                  },
-                  {
-                      title: 'Berita',
-                      href: '/admin/berita',
-                      icon: Newspaper,
-                  },
-              ]
-            : [
-                  {
-                      title: 'Profil Peserta',
-                      href: '/peserta/profil',
-                      icon: UserRound,
-                  },
-                  {
-                      title: 'Pendaftaran',
-                      href: '/peserta/pendaftaran',
-                      icon: FileCheck2,
-                  },
-                  {
-                      title: 'Kelas Saya',
-                      href: '/peserta/kelas',
-                      icon: BookOpenCheck,
-                  },
-                  {
-                      title: 'Sertifikat & Transkrip',
-                      href: '/peserta/sertifikat',
-                      icon: Award,
-                  },
-              ]),
+        {
+            title: 'Profil Peserta',
+            href: '/peserta/profil',
+            icon: UserRound,
+        },
+        {
+            title: 'Pendaftaran',
+            href: '/peserta/pendaftaran',
+            icon: FileCheck2,
+        },
+        {
+            title: 'Kelas Saya',
+            href: '/peserta/kelas',
+            icon: BookOpenCheck,
+        },
+        {
+            title: 'Sertifikat & Transkrip',
+            href: '/peserta/sertifikat',
+            icon: Award,
+        },
     ]);
 </script>
 
@@ -124,8 +153,14 @@
         </SidebarMenu>
     </SidebarHeader>
 
-    <SidebarContent>
-        <NavMain items={mainNavItems} />
+    <SidebarContent class="gap-3">
+        {#if isAdmin}
+            {#each adminNavGroups as group (group.label)}
+                <NavMain label={group.label} items={group.items} />
+            {/each}
+        {:else}
+            <NavMain items={pesertaNavItems} />
+        {/if}
     </SidebarContent>
 
     <SidebarFooter class="border-t border-sidebar-border/70 pt-2">

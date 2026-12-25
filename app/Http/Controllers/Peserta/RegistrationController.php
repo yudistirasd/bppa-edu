@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BankAccount;
 use App\Models\CourseClass;
 use App\Models\CourseRegistration;
+use App\Models\LandingSection;
 use App\Services\LandingContentService;
 use App\Services\MediaStorageService;
 use App\Services\ParticipantAccessService;
@@ -124,11 +125,31 @@ class RegistrationController extends Controller
             'waves' => $waves,
             'classes' => $classes,
             'hasPriorRegistration' => $hasPriorRegistration,
-            'templates' => [
-                'tata_tertib_url' => '/tata_tertib.pdf',
-                'surat_pernyataan_url' => '/surat_pernyataan.pdf',
-            ],
+            'templates' => $this->resolveRegistrationTemplates(),
         ]);
+    }
+
+    /**
+     * @return array{tata_tertib_url: string|null, surat_pernyataan_url: string|null}
+     */
+    private function resolveRegistrationTemplates(): array
+    {
+        $section = LandingSection::query()->where('key', 'registration_templates')->first();
+        $payload = is_array($section?->payload) ? $section->payload : [];
+
+        $resolve = function (string $type) use ($payload): ?string {
+            $entry = is_array($payload[$type] ?? null) ? $payload[$type] : null;
+            if ($entry && ! empty($entry['path'])) {
+                return route('registration-templates.download', $type);
+            }
+
+            return is_file(public_path("{$type}.pdf")) ? "/{$type}.pdf" : null;
+        };
+
+        return [
+            'tata_tertib_url' => $resolve('tata_tertib'),
+            'surat_pernyataan_url' => $resolve('surat_pernyataan'),
+        ];
     }
 
     public function store(Request $request): RedirectResponse

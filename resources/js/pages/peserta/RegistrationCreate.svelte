@@ -82,8 +82,8 @@
         classes?: ClassOption[];
         hasPriorRegistration?: boolean;
         templates: {
-            tata_tertib_url: string;
-            surat_pernyataan_url: string;
+            tata_tertib_url: string | null;
+            surat_pernyataan_url: string | null;
         };
     } = $props();
 
@@ -613,22 +613,34 @@
                 </div>
 
                 <div class="grid gap-3 sm:grid-cols-2">
-                    <a
-                        href={templates.tata_tertib_url}
-                        download="tata_tertib.pdf"
-                        class="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-(--bbp-border) bg-(--bbp-bg) px-3 text-sm font-semibold text-(--bbp-navy) hover:border-(--bbp-blue)"
-                    >
-                        <Download class="size-4" aria-hidden="true" />
-                        Unduh Tata Tertib (PDF)
-                    </a>
-                    <a
-                        href={templates.surat_pernyataan_url}
-                        download="surat_pernyataan.pdf"
-                        class="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-(--bbp-border) bg-(--bbp-bg) px-3 text-sm font-semibold text-(--bbp-navy) hover:border-(--bbp-blue)"
-                    >
-                        <Download class="size-4" aria-hidden="true" />
-                        Unduh Surat Pernyataan (PDF)
-                    </a>
+                    {#if templates.tata_tertib_url}
+                        <a
+                            href={templates.tata_tertib_url}
+                            download="tata_tertib.pdf"
+                            class="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-(--bbp-border) bg-(--bbp-bg) px-3 text-sm font-semibold text-(--bbp-navy) hover:border-(--bbp-blue)"
+                        >
+                            <Download class="size-4" aria-hidden="true" />
+                            Unduh Tata Tertib (PDF)
+                        </a>
+                    {:else}
+                        <span class="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-dashed border-(--bbp-border) bg-(--bbp-bg) px-3 text-xs font-medium text-(--bbp-muted)">
+                            Template Tata Tertib belum tersedia
+                        </span>
+                    {/if}
+                    {#if templates.surat_pernyataan_url}
+                        <a
+                            href={templates.surat_pernyataan_url}
+                            download="surat_pernyataan.pdf"
+                            class="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-(--bbp-border) bg-(--bbp-bg) px-3 text-sm font-semibold text-(--bbp-navy) hover:border-(--bbp-blue)"
+                        >
+                            <Download class="size-4" aria-hidden="true" />
+                            Unduh Surat Pernyataan (PDF)
+                        </a>
+                    {:else}
+                        <span class="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-dashed border-(--bbp-border) bg-(--bbp-bg) px-3 text-xs font-medium text-(--bbp-muted)">
+                            Template Surat Pernyataan belum tersedia
+                        </span>
+                    {/if}
                 </div>
 
                 <div class="grid gap-4 sm:grid-cols-2">

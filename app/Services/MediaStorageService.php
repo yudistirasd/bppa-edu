@@ -59,7 +59,7 @@ class MediaStorageService
         $usage = $this->getUsage();
         if ($usage['error'] === null && ($usage['used_bytes'] + $size) > self::MAX_QUOTA_BYTES) {
             throw ValidationException::withMessages([
-                $errorField => 'Kuota penyimpanan media penuh (batas maksimal 5 GB). Hapus media lama terlebih dahulu.',
+                $errorField => 'Kuota penyimpanan media penuh. Hapus media lama terlebih dahulu.',
             ]);
         }
 
@@ -105,7 +105,7 @@ class MediaStorageService
         $usage = $this->getUsage();
         if ($usage['error'] === null && ($usage['used_bytes'] + $size) > self::MAX_QUOTA_BYTES) {
             throw ValidationException::withMessages([
-                $errorField => 'Kuota penyimpanan media penuh (batas maksimal 5 GB). Hapus media lama terlebih dahulu.',
+                $errorField => 'Kuota penyimpanan media penuh. Hapus media lama terlebih dahulu.',
             ]);
         }
 

@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\FinalProjectController;
 use App\Http\Controllers\Admin\LandingContentController;
 use App\Http\Controllers\Admin\LandingMediaController;
 use App\Http\Controllers\Admin\RegistrationController as AdminRegistrationController;
+use App\Http\Controllers\Admin\RegistrationTemplateController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\BlogController;
@@ -45,6 +46,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('final-projects.download');
     Route::get('certificates/{certificate}/download', [RegistrationFileController::class, 'certificate'])
         ->name('certificates.download');
+    Route::get('registration-templates/{type}', [RegistrationTemplateController::class, 'download'])
+        ->name('registration-templates.download');
 });
 
 Route::middleware(['auth', 'verified', 'peserta'])
@@ -106,6 +109,8 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::get('users', [AdminUserController::class, 'index'])->name('users.index');
         Route::put('users/{user}', [AdminUserController::class, 'update'])->name('users.update');
         Route::delete('users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
+        Route::get('templates', [RegistrationTemplateController::class, 'index'])->name('templates.index');
+        Route::post('templates/{type}', [RegistrationTemplateController::class, 'update'])->name('templates.update');
         Route::get('registrations', [AdminRegistrationController::class, 'index'])->name('registrations.index');
         Route::post('dummy-participants', [AdminRegistrationController::class, 'generateDummyParticipant'])->name('dummy-participants.store');
         Route::get('registrations/{registration}', [AdminRegistrationController::class, 'show'])->name('registrations.show');
