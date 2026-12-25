@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Link, page } from '@inertiajs/svelte';
     import Award from '@lucide/svelte/icons/award';
+    import BarChart3 from '@lucide/svelte/icons/bar-chart-3';
     import BookOpenCheck from '@lucide/svelte/icons/book-open-check';
     import ClipboardCheck from '@lucide/svelte/icons/clipboard-check';
     import FileCheck2 from '@lucide/svelte/icons/file-check-2';
@@ -45,6 +46,11 @@
                     title: 'Dashboard',
                     href: dashboard(),
                     icon: LayoutGrid,
+                },
+                {
+                    title: 'Analitik',
+                    href: '/admin/analytics',
+                    icon: BarChart3,
                 },
             ],
         },

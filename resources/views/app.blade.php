@@ -13,6 +13,24 @@
 
         @fonts
 
+        @php
+            $ga4MeasurementId = trim((string) config('services.ga4.measurement_id', ''));
+            $ga4ExcludeAdmin = (bool) config('services.ga4.exclude_admin', true);
+        @endphp
+        @if ($ga4MeasurementId !== '')
+            <script async src="https://www.googletagmanager.com/gtag/js?id={{ urlencode($ga4MeasurementId) }}"></script>
+            <script>
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                window.__GA4_CONFIG__ = {
+                    measurementId: @json($ga4MeasurementId),
+                    excludeAdmin: @json($ga4ExcludeAdmin),
+                };
+                gtag('js', new Date());
+                gtag('config', @json($ga4MeasurementId), { send_page_view: false });
+            </script>
+        @endif
+
         @vite(['resources/css/app.css', 'resources/js/app.ts'])
         <x-inertia::head>
             <title>BBP Academy - Kursus IT, Desain, IoT &amp; Robotik Terbaik</title>

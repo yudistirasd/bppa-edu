@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Admin\BankAccountController;
 use App\Http\Controllers\Admin\BlogPostController;
 use App\Http\Controllers\Admin\CertificateController;
@@ -80,6 +81,7 @@ Route::middleware(['auth', 'verified', 'admin'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
+        Route::get('analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
         Route::get('landing', [LandingContentController::class, 'index'])->name('landing.index');
         Route::put('landing/{section}', [LandingContentController::class, 'update'])->name('landing.update');
         Route::post('landing/{section}/reset', [LandingContentController::class, 'reset'])->name('landing.reset');

@@ -46,4 +46,12 @@ return [
         'secret_key' => env('TURNSTILE_SECRET_KEY'),
     ],
 
+    'ga4' => [
+        'measurement_id' => env('GA4_MEASUREMENT_ID'),
+        'property_id' => env('GA4_PROPERTY_ID'),
+        'service_account_json' => env('GA4_SERVICE_ACCOUNT_JSON'),
+        'cache_ttl' => (int) env('GA4_CACHE_TTL', 900),
+        'exclude_admin' => filter_var(env('GA4_EXCLUDE_ADMIN', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
 ];
