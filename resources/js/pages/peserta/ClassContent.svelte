@@ -386,10 +386,10 @@
                                             </div>
                                             <Button
                                                 type="submit"
-                                                disabled={finalProjectForm.processing}
+                                                loading={finalProjectForm.processing}
+                                                loadingText="Mengunggah..."
                                                 class="bg-[#0B3D91] text-white hover:bg-[#082E70]"
                                             >
-                                                {#if finalProjectForm.processing}<Spinner />{/if}
                                                 {isFinal ? 'Upload Tugas Akhir' : 'Upload Tugas'}
                                             </Button>
                                         </form>

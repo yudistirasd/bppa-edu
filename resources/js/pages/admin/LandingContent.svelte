@@ -1787,9 +1787,9 @@
                     <RotateCcw class="mr-1.5 size-4" />
                     Reset Default
                 </Button>
-                <Button type="button" onclick={saveSection} disabled={saving}>
+                <Button type="button" onclick={saveSection} loading={saving} loadingText="Menyimpan...">
                     <Save class="mr-1.5 size-4" />
-                    {saving ? 'Menyimpan...' : 'Simpan Perubahan'}
+                    Simpan Perubahan
                 </Button>
             </div>
         </div>

@@ -360,7 +360,12 @@
                     {:else}
                         <div></div>
                     {/if}
-                    <Button type="button" onclick={savePost} disabled={saving}>
+                    <Button
+                        type="button"
+                        onclick={savePost}
+                        loading={saving}
+                        loadingText={selectedPost ? 'Menyimpan...' : 'Menerbitkan...'}
+                    >
                         <Save class="mr-1.5 size-4" />
                         {selectedPost ? 'Simpan Berita' : 'Terbitkan Berita'}
                     </Button>

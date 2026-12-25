@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\BlogPost;
 use App\Models\CourseClass;
+use App\Models\CourseRegistration;
 use App\Models\LandingSection;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
@@ -211,6 +212,16 @@ class LandingContentService
             return $this->mapDefaultClasses($defaultClasses);
         }
 
+        $occupiedSeats = Schema::hasTable('course_registrations')
+            ? CourseRegistration::query()
+                ->selectRaw('course_class_id, COUNT(DISTINCT user_id) as occupied_count')
+                ->where('status', '!=', 'rejected')
+                ->groupBy('course_class_id')
+                ->pluck('occupied_count', 'course_class_id')
+                ->map(fn ($count): int => (int) $count)
+                ->all()
+            : [];
+
         $packages = [];
         $curricula = [];
         $schedules = [];
@@ -266,7 +277,7 @@ class LandingContentService
                 'totalAfterDiscount' => $this->formatRupiah($totalAfterDiscount),
                 'totalFee' => $this->formatRupiah($totalAfterDiscount),
                 'discountNote' => $class->package_discount_note,
-                'quota' => $class->quota,
+                'quota' => max(0, (int) $class->quota - ($occupiedSeats[$class->id] ?? 0)),
                 'hasFinalProject' => $class->has_final_project,
                 'summary' => $class->summary,
                 'coverUrl' => $classCoverUrl,

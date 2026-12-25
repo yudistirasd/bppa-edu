@@ -163,10 +163,10 @@
             <div class="flex justify-end pt-2">
                 <Button
                     type="submit"
-                    disabled={form.processing}
+                    loading={form.processing}
+                    loadingText="Menyimpan..."
                     class="bg-[#0B3D91] text-white hover:bg-[#082E70]"
                 >
-                    {#if form.processing}<Spinner />{/if}
                     Simpan Biodata
                 </Button>
             </div>

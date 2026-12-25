@@ -262,10 +262,11 @@
             </div>
             <Button
                 type="submit"
-                disabled={certForm.processing || enrollments.length === 0}
+                loading={certForm.processing}
+                loadingText="Menerbitkan..."
+                disabled={enrollments.length === 0}
                 class="w-full bg-[#0B3D91] text-white hover:bg-[#082E70]"
             >
-                {#if certForm.processing}<Spinner />{/if}
                 Terbitkan Dokumen
             </Button>
         </form>

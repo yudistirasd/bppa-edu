@@ -55,6 +55,7 @@ class RegistrationController extends Controller
     {
         $user = $request->user();
         $hasPriorRegistration = $this->access->hasAnyPriorRegistration($user);
+        $occupiedSeats = $this->access->getOccupiedSeatCounts();
         $waves = $this->availableWaves();
 
         $publicContent = $this->landingContent->getPublicContent();
@@ -68,14 +69,15 @@ class RegistrationController extends Controller
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get()
-            ->map(function (CourseClass $class) use ($user, $hasPriorRegistration, $classCovers) {
+            ->map(function (CourseClass $class) use ($user, $occupiedSeats, $classCovers) {
                 $unlockedIds = $this->access->getUnlockedMaterialIds($user, $class);
                 $remaining = $this->access->getRemainingSequentialMaterials($user, $class);
                 $hasPaidPackage = $this->access->hasPaidPackageAccess($user, $class);
                 $classCoverUrl = $this->mediaStorage->url($class->cover_disk, $class->cover_path, $class->cover_url)
                     ?? ($classCovers[$class->slug] ?? null);
-                $registrationFee = $hasPriorRegistration ? 0 : (int) $class->registration_fee;
-                $examFee = (int) ($class->exam_fee ?? 0);
+                $registrationFee = $this->access->resolveRegistrationFee($class, $user);
+                $examFee = $this->access->resolveExamFee($class, $user);
+                $hasPaidInClass = $this->access->hasPaidInClass($user, $class);
                 $discountPercent = (int) ($class->discount_percent ?? 0);
                 $normalPackageTotal = ($class->total_meetings * $class->per_meeting_fee) + $registrationFee + $examFee;
                 $grossPackage = $class->package_fee + $registrationFee + $examFee;
@@ -103,8 +105,9 @@ class RegistrationController extends Controller
                     'savings_amount' => max(0, $normalPackageTotal - $afterDiscount),
                     'package_discount_note' => $class->package_discount_note,
                     'is_recommended_package' => $class->is_recommended_package,
-                    'quota' => $class->quota,
+                    'quota' => max(0, (int) $class->quota - ($occupiedSeats[$class->id] ?? 0)),
                     'has_paid_package' => $hasPaidPackage,
+                    'has_paid_in_class' => $hasPaidInClass,
                     'unlocked_count' => count($unlockedIds),
                     'remaining_meetings' => $remaining->map(fn ($m) => [
                         'id' => $m->id,
@@ -234,6 +237,8 @@ class RegistrationController extends Controller
 
             return $registration;
         });
+
+        $this->landingContent->forgetCache();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Pendaftaran berhasil dikirim dan menunggu review admin.']);
 

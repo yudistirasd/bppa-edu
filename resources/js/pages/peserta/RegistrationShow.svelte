@@ -242,10 +242,10 @@
                         {/if}
                         <Button
                             type="submit"
-                            disabled={reviseForm.processing}
+                            loading={reviseForm.processing}
+                            loadingText="Mengirim ulang..."
                             class="bg-[#0B3D91] text-white hover:bg-[#082E70]"
                         >
-                            {#if reviseForm.processing}<Spinner />{/if}
                             Kirim Ulang Berkas
                         </Button>
                     </form>
@@ -353,10 +353,11 @@
                         </div>
                         <Button
                             type="submit"
-                            disabled={paymentForm.processing || bankAccounts.length === 0}
+                            loading={paymentForm.processing}
+                            loadingText="Mengirim bukti..."
+                            disabled={bankAccounts.length === 0}
                             class="bg-[#0B3D91] text-white hover:bg-[#082E70]"
                         >
-                            {#if paymentForm.processing}<Spinner />{/if}
                             Kirim Bukti Transfer
                         </Button>
                     </form>

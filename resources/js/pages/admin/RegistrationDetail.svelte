@@ -200,10 +200,10 @@
                             </div>
                             <Button
                                 type="submit"
-                                disabled={approveForm.processing}
+                                loading={approveForm.processing}
+                                loadingText="Menyetujui..."
                                 class="w-full bg-emerald-700 text-white hover:bg-emerald-800"
                             >
-                                {#if approveForm.processing}<Spinner />{/if}
                                 Approve Berkas
                             </Button>
                         </form>
@@ -243,10 +243,10 @@
 
                             <Button
                                 type="submit"
-                                disabled={revisionForm.processing}
+                                loading={revisionForm.processing}
+                                loadingText="Mengirim..."
                                 class="w-full bg-rose-700 text-white hover:bg-rose-800"
                             >
-                                {#if revisionForm.processing}<Spinner />{/if}
                                 Kirim Permintaan Koreksi
                             </Button>
                         </form>
@@ -282,10 +282,10 @@
                                 ></textarea>
                                 <Button
                                     type="submit"
-                                    disabled={verifyPaymentForm.processing}
+                                    loading={verifyPaymentForm.processing}
+                                    loadingText="Memverifikasi..."
                                     class="w-full bg-emerald-700 text-white hover:bg-emerald-800"
                                 >
-                                    {#if verifyPaymentForm.processing}<Spinner />{/if}
                                     Nyatakan Lunas &amp; Buka Kelas
                                 </Button>
                             </form>
@@ -303,10 +303,10 @@
                                 <InputError message={rejectPaymentForm.errors.payment_note} />
                                 <Button
                                     type="submit"
-                                    disabled={rejectPaymentForm.processing}
+                                    loading={rejectPaymentForm.processing}
+                                    loadingText="Menolak..."
                                     class="w-full bg-rose-700 text-white hover:bg-rose-800"
                                 >
-                                    {#if rejectPaymentForm.processing}<Spinner />{/if}
                                     Tolak Bukti Transfer
                                 </Button>
                             </form>

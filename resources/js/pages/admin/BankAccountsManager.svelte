@@ -109,10 +109,10 @@
             </label>
             <Button
                 type="submit"
-                disabled={createForm.processing}
+                loading={createForm.processing}
+                loadingText="Menyimpan..."
                 class="w-full bg-[#0B3D91] text-white hover:bg-[#082E70]"
             >
-                {#if createForm.processing}<Spinner />{/if}
                 Simpan Rekening
             </Button>
         </form>

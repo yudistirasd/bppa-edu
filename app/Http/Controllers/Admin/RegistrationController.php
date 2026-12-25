@@ -254,6 +254,8 @@ class RegistrationController extends Controller
             'payment_note' => $validated['payment_note'] ?? null,
         ]);
 
+        app(\App\Services\LandingContentService::class)->forgetCache();
+
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Pembayaran dinyatakan lunas. Akses kelas peserta sudah dibuka.']);
 
         return back();

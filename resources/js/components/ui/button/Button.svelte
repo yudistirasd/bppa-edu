@@ -1,5 +1,6 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
+    import { Spinner } from '@/components/ui/spinner';
     import { cn } from '@/lib/utils';
 
     type Variant =
@@ -44,6 +45,9 @@
         size = 'default',
         class: className = '',
         type = 'button',
+        loading = false,
+        loadingText = 'Memproses...',
+        disabled = false,
         ...rest
     }: {
         children?: Snippet<[AsChildProps]>;
@@ -52,6 +56,9 @@
         size?: Size;
         class?: string;
         type?: 'button' | 'submit' | 'reset';
+        loading?: boolean;
+        loadingText?: string;
+        disabled?: boolean;
         [key: string]: unknown;
     } = $props();
 
@@ -61,7 +68,20 @@
 {#if asChild}
     {@render children?.({ class: classes(), ...rest })}
 {:else}
-    <button class={classes()} type={type} {...rest}>
-        {@render children?.({})}
+    <button
+        class={classes()}
+        {type}
+        disabled={disabled || loading}
+        aria-busy={loading ? 'true' : undefined}
+        {...rest}
+    >
+        {#if loading}
+            <Spinner />
+            {#if size !== 'icon'}
+                <span>{loadingText}</span>
+            {/if}
+        {:else}
+            {@render children?.({})}
+        {/if}
     </button>
 {/if}

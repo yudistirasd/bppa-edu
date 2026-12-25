@@ -14,8 +14,66 @@ class ParticipantAccessService
     {
         return CourseRegistration::query()
             ->where('user_id', $user->id)
-            ->where('status', '!=', 'rejected')
+            ->where('status', 'paid')
             ->exists();
+    }
+
+    public function hasPaidInClass(User $user, CourseClass $class): bool
+    {
+        return CourseRegistration::query()
+            ->where('user_id', $user->id)
+            ->where('course_class_id', $class->id)
+            ->where('status', 'paid')
+            ->exists();
+    }
+
+    public function resolveRegistrationFee(CourseClass $class, User $user): int
+    {
+        if ($this->hasPaidInClass($user, $class)) {
+            return 0;
+        }
+
+        $baseFee = (int) $class->registration_fee;
+
+        if ($this->hasAnyPriorRegistration($user)) {
+            return (int) round($baseFee * 0.5);
+        }
+
+        return $baseFee;
+    }
+
+    public function resolveExamFee(CourseClass $class, User $user): int
+    {
+        if ($this->hasPaidInClass($user, $class)) {
+            return 0;
+        }
+
+        return (int) ($class->exam_fee ?? 0);
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    public function getOccupiedSeatCounts(): array
+    {
+        return CourseRegistration::query()
+            ->selectRaw('course_class_id, COUNT(DISTINCT user_id) as occupied_count')
+            ->where('status', '!=', 'rejected')
+            ->groupBy('course_class_id')
+            ->pluck('occupied_count', 'course_class_id')
+            ->map(fn ($count): int => (int) $count)
+            ->all();
+    }
+
+    public function getRemainingQuota(CourseClass $class): int
+    {
+        $occupied = CourseRegistration::query()
+            ->where('course_class_id', $class->id)
+            ->where('status', '!=', 'rejected')
+            ->distinct('user_id')
+            ->count('user_id');
+
+        return max(0, (int) $class->quota - $occupied);
     }
 
     public function hasPaidPackageAccess(User $user, CourseClass $class): bool
@@ -108,8 +166,8 @@ class ParticipantAccessService
      */
     public function calculateFees(CourseClass $class, string $purchaseType, int $meetingCount, User $user): array
     {
-        $registrationFee = $this->hasAnyPriorRegistration($user) ? 0 : (int) $class->registration_fee;
-        $examFee = (int) ($class->exam_fee ?? 0);
+        $registrationFee = $this->resolveRegistrationFee($class, $user);
+        $examFee = $this->resolveExamFee($class, $user);
         $discountPercent = (int) ($class->discount_percent ?? 0);
         $normalPackageTotal = ((int) $class->total_meetings * (int) $class->per_meeting_fee) + $registrationFee + $examFee;
 
@@ -140,7 +198,7 @@ class ParticipantAccessService
         return [
             'subtotal_amount' => $subtotal,
             'registration_fee_amount' => $registrationFee,
-            'total_amount' => $subtotal + $registrationFee,
+            'total_amount' => $subtotal + $registrationFee + $examFee,
             'savings_amount' => $savingsAmount,
             'meeting_count' => $count,
             'materials' => $materials,
