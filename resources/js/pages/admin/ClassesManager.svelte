@@ -566,7 +566,7 @@
         <div>
             <h1 class="text-2xl font-bold tracking-tight">Kelas, Materi &amp; Jadwal</h1>
             <p class="text-sm text-muted-foreground">
-                Kelola master kelas, investasi belajar, proyek akhir, upload modul/tugas (disk: {materialsDisk}), dan jadwal reguler.
+                Kelola master kelas, investasi belajar, proyek akhir, upload modul/tugas, dan jadwal reguler.
             </p>
         </div>
         <Button

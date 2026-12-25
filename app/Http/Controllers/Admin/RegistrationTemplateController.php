@@ -46,14 +46,11 @@ class RegistrationTemplateController extends Controller
                 'name' => $entry['name'] ?? null,
                 'updated_at' => $entry['updated_at'] ?? null,
                 'download_url' => $hasFile ? route('registration-templates.download', $type) : null,
-                'exists_in_public' => is_file(public_path("{$type}.pdf")),
-                'public_url' => is_file(public_path("{$type}.pdf")) ? "/{$type}.pdf" : null,
             ];
         }
 
         return Inertia::render('admin/RegistrationTemplatesManager', [
             'templates' => $templates,
-            'disk' => $this->mediaStorage->disk(),
         ]);
     }
 

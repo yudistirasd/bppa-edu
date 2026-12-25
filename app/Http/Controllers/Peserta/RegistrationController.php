@@ -143,7 +143,7 @@ class RegistrationController extends Controller
                 return route('registration-templates.download', $type);
             }
 
-            return is_file(public_path("{$type}.pdf")) ? "/{$type}.pdf" : null;
+            return null;
         };
 
         return [
