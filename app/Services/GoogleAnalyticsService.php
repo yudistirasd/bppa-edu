@@ -110,13 +110,9 @@ class GoogleAnalyticsService
      *     }>
      * }
      */
-    public function getDashboardReport(string $range = '30d', bool $forceRefresh = false): array
+    public function getDashboardReport(string $range = '7d', bool $forceRefresh = false): array
     {
-        $normalizedRange = match ($range) {
-            '7d' => '7d',
-            '90d' => '90d',
-            default => '30d',
-        };
+        $normalizedRange = '7d';
 
         $propertyId = $this->getPropertyId();
         if ($propertyId === null) {
@@ -151,11 +147,7 @@ class GoogleAnalyticsService
             }
         }
 
-        $startDate = match ($normalizedRange) {
-            '7d' => '6daysAgo',
-            '90d' => '89daysAgo',
-            default => '29daysAgo',
-        };
+        $startDate = '6daysAgo';
         $endDate = 'today';
 
         $accessToken = $this->getAccessToken($credentials, $forceRefresh);

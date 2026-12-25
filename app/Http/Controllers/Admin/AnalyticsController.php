@@ -13,11 +13,7 @@ class AnalyticsController extends Controller
 {
     public function index(Request $request, GoogleAnalyticsService $analytics): Response
     {
-        $range = match ($request->string('range')->toString()) {
-            '7d' => '7d',
-            '90d' => '90d',
-            default => '30d',
-        };
+        $range = '7d';
         $forceRefresh = $request->boolean('refresh');
 
         $status = $analytics->getStatus();
@@ -33,7 +29,10 @@ class AnalyticsController extends Controller
         }
 
         return Inertia::render('admin/Analytics', [
-            'status' => $status,
+            'status' => [
+                'trackingConfigured' => $status['trackingConfigured'],
+                'reportingConfigured' => $status['reportingConfigured'],
+            ],
             'range' => $range,
             'report' => $report,
             'error' => $error,

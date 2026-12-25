@@ -20,7 +20,6 @@
     import Activity from '@lucide/svelte/icons/activity';
     import AlertCircle from '@lucide/svelte/icons/alert-circle';
     import BarChart3 from '@lucide/svelte/icons/bar-chart-3';
-    import CheckCircle2 from '@lucide/svelte/icons/check-circle-2';
     import Clock from '@lucide/svelte/icons/clock';
     import Eye from '@lucide/svelte/icons/eye';
     import Globe from '@lucide/svelte/icons/globe';
@@ -32,18 +31,11 @@
     import Tablet from '@lucide/svelte/icons/tablet';
     import UserPlus from '@lucide/svelte/icons/user-plus';
     import Users from '@lucide/svelte/icons/users';
-    import XCircle from '@lucide/svelte/icons/x-circle';
     import AppHead from '@/components/AppHead.svelte';
 
     interface AnalyticsStatus {
         trackingConfigured: boolean;
         reportingConfigured: boolean;
-        measurementId: string | null;
-        propertyId: string | null;
-        credentialsFound: boolean;
-        serviceAccountEmail: string | null;
-        excludeAdmin: boolean;
-        cacheTtl: number;
     }
 
     interface AnalyticsOverview {
@@ -91,7 +83,7 @@
     }
 
     interface AnalyticsReport {
-        range: '7d' | '30d' | '90d';
+        range: '7d';
         startDate: string;
         endDate: string;
         fetchedAt: string;
@@ -107,12 +99,12 @@
 
     let {
         status,
-        range = '30d',
+        range = '7d',
         report = null,
         error = null,
     }: {
         status: AnalyticsStatus;
-        range?: '7d' | '30d' | '90d';
+        range?: '7d';
         report?: AnalyticsReport | null;
         error?: string | null;
     } = $props();
@@ -122,12 +114,6 @@
     let chartMetric = $state<ChartMetric>('pageViews');
     let isLoading = $state(false);
     let hoveredIndex = $state<number | null>(null);
-
-    const rangeOptions: Array<{ value: '7d' | '30d' | '90d'; label: string }> = [
-        { value: '7d', label: '7 Hari' },
-        { value: '30d', label: '30 Hari' },
-        { value: '90d', label: '90 Hari' },
-    ];
 
     const chartMetricOptions: Array<{ value: ChartMetric; label: string }> = [
         { value: 'pageViews', label: 'Tayangan' },
@@ -204,21 +190,6 @@
         return 14;
     });
 
-    function switchRange(nextRange: '7d' | '30d' | '90d'): void {
-        if (nextRange === range && !error) return;
-        isLoading = true;
-        router.get(
-            '/admin/analytics',
-            { range: nextRange },
-            {
-                preserveScroll: true,
-                onFinish: () => {
-                    isLoading = false;
-                },
-            },
-        );
-    }
-
     function refreshReport(): void {
         isLoading = true;
         router.get(
@@ -249,7 +220,7 @@
                         class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold text-amber-300"
                     >
                         <BarChart3 class="size-3.5" aria-hidden="true" />
-                        Google Analytics 4 (Gratis)
+                        Google Analytics
                     </span>
                     {#if report && report.realtimeUsers !== null}
                         <span
@@ -266,32 +237,16 @@
                     Analitik Pengunjung
                 </h1>
                 <p class="max-w-2xl text-sm text-slate-200">
-                    Pantau jumlah pengunjung, tayangan halaman, sumber trafik,
-                    dan perangkat secara langsung dari Google Analytics 4 Data
-                    API.
+                    Data disediakan oleh Google Analytics
                 </p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-                <div
-                    class="inline-flex rounded-lg border border-white/25 bg-white/10 p-0.5"
-                    role="group"
-                    aria-label="Rentang waktu analitik"
+                <span
+                    class="inline-flex h-9 items-center rounded-md border border-white/25 bg-white/10 px-3 text-xs font-semibold text-white"
                 >
-                    {#each rangeOptions as option (option.value)}
-                        <button
-                            type="button"
-                            onclick={() => switchRange(option.value)}
-                            disabled={isLoading}
-                            class="rounded-md px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-60 {range ===
-                            option.value
-                                ? 'bg-white text-[#0B3D91]'
-                                : 'text-white/90 hover:bg-white/15'}"
-                        >
-                            {option.label}
-                        </button>
-                    {/each}
-                </div>
+                    7 Hari Terakhir
+                </span>
 
                 {#if status.reportingConfigured}
                     <button
@@ -307,89 +262,6 @@
                         Segarkan
                     </button>
                 {/if}
-            </div>
-        </div>
-    </section>
-
-    <section
-        aria-label="Status koneksi Google Analytics"
-        class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
-    >
-        <div
-            class="flex items-start gap-3 rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-4"
-        >
-            {#if status.trackingConfigured}
-                <CheckCircle2
-                    class="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-400"
-                    aria-hidden="true"
-                />
-            {:else}
-                <XCircle
-                    class="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400"
-                    aria-hidden="true"
-                />
-            {/if}
-            <div class="min-w-0">
-                <p class="text-sm font-semibold text-(--bbp-text)">
-                    Tracking Frontend (gtag.js)
-                </p>
-                <p class="mt-0.5 truncate font-mono text-xs text-(--bbp-muted)">
-                    {status.measurementId ?? 'GA4_MEASUREMENT_ID belum diisi'}
-                </p>
-                {#if status.excludeAdmin}
-                    <p class="mt-1 text-[11px] text-(--bbp-muted)">
-                        Halaman /admin/* dikecualikan dari tracking
-                    </p>
-                {/if}
-            </div>
-        </div>
-
-        <div
-            class="flex items-start gap-3 rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-4"
-        >
-            {#if status.propertyId}
-                <CheckCircle2
-                    class="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-400"
-                    aria-hidden="true"
-                />
-            {:else}
-                <XCircle
-                    class="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400"
-                    aria-hidden="true"
-                />
-            {/if}
-            <div class="min-w-0">
-                <p class="text-sm font-semibold text-(--bbp-text)">
-                    GA4 Property ID
-                </p>
-                <p class="mt-0.5 truncate font-mono text-xs text-(--bbp-muted)">
-                    {status.propertyId ?? 'GA4_PROPERTY_ID belum diisi'}
-                </p>
-            </div>
-        </div>
-
-        <div
-            class="flex items-start gap-3 rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-4 sm:col-span-2 lg:col-span-1"
-        >
-            {#if status.credentialsFound}
-                <CheckCircle2
-                    class="mt-0.5 size-5 shrink-0 text-emerald-600 dark:text-emerald-400"
-                    aria-hidden="true"
-                />
-            {:else}
-                <XCircle
-                    class="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400"
-                    aria-hidden="true"
-                />
-            {/if}
-            <div class="min-w-0">
-                <p class="text-sm font-semibold text-(--bbp-text)">
-                    Service Account API (Gratis)
-                </p>
-                <p class="mt-0.5 truncate font-mono text-xs text-(--bbp-muted)">
-                    {status.serviceAccountEmail ??
-                        'File JSON belum ditemukan'}
-                </p>
             </div>
         </div>
     </section>
@@ -411,65 +283,19 @@
 
     {#if !status.reportingConfigured}
         <section
-            class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-5 sm:p-6"
+            class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) px-5 py-12 text-center"
         >
-            <h2 class="text-base font-bold text-(--bbp-navy)">
-                Panduan Setup Google Analytics 4 Gratis
+            <BarChart3
+                class="mx-auto size-8 text-(--bbp-muted)"
+                aria-hidden="true"
+            />
+            <h2 class="mt-3 text-base font-semibold text-(--bbp-text)">
+                Data analitik belum tersedia
             </h2>
             <p class="mt-1 text-sm text-(--bbp-muted)">
-                Integrasi ini menggunakan Google Analytics 4 + Google Analytics
-                Data API v1 (paket standar gratis, tanpa biaya berlangganan).
-                Ikuti langkah singkat berikut untuk mulai menampilkan data:
+                Statistik pengunjung akan tampil di sini setelah Google Analytics
+                selesai dikonfigurasi.
             </p>
-
-            <ol
-                class="mt-4 space-y-3 text-sm text-(--bbp-text) list-decimal list-inside"
-            >
-                <li>
-                    Buat properti <strong>Google Analytics 4</strong> gratis di
-                    <span class="font-mono text-xs text-(--bbp-blue)"
-                        >analytics.google.com</span
-                    >, lalu salin <strong>Measurement ID</strong>
-                    (<code class="rounded bg-(--bbp-bg) px-1.5 py-0.5 text-xs"
-                        >G-XXXXXXXXXX</code
-                    >) dan <strong>Property ID</strong> (angka di Admin →
-                    Property Details).
-                </li>
-                <li>
-                    Di <strong>Google Cloud Console</strong>, aktifkan
-                    <strong>Google Analytics Data API</strong> (gratis), lalu
-                    buat <strong>Service Account</strong> dan unduh file kunci
-                    JSON-nya.
-                </li>
-                <li>
-                    Simpan file JSON tersebut ke
-                    <code class="rounded bg-(--bbp-bg) px-1.5 py-0.5 text-xs"
-                        >storage/app/ga4-service-account.json</code
-                    >
-                    (sudah di-ignore oleh git).
-                </li>
-                <li>
-                    Salin email Service Account (<code
-                        class="rounded bg-(--bbp-bg) px-1.5 py-0.5 text-xs"
-                        >client_email</code
-                    >), lalu tambahkan sebagai <strong>Viewer</strong> di
-                    <em>GA4 Admin → Property Access Management</em>.
-                </li>
-                <li>
-                    Isi konfigurasi berikut di file
-                    <code class="rounded bg-(--bbp-bg) px-1.5 py-0.5 text-xs"
-                        >.env</code
-                    >:
-                </li>
-            </ol>
-
-            <pre
-                class="mt-3 overflow-x-auto rounded-lg border border-(--bbp-border) bg-slate-950 p-4 text-xs leading-relaxed text-slate-100"><code
->GA4_MEASUREMENT_ID=G-XXXXXXXXXX
-GA4_PROPERTY_ID=123456789
-GA4_SERVICE_ACCOUNT_JSON=storage/app/ga4-service-account.json
-GA4_CACHE_TTL=900
-GA4_EXCLUDE_ADMIN=true</code></pre>
         </section>
     {:else if report}
         <section
