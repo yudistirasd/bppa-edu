@@ -16,17 +16,17 @@ Route::middleware(['auth'])->group(function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('settings/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
-    Route::get('settings/security', [SecurityController::class, 'edit'])
-        ->middleware(RequirePassword::class)
-        ->name('security.edit');
-
-    Route::put('settings/password', [SecurityController::class, 'update'])
-        ->middleware('throttle:6,1')
-        ->name('user-password.update');
-
     Route::inertia('settings/appearance', 'settings/Appearance')->name('appearance.edit');
 
     Route::middleware('admin')->group(function () {
+        Route::get('settings/security', [SecurityController::class, 'edit'])
+            ->middleware(RequirePassword::class)
+            ->name('security.edit');
+
+        Route::put('settings/password', [SecurityController::class, 'update'])
+            ->middleware('throttle:6,1')
+            ->name('user-password.update');
+
         Route::get('settings/disk-usage', [DiskUsageController::class, 'edit'])->name('disk-usage.edit');
         Route::post('settings/disk-usage/refresh', [DiskUsageController::class, 'refresh'])->name('disk-usage.refresh');
         Route::delete('settings/disk-usage/file', [DiskUsageController::class, 'destroyFile'])->name('disk-usage.file.destroy');

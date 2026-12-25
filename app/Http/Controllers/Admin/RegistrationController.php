@@ -4,8 +4,13 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\CourseRegistration;
+use App\Models\ParticipantProfile;
+use App\Models\User;
+use App\Services\LandingContentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -85,7 +90,66 @@ class RegistrationController extends Controller
                 'wave' => $wave !== '' ? $wave : 'all',
                 'search' => $search,
             ],
+            'dummyAccount' => session('dummy_account'),
         ]);
+    }
+
+    public function generateDummyParticipant(): RedirectResponse
+    {
+        $suffix = Str::lower(Str::random(5));
+        $code = 'DMY-'.strtoupper($suffix);
+        $email = "dummy.{$suffix}@test.bppedu.local";
+        $password = 'password';
+        $name = 'Peserta Dummy '.strtoupper($suffix);
+
+        $user = User::create([
+            'name' => $name,
+            'email' => $email,
+            'email_verified_at' => now(),
+            'password' => Hash::make($password),
+            'role' => 'peserta',
+        ]);
+        $user->forceFill(['participant_code' => $code])->save();
+
+        ParticipantProfile::create([
+            'user_id' => $user->id,
+            'full_name' => $name,
+            'father_name' => 'Ayah Dummy',
+            'mother_name' => 'Ibu Dummy',
+            'parent_phone' => '081200000001',
+            'participant_phone' => '081200000002',
+            'address' => 'Jl. Testing Dummy No. 1',
+            'completed_at' => now(),
+        ]);
+
+        session()->flash('dummy_account', [
+            'name' => $name,
+            'email' => $email,
+            'password' => $password,
+            'participant_code' => $code,
+        ]);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => "Akun dummy berhasil dibuat: {$email} (password: {$password})",
+        ]);
+
+        return back();
+    }
+
+    public function destroy(CourseRegistration $registration): RedirectResponse
+    {
+        $number = $registration->registration_number;
+        $registration->delete();
+
+        app(LandingContentService::class)->forgetCache();
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => "Pendaftaran {$number} berhasil dihapus.",
+        ]);
+
+        return redirect()->route('admin.registrations.index');
     }
 
     public function show(CourseRegistration $registration): Response

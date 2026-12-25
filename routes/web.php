@@ -103,7 +103,9 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::delete('berita/{blogPost}', [BlogPostController::class, 'destroy'])->name('berita.destroy');
 
         Route::get('registrations', [AdminRegistrationController::class, 'index'])->name('registrations.index');
+        Route::post('dummy-participants', [AdminRegistrationController::class, 'generateDummyParticipant'])->name('dummy-participants.store');
         Route::get('registrations/{registration}', [AdminRegistrationController::class, 'show'])->name('registrations.show');
+        Route::delete('registrations/{registration}', [AdminRegistrationController::class, 'destroy'])->name('registrations.destroy');
         Route::post('registrations/{registration}/approve-documents', [AdminRegistrationController::class, 'approveDocuments'])->name('registrations.approve-documents');
         Route::post('registrations/{registration}/request-revision', [AdminRegistrationController::class, 'requestRevision'])->name('registrations.request-revision');
         Route::post('registrations/{registration}/verify-payment', [AdminRegistrationController::class, 'verifyPayment'])->name('registrations.verify-payment');

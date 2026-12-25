@@ -280,6 +280,11 @@
     }
 
     function saveSection(): void {
+        if (uploadingIndex !== null) {
+            toast.error('Tunggu proses unggah file selesai terlebih dahulu.');
+            return;
+        }
+
         let payloadToSend = draftPayload;
 
         if (activeKey === 'instructors') {
@@ -477,6 +482,8 @@
             headers['X-CSRF-TOKEN'] = csrfMeta;
         }
 
+        let uploadSucceeded = false;
+
         try {
             const response = await fetch('/admin/landing/media', {
                 method: 'POST',
@@ -487,7 +494,8 @@
             if (response.ok) {
                 const data = (await response.json()) as { url: string };
                 onUploaded(data.url);
-                toast.success('Gambar berhasil diunggah.');
+                uploadSucceeded = true;
+                toast.success('Gambar berhasil diunggah, menyimpan perubahan...');
             } else {
                 const err = (await response.json().catch(() => null)) as {
                     message?: string;
@@ -498,6 +506,10 @@
             toast.error('Terjadi kesalahan saat mengunggah gambar.');
         } finally {
             uploadingIndex = null;
+        }
+
+        if (uploadSucceeded) {
+            saveSection();
         }
     }
 </script>
@@ -1783,11 +1795,16 @@
             <InputError class="mt-3" message={errors.payload ?? errors.is_visible} />
 
             <div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-                <Button type="button" variant="outline" onclick={resetSection} disabled={saving}>
+                <Button type="button" variant="outline" onclick={resetSection} disabled={saving || uploadingIndex !== null}>
                     <RotateCcw class="mr-1.5 size-4" />
                     Reset Default
                 </Button>
-                <Button type="button" onclick={saveSection} loading={saving} loadingText="Menyimpan...">
+                <Button
+                    type="button"
+                    onclick={saveSection}
+                    loading={saving || uploadingIndex !== null}
+                    loadingText={uploadingIndex !== null ? 'Mengunggah file...' : 'Menyimpan...'}
+                >
                     <Save class="mr-1.5 size-4" />
                     Simpan Perubahan
                 </Button>

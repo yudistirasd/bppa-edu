@@ -10,8 +10,14 @@
 <script lang="ts">
     import { untrack } from 'svelte';
     import { Link, router } from '@inertiajs/svelte';
+    import Copy from '@lucide/svelte/icons/copy';
     import Search from '@lucide/svelte/icons/search';
+    import Trash2 from '@lucide/svelte/icons/trash-2';
+    import UserPlus from '@lucide/svelte/icons/user-plus';
+    import { toast } from 'svelte-sonner';
     import AppHead from '@/components/AppHead.svelte';
+    import ConfirmDeleteDialog from '@/components/admin/ConfirmDeleteDialog.svelte';
+    import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import {
         formatDateTime,
@@ -41,14 +47,68 @@
         counts,
         waves = [],
         filters,
+        dummyAccount = null,
     }: {
         registrations?: RegistrationItem[];
         counts: Record<string, number>;
         waves?: Array<{ wave_id: string; wave_name: string }>;
         filters: { status: string; wave: string; search: string };
+        dummyAccount?: {
+            name: string;
+            email: string;
+            password: string;
+            participant_code: string;
+        } | null;
     } = $props();
 
     let search = $state(untrack(() => filters.search));
+    let generatingDummy = $state(false);
+    let confirmOpen = $state(false);
+    let deleting = $state(false);
+    let pendingDelete = $state<RegistrationItem | null>(null);
+
+    function generateDummy() {
+        generatingDummy = true;
+        router.post(
+            '/admin/dummy-participants',
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => {
+                    generatingDummy = false;
+                },
+            },
+        );
+    }
+
+    async function copyText(label: string, value: string) {
+        try {
+            await navigator.clipboard.writeText(value);
+            toast.success(`${label} disalin`);
+        } catch {
+            toast.error(`Gagal menyalin ${label}`);
+        }
+    }
+
+    function requestDelete(reg: RegistrationItem) {
+        pendingDelete = reg;
+        confirmOpen = true;
+    }
+
+    function confirmDelete() {
+        if (!pendingDelete) return;
+        deleting = true;
+        router.delete(`/admin/registrations/${pendingDelete.id}`, {
+            preserveScroll: true,
+            onSuccess: () => {
+                confirmOpen = false;
+                pendingDelete = null;
+            },
+            onFinish: () => {
+                deleting = false;
+            },
+        });
+    }
 
     const tabs = $derived([
         { key: 'all', label: 'Semua', count: counts.all ?? 0 },
@@ -80,14 +140,55 @@
 <AppHead title="Pendaftaran Peserta" />
 
 <div class="flex flex-1 flex-col gap-5 bg-(--bbp-bg) p-4 sm:p-6">
-    <div>
-        <h1 class="text-2xl font-bold tracking-tight text-(--bbp-navy)">
-            Pendaftaran Peserta
-        </h1>
-        <p class="text-sm text-(--bbp-muted)">
-            Review berkas tata tertib &amp; surat pernyataan serta verifikasi bukti transfer peserta.
-        </p>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+            <h1 class="text-2xl font-bold tracking-tight text-(--bbp-navy)">
+                Pendaftaran Peserta
+            </h1>
+            <p class="text-sm text-(--bbp-muted)">
+                Review berkas tata tertib &amp; surat pernyataan serta verifikasi bukti transfer peserta.
+            </p>
+        </div>
+        <Button
+            type="button"
+            variant="outline"
+            loading={generatingDummy}
+            loadingText="Membuat akun..."
+            onclick={generateDummy}
+        >
+            <UserPlus class="size-4" aria-hidden="true" />
+            Generate Akun Dummy
+        </Button>
     </div>
+
+    {#if dummyAccount}
+        <div class="flex flex-col gap-3 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-sm text-emerald-950 sm:flex-row sm:items-center sm:justify-between dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+            <div class="space-y-1">
+                <p class="font-bold">Akun Dummy Peserta Siap Dipakai ({dummyAccount.participant_code})</p>
+                <p class="font-mono text-xs">
+                    Email: <strong>{dummyAccount.email}</strong> · Password: <strong>{dummyAccount.password}</strong>
+                </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onclick={() => copyText('Email', dummyAccount.email)}
+                >
+                    <Copy class="size-3.5" aria-hidden="true" /> Salin Email
+                </Button>
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onclick={() => copyText('Password', dummyAccount.password)}
+                >
+                    <Copy class="size-3.5" aria-hidden="true" /> Salin Password
+                </Button>
+            </div>
+        </div>
+    {/if}
 
     <div class="flex flex-wrap gap-2">
         {#each tabs as tab (tab.key)}
@@ -173,12 +274,23 @@
                                 </span>
                             </td>
                             <td class="px-4 py-3 text-right">
-                                <Link
-                                    href={`/admin/registrations/${reg.id}`}
-                                    class="inline-flex h-8 items-center rounded-md bg-[#0B3D91] px-3 text-xs font-semibold text-white hover:bg-[#082E70]"
-                                >
-                                    Detail
-                                </Link>
+                                <div class="inline-flex items-center gap-1.5">
+                                    <Link
+                                        href={`/admin/registrations/${reg.id}`}
+                                        class="inline-flex h-8 items-center rounded-md bg-[#0B3D91] px-3 text-xs font-semibold text-white hover:bg-[#082E70]"
+                                    >
+                                        Detail
+                                    </Link>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label={`Hapus ${reg.registration_number}`}
+                                        onclick={() => requestDelete(reg)}
+                                    >
+                                        <Trash2 class="size-4 text-destructive" aria-hidden="true" />
+                                    </Button>
+                                </div>
                             </td>
                         </tr>
                     {/each}
@@ -187,3 +299,13 @@
         </div>
     {/if}
 </div>
+
+<ConfirmDeleteDialog
+    bind:open={confirmOpen}
+    title="Hapus Pendaftaran"
+    description={pendingDelete
+        ? `Pendaftaran ${pendingDelete.registration_number} (${pendingDelete.participant_name}) akan dihapus dan kuota kelas otomatis dikembalikan.`
+        : 'Pendaftaran ini akan dihapus.'}
+    loading={deleting}
+    onConfirm={confirmDelete}
+/>

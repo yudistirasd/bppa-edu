@@ -9,10 +9,12 @@
 </script>
 
 <script lang="ts">
-    import { useForm } from '@inertiajs/svelte';
+    import { router, useForm } from '@inertiajs/svelte';
     import Download from '@lucide/svelte/icons/download';
     import Eye from '@lucide/svelte/icons/eye';
+    import Trash2 from '@lucide/svelte/icons/trash-2';
     import AppHead from '@/components/AppHead.svelte';
+    import ConfirmDeleteDialog from '@/components/admin/ConfirmDeleteDialog.svelte';
     import FilePreviewDialog from '@/components/FilePreviewDialog.svelte';
     import InputError from '@/components/InputError.svelte';
     import { Button } from '@/components/ui/button';
@@ -111,6 +113,19 @@
         verifyPaymentForm.post(`/admin/registrations/${registration.id}/verify-payment`);
     }
 
+    let confirmDeleteOpen = $state(false);
+    let deleting = $state(false);
+
+    function confirmDeleteRegistration() {
+        deleting = true;
+        router.delete(`/admin/registrations/${registration.id}`, {
+            onFinish: () => {
+                deleting = false;
+                confirmDeleteOpen = false;
+            },
+        });
+    }
+
     function rejectPayment(e: SubmitEvent) {
         e.preventDefault();
         rejectPaymentForm.post(`/admin/registrations/${registration.id}/reject-payment`);
@@ -129,9 +144,21 @@
                 {registration.participant.full_name ?? registration.participant.name}
             </h1>
         </div>
-        <span class="w-fit rounded-full px-3 py-1 text-xs font-semibold {statusMeta.className}">
-            {statusMeta.label}
-        </span>
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="w-fit rounded-full px-3 py-1 text-xs font-semibold {statusMeta.className}">
+                {statusMeta.label}
+            </span>
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                class="border-rose-300 text-rose-700 hover:bg-rose-50 dark:border-rose-800 dark:text-rose-300"
+                onclick={() => (confirmDeleteOpen = true)}
+            >
+                <Trash2 class="size-3.5" aria-hidden="true" />
+                Hapus
+            </Button>
+        </div>
     </div>
 
     <div class="grid gap-5 lg:grid-cols-12">
@@ -414,4 +441,12 @@
     title={previewDoc.title}
     fileName={previewDoc.fileName}
     url={previewDoc.url}
+/>
+
+<ConfirmDeleteDialog
+    bind:open={confirmDeleteOpen}
+    title="Hapus Pendaftaran"
+    description={`Pendaftaran ${registration.registration_number} akan dihapus dan kuota kelas otomatis dikembalikan.`}
+    loading={deleting}
+    onConfirm={confirmDeleteRegistration}
 />
