@@ -97,8 +97,10 @@ class RegistrationController extends Controller
     public function generateDummyParticipant(): RedirectResponse
     {
         $suffix = Str::lower(Str::random(5));
-        $code = 'DMY-'.strtoupper($suffix);
-        $email = "dummy.{$suffix}@test.bppedu.local";
+        do {
+            $code = 'D'.strtoupper(Str::random(5));
+        } while (User::where('participant_code', $code)->exists());
+        $email = "dummy.{$suffix}@bbpedu.com";
         $password = 'password';
         $name = 'Peserta Dummy '.strtoupper($suffix);
 

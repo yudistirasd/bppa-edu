@@ -9,6 +9,7 @@
     import Newspaper from '@lucide/svelte/icons/newspaper';
     import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
     import UserRound from '@lucide/svelte/icons/user-round';
+    import Users from '@lucide/svelte/icons/users';
     import type { Snippet } from 'svelte';
     import AppLogo from '@/components/AppLogo.svelte';
     import NavMain from '@/components/NavMain.svelte';
@@ -47,6 +48,11 @@
                       title: 'Pendaftaran',
                       href: '/admin/registrations',
                       icon: ClipboardCheck,
+                  },
+                  {
+                      title: 'Pengguna',
+                      href: '/admin/users',
+                      icon: Users,
                   },
                   {
                       title: 'Tugas & Sertifikat',

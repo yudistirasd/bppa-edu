@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\FinalProjectController;
 use App\Http\Controllers\Admin\LandingContentController;
 use App\Http\Controllers\Admin\LandingMediaController;
 use App\Http\Controllers\Admin\RegistrationController as AdminRegistrationController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\DashboardController;
@@ -102,6 +103,9 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::put('berita/{blogPost}', [BlogPostController::class, 'update'])->name('berita.update');
         Route::delete('berita/{blogPost}', [BlogPostController::class, 'destroy'])->name('berita.destroy');
 
+        Route::get('users', [AdminUserController::class, 'index'])->name('users.index');
+        Route::put('users/{user}', [AdminUserController::class, 'update'])->name('users.update');
+        Route::delete('users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
         Route::get('registrations', [AdminRegistrationController::class, 'index'])->name('registrations.index');
         Route::post('dummy-participants', [AdminRegistrationController::class, 'generateDummyParticipant'])->name('dummy-participants.store');
         Route::get('registrations/{registration}', [AdminRegistrationController::class, 'show'])->name('registrations.show');
