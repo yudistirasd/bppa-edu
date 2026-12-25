@@ -9,6 +9,7 @@ use App\Models\CourseRegistration;
 use App\Services\LandingContentService;
 use App\Services\MediaStorageService;
 use App\Services\ParticipantAccessService;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -311,6 +312,83 @@ class RegistrationController extends Controller
             ],
             'bankAccounts' => $bankAccounts,
         ]);
+    }
+
+    public function receipt(Request $request, CourseRegistration $registration): View
+    {
+        abort_unless($registration->user_id === $request->user()->id, 403);
+        abort_unless($registration->status === 'paid', 403, 'Kwitansi hanya tersedia untuk pendaftaran yang sudah lunas.');
+
+        $registration->load([
+            'user.participantProfile',
+            'courseClass:id,name,slug,category,total_meetings',
+            'items.courseMaterial:id,meeting_label,title,sort_order',
+            'bankAccount:id,bank_name,account_number,account_holder',
+            'paymentVerifier:id,name',
+        ]);
+
+        $landing = $this->landingContent->getPublicContent();
+        $brand = $landing['sections']['brand']['payload'] ?? [];
+        $helpdesk = $landing['sections']['helpdesk']['payload'] ?? [];
+
+        $items = $registration->items
+            ->sortBy(fn ($item) => $item->courseMaterial?->sort_order ?? 0)
+            ->values();
+
+        $adjustmentAmount = (int) $registration->total_amount
+            - ((int) $registration->subtotal_amount + (int) $registration->registration_fee_amount);
+
+        return view('peserta.receipt', [
+            'registration' => $registration,
+            'items' => $items,
+            'adjustmentAmount' => $adjustmentAmount,
+            'terbilang' => trim($this->terbilang((int) $registration->total_amount)).' Rupiah',
+            'brand' => [
+                'name' => $brand['name'] ?? 'Berkah Bina Prestasi Academy',
+                'tagline' => $brand['tagline'] ?? 'Investasi Terjangkau, Pelayanan Ramah dan Kualitas Terjamin',
+                'permit' => $brand['permit'] ?? null,
+            ],
+            'helpdesk' => [
+                'address' => $helpdesk['address'] ?? null,
+                'whatsapp' => $helpdesk['whatsapp'] ?? null,
+                'email' => $helpdesk['email'] ?? null,
+            ],
+        ]);
+    }
+
+    private function terbilang(int $number): string
+    {
+        if ($number < 0) {
+            return 'Minus '.$this->terbilang(abs($number));
+        }
+
+        $words = [
+            '',
+            'Satu',
+            'Dua',
+            'Tiga',
+            'Empat',
+            'Lima',
+            'Enam',
+            'Tujuh',
+            'Delapan',
+            'Sembilan',
+            'Sepuluh',
+            'Sebelas',
+        ];
+
+        return match (true) {
+            $number === 0 => 'Nol',
+            $number < 12 => $words[$number],
+            $number < 20 => $this->terbilang($number - 10).' Belas',
+            $number < 100 => trim($words[intdiv($number, 10)].' Puluh '.($number % 10 === 0 ? '' : $this->terbilang($number % 10))),
+            $number < 200 => trim('Seratus '.($number % 100 === 0 ? '' : $this->terbilang($number % 100))),
+            $number < 1000 => trim($words[intdiv($number, 100)].' Ratus '.($number % 100 === 0 ? '' : $this->terbilang($number % 100))),
+            $number < 2000 => trim('Seribu '.($number % 1000 === 0 ? '' : $this->terbilang($number % 1000))),
+            $number < 1000000 => trim($this->terbilang(intdiv($number, 1000)).' Ribu '.($number % 1000 === 0 ? '' : $this->terbilang($number % 1000))),
+            $number < 1000000000 => trim($this->terbilang(intdiv($number, 1000000)).' Juta '.($number % 1000000 === 0 ? '' : $this->terbilang($number % 1000000))),
+            default => trim($this->terbilang(intdiv($number, 1000000000)).' Miliar '.($number % 1000000000 === 0 ? '' : $this->terbilang($number % 1000000000))),
+        };
     }
 
     public function resubmit(Request $request, CourseRegistration $registration): RedirectResponse

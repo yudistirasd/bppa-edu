@@ -13,8 +13,11 @@
     import { Link, useForm } from '@inertiajs/svelte';
     import CheckCircle2 from '@lucide/svelte/icons/check-circle-2';
     import Download from '@lucide/svelte/icons/download';
+    import Eye from '@lucide/svelte/icons/eye';
     import Landmark from '@lucide/svelte/icons/landmark';
+    import Printer from '@lucide/svelte/icons/printer';
     import AppHead from '@/components/AppHead.svelte';
+    import FilePreviewDialog from '@/components/FilePreviewDialog.svelte';
     import InputError from '@/components/InputError.svelte';
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
@@ -107,6 +110,19 @@
         })),
     );
 
+    let previewOpen = $state(false);
+    let previewDoc = $state<{ title: string; fileName: string | null; url: string | null }>({
+        title: 'Pratinjau Berkas',
+        fileName: null,
+        url: null,
+    });
+
+    function openPreview(title: string, fileName: string | null, url: string | null) {
+        if (!url) return;
+        previewDoc = { title, fileName, url };
+        previewOpen = true;
+    }
+
     function submitRevision(e: SubmitEvent) {
         e.preventDefault();
         reviseForm.post(`/peserta/pendaftaran/${registration.id}/resubmit`, {
@@ -150,14 +166,25 @@
                     </p>
                 </div>
             </div>
-            {#if registration.course_class}
-                <Link
-                    href={`/peserta/kelas/${registration.course_class.id}`}
-                    class="inline-flex h-9 w-fit items-center rounded-md bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800"
+            <div class="flex flex-wrap items-center gap-2">
+                <a
+                    href={`/peserta/pendaftaran/${registration.id}/kwitansi`}
+                    target="_blank"
+                    rel="noopener"
+                    class="inline-flex h-9 w-fit items-center gap-1.5 rounded-md border border-emerald-700 bg-white px-4 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:text-emerald-200 dark:hover:bg-emerald-900/60"
                 >
-                    Buka Kelas
-                </Link>
-            {/if}
+                    <Printer class="size-4" aria-hidden="true" />
+                    Cetak Kwitansi
+                </a>
+                {#if registration.course_class}
+                    <Link
+                        href={`/peserta/kelas/${registration.course_class.id}`}
+                        class="inline-flex h-9 w-fit items-center rounded-md bg-emerald-700 px-4 text-sm font-semibold text-white hover:bg-emerald-800"
+                    >
+                        Buka Kelas
+                    </Link>
+                {/if}
+            </div>
         </div>
     {/if}
 
@@ -186,13 +213,23 @@
                                 </span>
                             </div>
                             {#if item.doc.url}
-                                <a
-                                    href={item.doc.url}
-                                    class="inline-flex items-center gap-1.5 text-xs font-medium text-(--bbp-blue) hover:underline"
-                                >
-                                    <Download class="size-3.5" aria-hidden="true" />
-                                    {item.doc.name ?? 'Unduh berkas'}
-                                </a>
+                                <div class="flex flex-wrap items-center gap-3 text-xs">
+                                    <button
+                                        type="button"
+                                        onclick={() => openPreview(item.label, item.doc.name, item.doc.url)}
+                                        class="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-(--bbp-navy) hover:underline"
+                                    >
+                                        <Eye class="size-3.5" aria-hidden="true" />
+                                        Lihat
+                                    </button>
+                                    <a
+                                        href={item.doc.url}
+                                        class="inline-flex items-center gap-1.5 font-medium text-(--bbp-blue) hover:underline"
+                                    >
+                                        <Download class="size-3.5" aria-hidden="true" />
+                                        {item.doc.name ?? 'Unduh berkas'}
+                                    </a>
+                                </div>
                             {/if}
                             {#if item.doc.note}
                                 <p class="rounded bg-rose-50 px-2.5 py-1.5 text-xs text-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
@@ -369,13 +406,28 @@
                         Pengirim: {registration.payment.sender_name ?? '-'} ({registration.payment.bank_name ?? '-'}) ·
                         Tanggal: {registration.payment.transferred_at ?? '-'}
                     </p>
-                    <a
-                        href={registration.payment.proof_url}
-                        class="inline-flex items-center gap-1.5 text-xs font-medium text-(--bbp-blue) hover:underline"
-                    >
-                        <Download class="size-3.5" aria-hidden="true" />
-                        Unduh Bukti Transfer ({registration.payment.proof_name ?? 'file'})
-                    </a>
+                    <div class="flex flex-wrap items-center gap-3 text-xs">
+                        <button
+                            type="button"
+                            onclick={() =>
+                                openPreview(
+                                    'Bukti Transfer',
+                                    registration.payment.proof_name,
+                                    registration.payment.proof_url,
+                                )}
+                            class="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-(--bbp-navy) hover:underline"
+                        >
+                            <Eye class="size-3.5" aria-hidden="true" />
+                            Lihat Bukti
+                        </button>
+                        <a
+                            href={registration.payment.proof_url}
+                            class="inline-flex items-center gap-1.5 font-medium text-(--bbp-blue) hover:underline"
+                        >
+                            <Download class="size-3.5" aria-hidden="true" />
+                            Unduh Bukti Transfer ({registration.payment.proof_name ?? 'file'})
+                        </a>
+                    </div>
                 </section>
             {/if}
         </div>
@@ -426,3 +478,10 @@
         </aside>
     </div>
 </div>
+
+<FilePreviewDialog
+    bind:open={previewOpen}
+    title={previewDoc.title}
+    fileName={previewDoc.fileName}
+    url={previewDoc.url}
+/>

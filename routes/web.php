@@ -58,6 +58,7 @@ Route::middleware(['auth', 'verified', 'peserta'])
             Route::get('pendaftaran/baru', [PesertaRegistrationController::class, 'create'])->name('registrations.create');
             Route::post('pendaftaran', [PesertaRegistrationController::class, 'store'])->name('registrations.store');
             Route::get('pendaftaran/{registration}', [PesertaRegistrationController::class, 'show'])->name('registrations.show');
+            Route::get('pendaftaran/{registration}/kwitansi', [PesertaRegistrationController::class, 'receipt'])->name('registrations.receipt');
             Route::post('pendaftaran/{registration}/resubmit', [PesertaRegistrationController::class, 'resubmit'])->name('registrations.resubmit');
             Route::post('pendaftaran/{registration}/payment', [PesertaRegistrationController::class, 'uploadPayment'])->name('registrations.payment');
 
