@@ -1,0 +1,35 @@
+# BBP Academy (Berkah Bina Prestasi)
+
+> Lembaga kursus komputer, desain grafis, IoT, robotik, dan keterampilan digital untuk pelajar dan umum (minimal usia 9 tahun / Kelas 4 SD). Mengusung motto "Investasi Terjangkau, Pelayanan Ramah dan Kualitas Terjamin" dengan garansi dibimbing sampai bisa.
+
+BBP Academy berlokasi di Perumahan Mutiara Gading City, Cluster Manhattan, Blok M 10 No 19, Desa Setia Asih, Kecamatan Tarumajaya, Kabupaten Bekasi, Jawa Barat 17215 (Nomor Ijin: PM.06.04/191/SA/VIII/2025).
+
+## Program Utama
+
+- Office & Google Workspace (8 pertemuan): Microsoft Word, Excel Dashboard, dan Google Workspace berbasis proyek nyata.
+- Desain Grafis Canva (8 pertemuan): Pembuatan 20 karya portofolio desain grafis dan video promosi digital.
+- IoT ESP32 & Robotik Arduino (12 pertemuan): Praktik elektronika, smart home, sensor IoT, coding Arduino, dan simulasi turnamen.
+
+Dokumen kelulusan peserta meliputi Sertifikat Kelulusan, Transkrip Nilai, dan Portofolio Karya.
+
+## Halaman Utama
+
+- [Beranda](https://bbpac.com/): Informasi ringkas program, promo gelombang aktif, dan pendaftaran.
+- [Kelas](https://bbpac.com/kelas): Daftar paket kursus, ringkasan materi, dan investasi biaya.
+- [Jadwal](https://bbpac.com/jadwal): Jadwal dan timeline gelombang kursus.
+- [Tentang](https://bbpac.com/tentang): Profil lembaga, izin resmi, dan keunggulan BBP Academy.
+- [Berita](https://bbpac.com/berita): Artikel, informasi kegiatan, dan pengumuman terbaru.
+- [FAQ](https://bbpac.com/faq): Pertanyaan yang sering diajukan seputar pendaftaran, biaya, jadwal, dan pelaksanaan kelas.
+
+## Kontak Resmi
+
+- Website: https://bbpac.com / https://bbp.ac.id
+- WhatsApp / Telepon: 0812 8592 3969 (https://wa.me/6281285923969)
+- Email: info.bbpac@gmail.com
+- Instagram: @bbp.academy (https://instagram.com/bbp.academy)
+- Jam Layanan: Senin - Sabtu, 07.30 - 17.30 WIB
+
+## Legal
+
+- [Kebijakan Privasi](https://bbpac.com/privacy-policy): Penjelasan pengumpulan, penggunaan, penyimpanan, dan perlindungan data pribadi pengguna.
+- [Syarat & Ketentuan](https://bbpac.com/terms-of-service): Ketentuan penggunaan situs web, akun pengguna, pendaftaran, dan hak kekayaan intelektual.
