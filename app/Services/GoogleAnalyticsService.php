@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -11,6 +12,8 @@ class GoogleAnalyticsService
     private const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 
     private const DATA_API_BASE = 'https://analyticsdata.googleapis.com/v1beta';
+
+    private const REFRESH_COOLDOWN_SECONDS = 300;
 
     /**
      * @return array{
@@ -128,9 +131,20 @@ class GoogleAnalyticsService
         $cacheKey = "ga4:report:{$propertyId}:{$normalizedRange}";
         $cacheTtl = max(60, (int) config('services.ga4.cache_ttl', 900));
 
-        if (! $forceRefresh && Cache::has($cacheKey)) {
-            $cached = Cache::get($cacheKey);
-            if (is_array($cached)) {
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached)) {
+            $shouldUseCache = ! $forceRefresh;
+
+            if ($forceRefresh && ! empty($cached['fetchedAt']) && is_string($cached['fetchedAt'])) {
+                try {
+                    $cacheAgeSeconds = Carbon::parse($cached['fetchedAt'])->diffInSeconds(now());
+                    $shouldUseCache = $cacheAgeSeconds <= self::REFRESH_COOLDOWN_SECONDS;
+                } catch (\Throwable) {
+                    $shouldUseCache = false;
+                }
+            }
+
+            if ($shouldUseCache) {
                 return [
                     'range' => $normalizedRange,
                     'startDate' => (string) ($cached['startDate'] ?? ''),
