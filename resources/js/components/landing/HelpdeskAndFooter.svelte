@@ -192,14 +192,28 @@
         </div>
 
         <div
-            class="mt-8 flex flex-col justify-between gap-2 border-t border-(--bbp-border) pt-6 text-xs sm:flex-row"
+            class="mt-8 flex flex-col justify-between gap-3 border-t border-(--bbp-border) pt-6 text-xs sm:flex-row sm:items-center"
         >
             <span>
                 &copy; {new Date().getFullYear()} {brand.shortName} ({brand.name}).
             </span>
-            <span class="text-(--bbp-text)">
-                {brand.permitNumber}
-            </span>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <Link
+                    href="/privacy-policy"
+                    class="hover:text-(--bbp-navy) hover:underline"
+                >
+                    Kebijakan Privasi
+                </Link>
+                <Link
+                    href="/terms-of-service"
+                    class="hover:text-(--bbp-navy) hover:underline"
+                >
+                    Syarat &amp; Ketentuan
+                </Link>
+                <span class="text-(--bbp-text)">
+                    {brand.permitNumber}
+                </span>
+            </div>
         </div>
     </div>
 </footer>

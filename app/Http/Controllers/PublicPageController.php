@@ -70,4 +70,18 @@ class PublicPageController extends Controller
             'landingContent' => $this->landingContent->getPublicContent(),
         ]);
     }
+
+    public function privacyPolicy(): Response
+    {
+        return Inertia::render('public/PrivacyPolicy', [
+            'landingContent' => $this->landingContent->getPublicContent(),
+        ]);
+    }
+
+    public function termsOfService(): Response
+    {
+        return Inertia::render('public/TermsOfService', [
+            'landingContent' => $this->landingContent->getPublicContent(),
+        ]);
+    }
 }

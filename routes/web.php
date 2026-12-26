@@ -31,6 +31,8 @@ Route::get('tentang', [PublicPageController::class, 'about'])->name('about.index
 Route::get('berita', [PublicPageController::class, 'blog'])->name('berita.index');
 Route::get('berita/{slug}', [BlogController::class, 'show'])->name('berita.show');
 Route::get('faq', [PublicPageController::class, 'faq'])->name('faq.index');
+Route::get('privacy-policy', [PublicPageController::class, 'privacyPolicy'])->name('privacy.index');
+Route::get('terms-of-service', [PublicPageController::class, 'termsOfService'])->name('terms.index');
 
 Route::middleware('guest')->group(function () {
     Route::prefix('auth/google')->name('auth.google.')->group(function () {
