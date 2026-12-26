@@ -77,7 +77,7 @@
             <div class="md:col-span-5">
                 <div class="flex items-center gap-3">
                     <img
-                        src="/logo.webp"
+                        src="/logo-sm.webp"
                         alt="Logo BBP Academy Berkah Bina Prestasi"
                         width="72"
                         height="44"

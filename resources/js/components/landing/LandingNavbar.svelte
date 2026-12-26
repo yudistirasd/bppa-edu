@@ -60,7 +60,7 @@
             class="flex min-h-11 items-center gap-3 rounded-md pr-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
         >
             <img
-                src="/logo.webp"
+                src="/logo-sm.webp"
                 alt="Logo Berkah Bina Prestasi Academy"
                 width="66"
                 height="40"
