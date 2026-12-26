@@ -62,6 +62,8 @@
             <img
                 src="/logo.webp"
                 alt="Logo Berkah Bina Prestasi Academy"
+                width="66"
+                height="40"
                 class="h-10 w-auto rounded bg-white p-0.5 object-contain"
             />
             <div class="leading-tight">

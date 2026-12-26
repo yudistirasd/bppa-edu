@@ -81,6 +81,8 @@
                         src={slide.image}
                         alt=""
                         aria-hidden="true"
+                        fetchpriority={idx === 0 ? 'high' : 'auto'}
+                        loading={idx === 0 ? 'eager' : 'lazy'}
                         class="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover object-center opacity-85 blur-2xl"
                     />
                     {#if bannerHref}
@@ -93,6 +95,8 @@
                             <img
                                 src={slide.image}
                                 alt={slide.imageAlt || slide.tag || 'Banner promosi BBP Academy'}
+                                fetchpriority={idx === 0 ? 'high' : 'auto'}
+                                loading={idx === 0 ? 'eager' : 'lazy'}
                                 class="h-full w-full object-contain object-center"
                             />
                         </Link>
@@ -100,6 +104,8 @@
                         <img
                             src={slide.image}
                             alt={slide.imageAlt || slide.tag || 'Banner promosi BBP Academy'}
+                            fetchpriority={idx === 0 ? 'high' : 'auto'}
+                            loading={idx === 0 ? 'eager' : 'lazy'}
                             class="relative z-10 h-full w-full object-contain object-center"
                         />
                     {/if}
@@ -110,6 +116,8 @@
                         src="/images/hero-academy.jpg"
                         alt=""
                         aria-hidden="true"
+                        fetchpriority={idx === 0 ? 'high' : 'auto'}
+                        loading={idx === 0 ? 'eager' : 'lazy'}
                         class="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-30"
                     />
                     <div
@@ -297,7 +305,7 @@
         <div
             role="tablist"
             aria-label="Pilih sorotan program"
-            class="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full bg-black/35 px-3 py-1.5 backdrop-blur-sm"
+            class="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 rounded-full bg-black/35 px-2 py-0.5 backdrop-blur-sm"
         >
             {#each slides as slide, idx (slide.id)}
                 <button
@@ -306,11 +314,15 @@
                     aria-selected={idx === currentSlideIndex}
                     aria-label={`Slide ${idx + 1}: ${slide.imageAlt || slide.tag || 'Banner'}`}
                     onclick={() => (currentSlideIndex = idx)}
-                    class="h-2 cursor-pointer rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white {idx ===
-                    currentSlideIndex
-                        ? 'w-7 bg-amber-400'
-                        : 'w-2 bg-white/50 hover:bg-white/80'}"
-                ></button>
+                    class="inline-flex min-h-6 min-w-6 cursor-pointer items-center justify-center rounded-full px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                >
+                    <span
+                        class="block h-2 rounded-full transition-all duration-300 {idx ===
+                        currentSlideIndex
+                            ? 'w-7 bg-amber-400'
+                            : 'w-2 bg-white/50 hover:bg-white/80'}"
+                    ></span>
+                </button>
             {/each}
         </div>
     {/if}

@@ -79,6 +79,8 @@
                     <img
                         src="/logo.webp"
                         alt="Logo BBP Academy Berkah Bina Prestasi"
+                        width="72"
+                        height="44"
                         class="h-11 w-auto rounded bg-white p-0.5 object-contain"
                     />
                     <div>
@@ -168,12 +170,12 @@
                 <p class="font-bold text-(--bbp-text)">
                     Navigasi &amp; Portal
                 </p>
-                <ul class="mt-3 grid grid-cols-2 gap-1.5 text-xs">
+                <ul class="mt-3 grid grid-cols-2 gap-1 text-xs">
                     {#each navItems as item (item.href)}
                         <li>
                             <Link
                                 href={item.href}
-                                class="inline-flex min-h-11 items-center hover:text-(--bbp-navy) hover:underline md:min-h-0"
+                                class="inline-flex min-h-11 items-center hover:text-(--bbp-navy) hover:underline md:min-h-6"
                             >
                                 {item.label}
                             </Link>
@@ -183,7 +185,7 @@
                 <div class="mt-4 flex flex-col gap-1.5 border-t border-(--bbp-border) pt-3 text-xs font-semibold">
                     <Link
                         href={toUrl(login())}
-                        class="inline-flex min-h-11 items-center text-(--bbp-navy) hover:underline md:min-h-0"
+                        class="inline-flex min-h-11 items-center text-(--bbp-navy) hover:underline md:min-h-6"
                     >
                         Masuk / Daftar
                     </Link>
