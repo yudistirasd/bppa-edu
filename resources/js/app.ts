@@ -6,7 +6,7 @@ import { initializeAnalytics } from '@/lib/analytics';
 import { initializeFlashToast } from '@/lib/flash-toast';
 import { initializeTheme } from '@/lib/theme.svelte';
 
-const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
+const appName = import.meta.env.VITE_APP_NAME || 'BBP Academy';
 
 void createInertiaApp({
     title: (title) => (title ? `${title} - ${appName}` : appName),

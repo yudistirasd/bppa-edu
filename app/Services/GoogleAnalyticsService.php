@@ -8,8 +8,6 @@ use RuntimeException;
 
 class GoogleAnalyticsService
 {
-    private const SCOPE = 'https://www.googleapis.com/auth/analytics.readonly';
-
     private const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 
     private const DATA_API_BASE = 'https://analyticsdata.googleapis.com/v1beta';
@@ -21,7 +19,6 @@ class GoogleAnalyticsService
      *     measurementId: string|null,
      *     propertyId: string|null,
      *     credentialsFound: bool,
-     *     serviceAccountEmail: string|null,
      *     excludeAdmin: bool,
      *     cacheTtl: int
      * }
@@ -30,7 +27,7 @@ class GoogleAnalyticsService
     {
         $measurementId = $this->getMeasurementId();
         $propertyId = $this->getPropertyId();
-        $credentials = $this->loadCredentials();
+        $credentials = $this->loadOAuthCredentials();
 
         return [
             'trackingConfigured' => $measurementId !== null,
@@ -38,7 +35,6 @@ class GoogleAnalyticsService
             'measurementId' => $measurementId,
             'propertyId' => $propertyId,
             'credentialsFound' => $credentials !== null,
-            'serviceAccountEmail' => $credentials['client_email'] ?? null,
             'excludeAdmin' => (bool) config('services.ga4.exclude_admin', true),
             'cacheTtl' => max(60, (int) config('services.ga4.cache_ttl', 900)),
         ];
@@ -112,16 +108,21 @@ class GoogleAnalyticsService
      */
     public function getDashboardReport(string $range = '7d', bool $forceRefresh = false): array
     {
-        $normalizedRange = '7d';
+        $rangeMap = [
+            '7d' => '6daysAgo',
+            '14d' => '13daysAgo',
+            '30d' => '29daysAgo',
+        ];
+        $normalizedRange = array_key_exists($range, $rangeMap) ? $range : '7d';
 
         $propertyId = $this->getPropertyId();
         if ($propertyId === null) {
             throw new RuntimeException('GA4_PROPERTY_ID belum diatur di file .env.');
         }
 
-        $credentials = $this->loadCredentials();
+        $credentials = $this->loadOAuthCredentials();
         if ($credentials === null) {
-            throw new RuntimeException('File Service Account JSON GA4 belum ditemukan atau formatnya tidak valid.');
+            throw new RuntimeException('Kredensial OAuth2 GA4 (GA4_OAUTH_CLIENT_ID/GOOGLE_CLIENT_ID, GA4_OAUTH_CLIENT_SECRET/GOOGLE_CLIENT_SECRET, dan GA4_OAUTH_REFRESH_TOKEN) belum lengkap di file .env.');
         }
 
         $cacheKey = "ga4:report:{$propertyId}:{$normalizedRange}";
@@ -147,104 +148,112 @@ class GoogleAnalyticsService
             }
         }
 
-        $startDate = '6daysAgo';
+        $startDate = $rangeMap[$normalizedRange];
         $endDate = 'today';
 
         $accessToken = $this->getAccessToken($credentials, $forceRefresh);
 
-        $response = Http::withToken($accessToken)
-            ->timeout(20)
-            ->acceptJson()
-            ->post(self::DATA_API_BASE."/properties/{$propertyId}:batchRunReports", [
-                'requests' => [
-                    [
-                        'dateRanges' => [['startDate' => $startDate, 'endDate' => $endDate]],
-                        'metrics' => [
-                            ['name' => 'activeUsers'],
-                            ['name' => 'newUsers'],
-                            ['name' => 'sessions'],
-                            ['name' => 'screenPageViews'],
-                            ['name' => 'averageSessionDuration'],
-                            ['name' => 'engagementRate'],
-                            ['name' => 'bounceRate'],
-                        ],
-                    ],
-                    [
-                        'dateRanges' => [['startDate' => $startDate, 'endDate' => $endDate]],
-                        'dimensions' => [['name' => 'date']],
-                        'metrics' => [
-                            ['name' => 'activeUsers'],
-                            ['name' => 'sessions'],
-                            ['name' => 'screenPageViews'],
-                        ],
-                        'orderBys' => [
-                            ['dimension' => ['dimensionName' => 'date']],
-                        ],
-                    ],
-                    [
-                        'dateRanges' => [['startDate' => $startDate, 'endDate' => $endDate]],
-                        'dimensions' => [
-                            ['name' => 'pagePath'],
-                            ['name' => 'pageTitle'],
-                        ],
-                        'metrics' => [
-                            ['name' => 'screenPageViews'],
-                            ['name' => 'activeUsers'],
-                        ],
-                        'orderBys' => [
-                            ['metric' => ['metricName' => 'screenPageViews'], 'desc' => true],
-                        ],
-                        'limit' => 10,
-                    ],
-                    [
-                        'dateRanges' => [['startDate' => $startDate, 'endDate' => $endDate]],
-                        'dimensions' => [['name' => 'sessionDefaultChannelGroup']],
-                        'metrics' => [
-                            ['name' => 'sessions'],
-                            ['name' => 'activeUsers'],
-                        ],
-                        'orderBys' => [
-                            ['metric' => ['metricName' => 'sessions'], 'desc' => true],
-                        ],
-                        'limit' => 8,
-                    ],
-                    [
-                        'dateRanges' => [['startDate' => $startDate, 'endDate' => $endDate]],
-                        'dimensions' => [['name' => 'deviceCategory']],
-                        'metrics' => [
-                            ['name' => 'activeUsers'],
-                            ['name' => 'sessions'],
-                        ],
-                        'orderBys' => [
-                            ['metric' => ['metricName' => 'activeUsers'], 'desc' => true],
-                        ],
-                        'limit' => 5,
-                    ],
-                    [
-                        'dateRanges' => [['startDate' => $startDate, 'endDate' => $endDate]],
-                        'dimensions' => [
-                            ['name' => 'city'],
-                            ['name' => 'country'],
-                        ],
-                        'metrics' => [
-                            ['name' => 'activeUsers'],
-                            ['name' => 'sessions'],
-                        ],
-                        'orderBys' => [
-                            ['metric' => ['metricName' => 'activeUsers'], 'desc' => true],
-                        ],
-                        'limit' => 8,
-                    ],
+        $reportRequests = [
+            [
+                'dateRanges' => [['startDate' => $startDate, 'endDate' => $endDate]],
+                'metrics' => [
+                    ['name' => 'activeUsers'],
+                    ['name' => 'newUsers'],
+                    ['name' => 'sessions'],
+                    ['name' => 'screenPageViews'],
+                    ['name' => 'averageSessionDuration'],
+                    ['name' => 'engagementRate'],
+                    ['name' => 'bounceRate'],
                 ],
-            ]);
-
-        if (! $response->successful()) {
-            $message = (string) ($response->json('error.message') ?? $response->body());
-            throw new RuntimeException("Gagal mengambil data GA4 API (HTTP {$response->status()}): {$message}");
-        }
+            ],
+            [
+                'dateRanges' => [['startDate' => $startDate, 'endDate' => $endDate]],
+                'dimensions' => [['name' => 'date']],
+                'metrics' => [
+                    ['name' => 'activeUsers'],
+                    ['name' => 'sessions'],
+                    ['name' => 'screenPageViews'],
+                ],
+                'orderBys' => [
+                    ['dimension' => ['dimensionName' => 'date']],
+                ],
+            ],
+            [
+                'dateRanges' => [['startDate' => $startDate, 'endDate' => $endDate]],
+                'dimensions' => [
+                    ['name' => 'pagePath'],
+                    ['name' => 'pageTitle'],
+                ],
+                'metrics' => [
+                    ['name' => 'screenPageViews'],
+                    ['name' => 'activeUsers'],
+                ],
+                'orderBys' => [
+                    ['metric' => ['metricName' => 'screenPageViews'], 'desc' => true],
+                ],
+                'limit' => 10,
+            ],
+            [
+                'dateRanges' => [['startDate' => $startDate, 'endDate' => $endDate]],
+                'dimensions' => [['name' => 'sessionDefaultChannelGroup']],
+                'metrics' => [
+                    ['name' => 'sessions'],
+                    ['name' => 'activeUsers'],
+                ],
+                'orderBys' => [
+                    ['metric' => ['metricName' => 'sessions'], 'desc' => true],
+                ],
+                'limit' => 8,
+            ],
+            [
+                'dateRanges' => [['startDate' => $startDate, 'endDate' => $endDate]],
+                'dimensions' => [['name' => 'deviceCategory']],
+                'metrics' => [
+                    ['name' => 'activeUsers'],
+                    ['name' => 'sessions'],
+                ],
+                'orderBys' => [
+                    ['metric' => ['metricName' => 'activeUsers'], 'desc' => true],
+                ],
+                'limit' => 5,
+            ],
+            [
+                'dateRanges' => [['startDate' => $startDate, 'endDate' => $endDate]],
+                'dimensions' => [
+                    ['name' => 'city'],
+                    ['name' => 'country'],
+                ],
+                'metrics' => [
+                    ['name' => 'activeUsers'],
+                    ['name' => 'sessions'],
+                ],
+                'orderBys' => [
+                    ['metric' => ['metricName' => 'activeUsers'], 'desc' => true],
+                ],
+                'limit' => 8,
+            ],
+        ];
 
         /** @var list<array<string, mixed>> $reports */
-        $reports = $response->json('reports', []);
+        $reports = [];
+
+        foreach (array_chunk($reportRequests, 5) as $chunk) {
+            $response = Http::withToken($accessToken)
+                ->timeout(20)
+                ->acceptJson()
+                ->post(self::DATA_API_BASE."/properties/{$propertyId}:batchRunReports", [
+                    'requests' => $chunk,
+                ]);
+
+            if (! $response->successful()) {
+                $message = (string) ($response->json('error.message') ?? $response->body());
+                throw new RuntimeException("Gagal mengambil data GA4 API (HTTP {$response->status()}): {$message}");
+            }
+
+            /** @var list<array<string, mixed>> $batchReports */
+            $batchReports = $response->json('reports', []);
+            $reports = array_merge($reports, $batchReports);
+        }
 
         $overviewRow = $reports[0]['rows'][0]['metricValues'] ?? [];
         $overview = [
@@ -359,66 +368,31 @@ class GoogleAnalyticsService
     }
 
     /**
-     * @return array{client_email: string, private_key: string, token_uri?: string}|null
+     * @return array{client_id: string, client_secret: string, refresh_token: string}|null
      */
-    private function loadCredentials(): ?array
+    private function loadOAuthCredentials(): ?array
     {
-        $configured = trim((string) config('services.ga4.service_account_json', ''));
-        if ($configured === '') {
-            return null;
-        }
+        $clientId = trim((string) (config('services.ga4.oauth_client_id') ?: config('services.google.client_id', '')));
+        $clientSecret = trim((string) (config('services.ga4.oauth_client_secret') ?: config('services.google.client_secret', '')));
+        $refreshToken = trim((string) config('services.ga4.oauth_refresh_token', ''));
 
-        $rawJson = null;
-
-        if (str_starts_with($configured, '{')) {
-            $rawJson = $configured;
-        } else {
-            $candidatePath = str_starts_with($configured, '/')
-                || (strlen($configured) >= 3 && ctype_alpha($configured[0]) && $configured[1] === ':')
-                ? $configured
-                : base_path($configured);
-
-            if (is_file($candidatePath) && is_readable($candidatePath)) {
-                $contents = file_get_contents($candidatePath);
-                $rawJson = $contents !== false ? $contents : null;
-            } else {
-                $decoded = base64_decode($configured, true);
-                if ($decoded !== false && str_starts_with(trim($decoded), '{')) {
-                    $rawJson = $decoded;
-                }
-            }
-        }
-
-        if ($rawJson === null) {
-            return null;
-        }
-
-        $data = json_decode($rawJson, true);
-        if (
-            ! is_array($data)
-            || empty($data['client_email'])
-            || empty($data['private_key'])
-            || ! is_string($data['client_email'])
-            || ! is_string($data['private_key'])
-        ) {
+        if ($clientId === '' || $clientSecret === '' || $refreshToken === '') {
             return null;
         }
 
         return [
-            'client_email' => $data['client_email'],
-            'private_key' => $data['private_key'],
-            'token_uri' => isset($data['token_uri']) && is_string($data['token_uri'])
-                ? $data['token_uri']
-                : self::TOKEN_URL,
+            'client_id' => $clientId,
+            'client_secret' => $clientSecret,
+            'refresh_token' => $refreshToken,
         ];
     }
 
     /**
-     * @param  array{client_email: string, private_key: string, token_uri?: string}  $credentials
+     * @param  array{client_id: string, client_secret: string, refresh_token: string}  $credentials
      */
     private function getAccessToken(array $credentials, bool $forceRefresh = false): string
     {
-        $cacheKey = 'ga4:oauth_token:'.md5($credentials['client_email']);
+        $cacheKey = 'ga4:oauth_token:'.md5($credentials['client_id'].'|'.$credentials['refresh_token']);
 
         if (! $forceRefresh) {
             $cached = Cache::get($cacheKey);
@@ -427,37 +401,13 @@ class GoogleAnalyticsService
             }
         }
 
-        $now = time();
-        $tokenUri = $credentials['token_uri'] ?? self::TOKEN_URL;
-
-        $header = $this->base64UrlEncode((string) json_encode([
-            'alg' => 'RS256',
-            'typ' => 'JWT',
-        ]));
-
-        $claims = $this->base64UrlEncode((string) json_encode([
-            'iss' => $credentials['client_email'],
-            'scope' => self::SCOPE,
-            'aud' => $tokenUri,
-            'exp' => $now + 3600,
-            'iat' => $now,
-        ]));
-
-        $unsignedJwt = "{$header}.{$claims}";
-        $signature = '';
-
-        $signed = openssl_sign($unsignedJwt, $signature, $credentials['private_key'], OPENSSL_ALGO_SHA256);
-        if (! $signed) {
-            throw new RuntimeException('Gagal menandatangani JWT untuk autentikasi Google Analytics.');
-        }
-
-        $assertion = "{$unsignedJwt}.".$this->base64UrlEncode($signature);
-
         $response = Http::asForm()
             ->timeout(15)
-            ->post($tokenUri, [
-                'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer',
-                'assertion' => $assertion,
+            ->post(self::TOKEN_URL, [
+                'client_id' => $credentials['client_id'],
+                'client_secret' => $credentials['client_secret'],
+                'refresh_token' => $credentials['refresh_token'],
+                'grant_type' => 'refresh_token',
             ]);
 
         if (! $response->successful()) {
@@ -474,10 +424,5 @@ class GoogleAnalyticsService
         Cache::put($cacheKey, $token, $expiresIn);
 
         return $token;
-    }
-
-    private function base64UrlEncode(string $value): string
-    {
-        return rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
     }
 }

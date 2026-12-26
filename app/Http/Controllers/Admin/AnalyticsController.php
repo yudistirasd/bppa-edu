@@ -13,7 +13,10 @@ class AnalyticsController extends Controller
 {
     public function index(Request $request, GoogleAnalyticsService $analytics): Response
     {
-        $range = '7d';
+        $requestedRange = (string) $request->query('range', '7d');
+        $range = in_array($requestedRange, ['7d', '14d', '30d'], true)
+            ? $requestedRange
+            : '7d';
         $forceRefresh = $request->boolean('refresh');
 
         $status = $analytics->getStatus();

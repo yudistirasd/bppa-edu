@@ -19,19 +19,29 @@
     import { router } from '@inertiajs/svelte';
     import Activity from '@lucide/svelte/icons/activity';
     import AlertCircle from '@lucide/svelte/icons/alert-circle';
+    import ArrowDown from '@lucide/svelte/icons/arrow-down';
+    import ArrowUp from '@lucide/svelte/icons/arrow-up';
     import BarChart3 from '@lucide/svelte/icons/bar-chart-3';
     import Clock from '@lucide/svelte/icons/clock';
+    import ExternalLink from '@lucide/svelte/icons/external-link';
     import Eye from '@lucide/svelte/icons/eye';
     import Globe from '@lucide/svelte/icons/globe';
     import Laptop from '@lucide/svelte/icons/laptop';
     import MapPin from '@lucide/svelte/icons/map-pin';
     import MousePointerClick from '@lucide/svelte/icons/mouse-pointer-click';
     import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+    import Search from '@lucide/svelte/icons/search';
     import Smartphone from '@lucide/svelte/icons/smartphone';
     import Tablet from '@lucide/svelte/icons/tablet';
     import UserPlus from '@lucide/svelte/icons/user-plus';
     import Users from '@lucide/svelte/icons/users';
+    import X from '@lucide/svelte/icons/x';
     import AppHead from '@/components/AppHead.svelte';
+
+    type RangeKey = '7d' | '14d' | '30d';
+    type ChartMetric = 'pageViews' | 'sessions' | 'activeUsers';
+    type PageSortKey = 'views' | 'users';
+    type SortDirection = 'asc' | 'desc';
 
     interface AnalyticsStatus {
         trackingConfigured: boolean;
@@ -83,7 +93,7 @@
     }
 
     interface AnalyticsReport {
-        range: '7d';
+        range: RangeKey;
         startDate: string;
         endDate: string;
         fetchedAt: string;
@@ -104,22 +114,41 @@
         error = null,
     }: {
         status: AnalyticsStatus;
-        range?: '7d';
+        range?: RangeKey;
         report?: AnalyticsReport | null;
         error?: string | null;
     } = $props();
 
-    type ChartMetric = 'pageViews' | 'sessions' | 'activeUsers';
-
     let chartMetric = $state<ChartMetric>('pageViews');
     let isLoading = $state(false);
     let hoveredIndex = $state<number | null>(null);
+    let selectedIndex = $state<number | null>(null);
+    let pageSearch = $state('');
+    let pageSortKey = $state<PageSortKey>('views');
+    let pageSortDir = $state<SortDirection>('desc');
+    let selectedDevice = $state<string | null>(null);
 
-    const chartMetricOptions: Array<{ value: ChartMetric; label: string }> = [
-        { value: 'pageViews', label: 'Tayangan' },
-        { value: 'sessions', label: 'Sesi' },
-        { value: 'activeUsers', label: 'Pengunjung' },
+    const rangeOptions: Array<{ value: RangeKey; label: string }> = [
+        { value: '7d', label: '7 Hari' },
+        { value: '14d', label: '14 Hari' },
+        { value: '30d', label: '30 Hari' },
     ];
+
+    const chartMetricOptions: Array<{
+        value: ChartMetric;
+        label: string;
+        unit: string;
+    }> = [
+        { value: 'pageViews', label: 'Tayangan', unit: 'tayangan' },
+        { value: 'sessions', label: 'Sesi', unit: 'sesi' },
+        { value: 'activeUsers', label: 'Pengunjung', unit: 'pengunjung' },
+    ];
+
+    const deviceColors: Record<string, string> = {
+        mobile: 'bg-[#0B3D91] dark:bg-sky-400',
+        desktop: 'bg-emerald-500 dark:bg-emerald-400',
+        tablet: 'bg-amber-500 dark:bg-amber-400',
+    };
 
     const formatNumber = (value: number): string =>
         new Intl.NumberFormat('id-ID').format(value);
@@ -145,6 +174,23 @@
         }
     };
 
+    const formatFullDate = (rawDate: string): string => {
+        if (rawDate.length !== 8) return rawDate;
+        const year = Number(rawDate.slice(0, 4));
+        const month = Number(rawDate.slice(4, 6)) - 1;
+        const day = Number(rawDate.slice(6, 8));
+        try {
+            return new Intl.DateTimeFormat('id-ID', {
+                weekday: 'short',
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+            }).format(new Date(year, month, day));
+        } catch {
+            return rawDate;
+        }
+    };
+
     const deviceLabel = (device: string): string => {
         switch (device.toLowerCase()) {
             case 'desktop':
@@ -158,12 +204,58 @@
         }
     };
 
+    const deviceColorClass = (device: string): string =>
+        deviceColors[device.toLowerCase()] ?? 'bg-slate-400 dark:bg-slate-500';
+
+    const activeMetricMeta = $derived(
+        chartMetricOptions.find((m) => m.value === chartMetric) ??
+            chartMetricOptions[0],
+    );
+
     const maxTrendValue = $derived.by(() => {
         if (!report || report.dailyTrend.length === 0) {
             return 1;
         }
         const values = report.dailyTrend.map((item) => item[chartMetric]);
         return Math.max(1, ...values);
+    });
+
+    const trendTotal = $derived.by(() => {
+        if (!report || report.dailyTrend.length === 0) {
+            return 0;
+        }
+        return report.dailyTrend.reduce(
+            (sum, item) => sum + item[chartMetric],
+            0,
+        );
+    });
+
+    const trendAverage = $derived.by(() => {
+        if (!report || report.dailyTrend.length === 0) {
+            return 0;
+        }
+        return Math.round(trendTotal / report.dailyTrend.length);
+    });
+
+    const activeDay = $derived.by(() => {
+        if (!report || report.dailyTrend.length === 0) {
+            return null;
+        }
+        const idx = hoveredIndex ?? selectedIndex;
+        if (idx === null || idx < 0 || idx >= report.dailyTrend.length) {
+            return null;
+        }
+        return report.dailyTrend[idx];
+    });
+
+    const totalSourceSessions = $derived.by(() => {
+        if (!report || report.trafficSources.length === 0) {
+            return 1;
+        }
+        return Math.max(
+            1,
+            report.trafficSources.reduce((acc, s) => acc + s.sessions, 0),
+        );
     });
 
     const maxSourceSessions = $derived.by(() => {
@@ -183,25 +275,114 @@
         );
     });
 
+    const totalLocationUsers = $derived.by(() => {
+        if (!report || report.locations.length === 0) {
+            return 1;
+        }
+        return Math.max(
+            1,
+            report.locations.reduce((acc, item) => acc + item.users, 0),
+        );
+    });
+
+    const filteredTopPages = $derived.by(() => {
+        if (!report) return [];
+        const query = pageSearch.trim().toLowerCase();
+        const items = query
+            ? report.topPages.filter(
+                  (p) =>
+                      p.title.toLowerCase().includes(query) ||
+                      p.path.toLowerCase().includes(query),
+              )
+            : [...report.topPages];
+
+        items.sort((a, b) => {
+            const diff = a[pageSortKey] - b[pageSortKey];
+            return pageSortDir === 'asc' ? diff : -diff;
+        });
+
+        return items;
+    });
+
     const labelStep = $derived.by(() => {
         const count = report?.dailyTrend.length ?? 0;
         if (count <= 10) return 1;
-        if (count <= 31) return 5;
-        return 14;
+        if (count <= 16) return 2;
+        return 5;
     });
 
-    function refreshReport(): void {
+    const chartWidth = 640;
+    const chartHeight = 200;
+    const chartPadTop = 14;
+    const chartPadBottom = 10;
+    const chartInnerHeight = chartHeight - chartPadTop - chartPadBottom;
+
+    const linePoints = $derived.by(() => {
+        const items = report?.dailyTrend ?? [];
+        if (items.length === 0) return [];
+        const max = maxTrendValue;
+        const stepX = items.length > 1 ? chartWidth / (items.length - 1) : 0;
+
+        return items.map((item, index) => {
+            const value = item[chartMetric];
+            const x = items.length > 1 ? index * stepX : chartWidth / 2;
+            const y = chartPadTop + chartInnerHeight - (value / max) * chartInnerHeight;
+            return { x, y, value, item, index };
+        });
+    });
+
+    const linePath = $derived.by(() => {
+        if (linePoints.length === 0) return '';
+        return linePoints
+            .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
+            .join(' ');
+    });
+
+    const areaPath = $derived.by(() => {
+        if (linePoints.length === 0) return '';
+        const baseY = chartPadTop + chartInnerHeight;
+        const first = linePoints[0];
+        const last = linePoints[linePoints.length - 1];
+        return `${linePath} L ${last.x.toFixed(1)} ${baseY.toFixed(1)} L ${first.x.toFixed(1)} ${baseY.toFixed(1)} Z`;
+    });
+
+    function navigateRange(nextRange: RangeKey, forceRefresh = false): void {
+        if (!forceRefresh && nextRange === range) return;
         isLoading = true;
-        router.get(
-            '/admin/analytics',
-            { range, refresh: 1 },
-            {
-                preserveScroll: true,
-                onFinish: () => {
-                    isLoading = false;
-                },
+        hoveredIndex = null;
+        selectedIndex = null;
+        selectedDevice = null;
+
+        const query: { range: RangeKey; refresh?: number } = {
+            range: nextRange,
+        };
+        if (forceRefresh) {
+            query.refresh = 1;
+        }
+
+        router.get('/admin/analytics', query, {
+            preserveScroll: true,
+            onFinish: () => {
+                isLoading = false;
             },
-        );
+        });
+    }
+
+    function toggleSort(key: PageSortKey): void {
+        if (pageSortKey === key) {
+            pageSortDir = pageSortDir === 'desc' ? 'asc' : 'desc';
+        } else {
+            pageSortKey = key;
+            pageSortDir = 'desc';
+        }
+    }
+
+    function toggleDaySelection(index: number): void {
+        selectedIndex = selectedIndex === index ? null : index;
+    }
+
+    function selectMetric(metric: ChartMetric): void {
+        chartMetric = metric;
     }
 </script>
 
@@ -237,21 +418,36 @@
                     Analitik Pengunjung
                 </h1>
                 <p class="max-w-2xl text-sm text-slate-200">
-                    Data disediakan oleh Google Analytics
+                    Data disediakan oleh Google Analytics. Klik kartu metrik
+                    atau titik grafik untuk melihat detail.
                 </p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
-                <span
-                    class="inline-flex h-9 items-center rounded-md border border-white/25 bg-white/10 px-3 text-xs font-semibold text-white"
+                <div
+                    role="group"
+                    aria-label="Rentang waktu laporan"
+                    class="inline-flex rounded-md border border-white/25 bg-white/10 p-0.5"
                 >
-                    7 Hari Terakhir
-                </span>
+                    {#each rangeOptions as option (option.value)}
+                        <button
+                            type="button"
+                            onclick={() => navigateRange(option.value)}
+                            disabled={isLoading}
+                            class="rounded px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-60 {range ===
+                            option.value
+                                ? 'bg-white text-[#0B3D91] shadow-sm'
+                                : 'text-white/90 hover:bg-white/15'}"
+                        >
+                            {option.label}
+                        </button>
+                    {/each}
+                </div>
 
                 {#if status.reportingConfigured}
                     <button
                         type="button"
-                        onclick={refreshReport}
+                        onclick={() => navigateRange(range, true)}
                         disabled={isLoading}
                         class="inline-flex h-9 items-center gap-1.5 rounded-md border border-white/35 bg-white/10 px-3 text-xs font-semibold text-white transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white disabled:opacity-60"
                     >
@@ -302,8 +498,13 @@
             aria-label="Ringkasan metrik pengunjung"
             class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
         >
-            <div
-                class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-4"
+            <button
+                type="button"
+                onclick={() => selectMetric('activeUsers')}
+                class="rounded-xl border bg-(--bbp-surface) p-4 text-left transition-all hover:border-[#0B3D91]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B3D91] {chartMetric ===
+                'activeUsers'
+                    ? 'border-[#0B3D91] ring-2 ring-[#0B3D91]/20 dark:border-sky-400 dark:ring-sky-400/20'
+                    : 'border-(--bbp-border)'}"
             >
                 <div class="flex items-start justify-between gap-3">
                     <p class="text-sm font-medium text-(--bbp-muted)">
@@ -321,9 +522,11 @@
                     {formatNumber(report.overview.activeUsers)}
                 </p>
                 <p class="mt-1 text-xs text-(--bbp-muted)">
-                    Total pengguna unik pada periode ini
+                    {chartMetric === 'activeUsers'
+                        ? 'Sedang ditampilkan di grafik'
+                        : 'Klik untuk lihat tren harian'}
                 </p>
-            </div>
+            </button>
 
             <div
                 class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-4"
@@ -344,12 +547,19 @@
                     {formatNumber(report.overview.newUsers)}
                 </p>
                 <p class="mt-1 text-xs text-(--bbp-muted)">
-                    Kunjungan pertama kali ke website
+                    {report.overview.activeUsers > 0
+                        ? `${Math.round((report.overview.newUsers / report.overview.activeUsers) * 100)}% dari total pengunjung aktif`
+                        : 'Kunjungan pertama kali ke website'}
                 </p>
             </div>
 
-            <div
-                class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-4"
+            <button
+                type="button"
+                onclick={() => selectMetric('sessions')}
+                class="rounded-xl border bg-(--bbp-surface) p-4 text-left transition-all hover:border-sky-500/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B3D91] {chartMetric ===
+                'sessions'
+                    ? 'border-[#0B3D91] ring-2 ring-[#0B3D91]/20 dark:border-sky-400 dark:ring-sky-400/20'
+                    : 'border-(--bbp-border)'}"
             >
                 <div class="flex items-start justify-between gap-3">
                     <p class="text-sm font-medium text-(--bbp-muted)">
@@ -367,12 +577,20 @@
                     {formatNumber(report.overview.sessions)}
                 </p>
                 <p class="mt-1 text-xs text-(--bbp-muted)">
-                    Bounce rate: {report.overview.bounceRate}%
+                    Bounce rate: {report.overview.bounceRate}% ·
+                    {chartMetric === 'sessions'
+                        ? 'Aktif di grafik'
+                        : 'Klik untuk grafik'}
                 </p>
-            </div>
+            </button>
 
-            <div
-                class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-4"
+            <button
+                type="button"
+                onclick={() => selectMetric('pageViews')}
+                class="rounded-xl border bg-(--bbp-surface) p-4 text-left transition-all hover:border-amber-500/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B3D91] {chartMetric ===
+                'pageViews'
+                    ? 'border-[#0B3D91] ring-2 ring-[#0B3D91]/20 dark:border-sky-400 dark:ring-sky-400/20'
+                    : 'border-(--bbp-border)'}"
             >
                 <div class="flex items-start justify-between gap-3">
                     <p class="text-sm font-medium text-(--bbp-muted)">
@@ -390,9 +608,11 @@
                     {formatNumber(report.overview.screenPageViews)}
                 </p>
                 <p class="mt-1 text-xs text-(--bbp-muted)">
-                    Total halaman yang dibuka pengunjung
+                    {chartMetric === 'pageViews'
+                        ? 'Sedang ditampilkan di grafik'
+                        : 'Klik untuk lihat tren harian'}
                 </p>
-            </div>
+            </button>
 
             <div
                 class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-4"
@@ -448,12 +668,19 @@
             class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-5"
         >
             <div
-                class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+                class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
             >
-                <div>
-                    <h2 class="text-base font-bold text-(--bbp-navy)">
-                        Tren Harian
-                    </h2>
+                <div class="space-y-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h2 class="text-base font-bold text-(--bbp-navy)">
+                            Tren Harian
+                        </h2>
+                        <span
+                            class="rounded-full bg-(--bbp-bg) px-2 py-0.5 text-[11px] font-medium text-(--bbp-muted) tabular-nums"
+                        >
+                            Rata-rata {formatNumber(trendAverage)} {activeMetricMeta.unit}/hari
+                        </span>
+                    </div>
                     <p class="text-xs text-(--bbp-muted)">
                         Diperbarui {formatTimestamp(report.fetchedAt)}
                         {#if report.fromCache}
@@ -468,8 +695,8 @@
                     {#each chartMetricOptions as metric (metric.value)}
                         <button
                             type="button"
-                            onclick={() => (chartMetric = metric.value)}
-                            class="rounded-md px-3 py-1 text-xs font-semibold transition-colors {chartMetric ===
+                            onclick={() => selectMetric(metric.value)}
+                            class="rounded-md px-3 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B3D91] {chartMetric ===
                             metric.value
                                 ? 'bg-[#0B3D91] text-white'
                                 : 'text-(--bbp-muted) hover:text-(--bbp-text)'}"
@@ -481,65 +708,233 @@
             </div>
 
             {#if report.dailyTrend.length === 0}
-                <div
-                    class="py-12 text-center text-sm text-(--bbp-muted)"
-                >
+                <div class="py-12 text-center text-sm text-(--bbp-muted)">
                     Belum ada data trafik untuk periode ini.
                 </div>
             {:else}
-                <div class="mt-6">
+                <div class="mt-4 flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-lg border border-(--bbp-border) bg-(--bbp-bg)/70 px-3.5 py-2 text-xs">
+                    {#if activeDay}
+                        <span class="font-semibold text-(--bbp-text)">
+                            {formatFullDate(activeDay.date)}
+                        </span>
+                        <div class="flex flex-wrap items-center gap-3 tabular-nums">
+                            <span
+                                class={chartMetric === 'pageViews'
+                                    ? 'font-bold text-[#0B3D91] dark:text-sky-300'
+                                    : 'text-(--bbp-muted)'}
+                            >
+                                {formatNumber(activeDay.pageViews)} tayangan
+                            </span>
+                            <span
+                                class={chartMetric === 'sessions'
+                                    ? 'font-bold text-[#0B3D91] dark:text-sky-300'
+                                    : 'text-(--bbp-muted)'}
+                            >
+                                {formatNumber(activeDay.sessions)} sesi
+                            </span>
+                            <span
+                                class={chartMetric === 'activeUsers'
+                                    ? 'font-bold text-[#0B3D91] dark:text-sky-300'
+                                    : 'text-(--bbp-muted)'}
+                            >
+                                {formatNumber(activeDay.activeUsers)} pengunjung
+                            </span>
+                            {#if selectedIndex !== null && hoveredIndex === null}
+                                <button
+                                    type="button"
+                                    onclick={() => (selectedIndex = null)}
+                                    class="inline-flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] font-medium text-(--bbp-muted) hover:bg-(--bbp-surface) hover:text-(--bbp-text)"
+                                    aria-label="Hapus pilihan tanggal"
+                                >
+                                    <X class="size-3" aria-hidden="true" />
+                                    Reset
+                                </button>
+                            {/if}
+                        </div>
+                    {:else}
+                        <span class="text-(--bbp-muted)">
+                            Arahkan kursor atau klik titik pada grafik untuk
+                            mengunci detail hari tersebut.
+                        </span>
+                        <span class="font-medium text-(--bbp-text) tabular-nums">
+                            Total {formatNumber(trendTotal)} {activeMetricMeta.unit}
+                        </span>
+                    {/if}
+                </div>
+
+                <div class="mt-5 flex gap-2">
                     <div
-                        class="relative flex h-56 items-end gap-1 border-b border-(--bbp-border) pb-1"
-                        role="img"
-                        aria-label="Grafik tren harian analitik pengunjung"
+                        aria-hidden="true"
+                        class="flex h-52 w-10 shrink-0 flex-col justify-between py-2 text-right text-[10px] text-(--bbp-muted) tabular-nums"
                     >
-                        {#each report.dailyTrend as item, index (item.date)}
-                            {@const value = item[chartMetric]}
-                            {@const heightPercent = Math.max(
-                                value > 0 ? 4 : 1,
-                                Math.round((value / maxTrendValue) * 100),
-                            )}
-                            <div
-                                class="group relative flex h-full flex-1 flex-col items-center justify-end"
-                                onmouseenter={() => (hoveredIndex = index)}
-                                onmouseleave={() => (hoveredIndex = null)}
-                                role="presentation"
-                            >
-                                {#if hoveredIndex === index}
-                                    <div
-                                        class="pointer-events-none absolute -top-1 z-10 -translate-y-full whitespace-nowrap rounded-md border border-(--bbp-border) bg-slate-900 px-2 py-1 text-[11px] font-medium text-white shadow-md"
-                                    >
-                                        <p>{item.label}</p>
-                                        <p class="tabular-nums text-amber-300">
-                                            {formatNumber(value)}
-                                            {chartMetric === 'pageViews'
-                                                ? 'tayangan'
-                                                : chartMetric === 'sessions'
-                                                  ? 'sesi'
-                                                  : 'pengunjung'}
-                                        </p>
-                                    </div>
-                                {/if}
-                                <div
-                                    class="w-full max-w-8 rounded-t transition-colors {value >
-                                    0
-                                        ? 'bg-linear-to-t from-[#0B3D91] to-sky-500 group-hover:from-amber-600 group-hover:to-amber-400'
-                                        : 'bg-(--bbp-border)/60'}"
-                                    style="height: {heightPercent}%"
-                                ></div>
-                            </div>
-                        {/each}
+                        <span>{formatNumber(maxTrendValue)}</span>
+                        <span>{formatNumber(Math.round(maxTrendValue / 2))}</span>
+                        <span>0</span>
                     </div>
-                    <div class="mt-2 flex items-center gap-1">
-                        {#each report.dailyTrend as item, index (item.date)}
-                            <div
-                                class="flex-1 text-center text-[10px] text-(--bbp-muted) tabular-nums"
+
+                    <div class="min-w-0 flex-1">
+                        <div
+                            class="relative h-52 w-full"
+                            role="group"
+                            aria-label="Grafik garis tren harian analitik pengunjung"
+                        >
+                            <svg
+                                viewBox={`0 0 ${chartWidth} ${chartHeight}`}
+                                preserveAspectRatio="none"
+                                class="h-full w-full overflow-visible"
+                                aria-hidden="true"
                             >
-                                {#if index % labelStep === 0 || index === report.dailyTrend.length - 1}
-                                    {item.label}
+                                <defs>
+                                    <linearGradient
+                                        id="ga4TrendAreaGradient"
+                                        x1="0"
+                                        y1="0"
+                                        x2="0"
+                                        y2="1"
+                                    >
+                                        <stop
+                                            offset="0%"
+                                            stop-color="#0B3D91"
+                                            stop-opacity="0.22"
+                                        />
+                                        <stop
+                                            offset="100%"
+                                            stop-color="#0B3D91"
+                                            stop-opacity="0.01"
+                                        />
+                                    </linearGradient>
+                                </defs>
+
+                                <line
+                                    x1="0"
+                                    y1={chartPadTop}
+                                    x2={chartWidth}
+                                    y2={chartPadTop}
+                                    stroke="currentColor"
+                                    class="text-(--bbp-border)/70"
+                                    stroke-dasharray="4 4"
+                                    stroke-width="1"
+                                />
+                                <line
+                                    x1="0"
+                                    y1={chartPadTop + chartInnerHeight / 2}
+                                    x2={chartWidth}
+                                    y2={chartPadTop + chartInnerHeight / 2}
+                                    stroke="currentColor"
+                                    class="text-(--bbp-border)/70"
+                                    stroke-dasharray="4 4"
+                                    stroke-width="1"
+                                />
+                                <line
+                                    x1="0"
+                                    y1={chartPadTop + chartInnerHeight}
+                                    x2={chartWidth}
+                                    y2={chartPadTop + chartInnerHeight}
+                                    stroke="currentColor"
+                                    class="text-(--bbp-border)"
+                                    stroke-width="1"
+                                />
+
+                                {#if areaPath}
+                                    <path
+                                        d={areaPath}
+                                        fill="url(#ga4TrendAreaGradient)"
+                                    />
                                 {/if}
-                            </div>
-                        {/each}
+
+                                {#if linePath}
+                                    <path
+                                        d={linePath}
+                                        fill="none"
+                                        stroke="#0B3D91"
+                                        stroke-width="2.5"
+                                        stroke-linecap="round"
+                                        stroke-linejoin="round"
+                                        class="dark:stroke-sky-400"
+                                    />
+                                {/if}
+
+                                {#if activeDay}
+                                    {@const activePoint =
+                                        linePoints[
+                                            hoveredIndex ?? selectedIndex ?? 0
+                                        ]}
+                                    {#if activePoint}
+                                        <line
+                                            x1={activePoint.x}
+                                            y1={chartPadTop}
+                                            x2={activePoint.x}
+                                            y2={chartPadTop + chartInnerHeight}
+                                            stroke="#F59E0B"
+                                            stroke-width="1"
+                                            stroke-dasharray="3 3"
+                                        />
+                                    {/if}
+                                {/if}
+                            </svg>
+
+                            {#each linePoints as point (point.item.date)}
+                                {@const leftPct =
+                                    (point.x / chartWidth) * 100}
+                                {@const topPct =
+                                    (point.y / chartHeight) * 100}
+                                {@const isSelected =
+                                    selectedIndex === point.index}
+                                {@const isHovered =
+                                    hoveredIndex === point.index}
+                                <button
+                                    type="button"
+                                    onclick={() =>
+                                        toggleDaySelection(point.index)}
+                                    onmouseenter={() =>
+                                        (hoveredIndex = point.index)}
+                                    onmouseleave={() => (hoveredIndex = null)}
+                                    onfocus={() =>
+                                        (hoveredIndex = point.index)}
+                                    onblur={() => (hoveredIndex = null)}
+                                    aria-pressed={isSelected}
+                                    aria-label={`${formatFullDate(point.item.date)}: ${formatNumber(point.value)} ${activeMetricMeta.unit}`}
+                                    style={`left: ${leftPct}%; top: ${topPct}%;`}
+                                    class="group absolute z-1 -translate-x-1/2 -translate-y-1/2 rounded-full p-2 focus-visible:outline-none"
+                                >
+                                    {#if isHovered || isSelected}
+                                        <span
+                                            class="pointer-events-none absolute -top-2 left-1/2 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-[11px] font-medium text-white shadow-md tabular-nums"
+                                        >
+                                            {formatNumber(point.value)}
+                                        </span>
+                                    {/if}
+                                    <span
+                                        class="block rounded-full border-2 transition-all {isSelected
+                                            ? 'size-3.5 border-white bg-amber-500 ring-2 ring-amber-400/60 dark:border-slate-900'
+                                            : isHovered
+                                              ? 'size-3 border-white bg-amber-500 dark:border-slate-900'
+                                              : 'size-2 border-white bg-[#0B3D91] group-focus-visible:size-3 group-focus-visible:bg-amber-500 dark:border-slate-900 dark:bg-sky-400'}"
+                                    ></span>
+                                </button>
+                            {/each}
+                        </div>
+                        <div class="relative mt-2 h-4">
+                            {#each linePoints as point (point.item.date)}
+                                {#if point.index % labelStep === 0 || point.index === linePoints.length - 1 || selectedIndex === point.index}
+                                    <span
+                                        style={`left: ${(point.x / chartWidth) * 100}%;`}
+                                        class="absolute text-[10px] whitespace-nowrap tabular-nums {point.index ===
+                                        0
+                                            ? 'translate-x-0'
+                                            : point.index ===
+                                                linePoints.length - 1
+                                              ? '-translate-x-full'
+                                              : '-translate-x-1/2'} {selectedIndex ===
+                                        point.index
+                                            ? 'font-bold text-[#0B3D91] dark:text-sky-300'
+                                            : 'text-(--bbp-muted)'}"
+                                    >
+                                        {point.item.label}
+                                    </span>
+                                {/if}
+                            {/each}
+                        </div>
                     </div>
                 </div>
             {/if}
@@ -550,19 +945,40 @@
                 class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) lg:col-span-7"
             >
                 <div
-                    class="border-b border-(--bbp-border) px-4 py-3.5 sm:px-5"
+                    class="flex flex-col gap-3 border-b border-(--bbp-border) px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5"
                 >
-                    <h2 class="text-base font-bold text-(--bbp-navy)">
-                        Halaman Terpopuler
-                    </h2>
-                    <p class="text-xs text-(--bbp-muted)">
-                        10 halaman dengan tayangan tertinggi
-                    </p>
+                    <div>
+                        <h2 class="text-base font-bold text-(--bbp-navy)">
+                            Halaman Terpopuler
+                        </h2>
+                        <p class="text-xs text-(--bbp-muted)">
+                            Menampilkan {filteredTopPages.length} dari
+                            {report.topPages.length} halaman
+                        </p>
+                    </div>
+
+                    <div class="relative w-full sm:w-56">
+                        <Search
+                            class="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-(--bbp-muted)"
+                            aria-hidden="true"
+                        />
+                        <input
+                            type="search"
+                            bind:value={pageSearch}
+                            placeholder="Cari judul atau path..."
+                            aria-label="Cari halaman terpopuler"
+                            class="h-8 w-full rounded-md border border-(--bbp-border) bg-(--bbp-bg) pr-2.5 pl-8 text-xs text-(--bbp-text) placeholder:text-(--bbp-muted) focus:border-[#0B3D91] focus:outline-none focus:ring-2 focus:ring-[#0B3D91]/20"
+                        />
+                    </div>
                 </div>
 
-                {#if report.topPages.length === 0}
-                    <div class="px-5 py-10 text-center text-sm text-(--bbp-muted)">
-                        Belum ada data halaman.
+                {#if filteredTopPages.length === 0}
+                    <div
+                        class="px-5 py-10 text-center text-sm text-(--bbp-muted)"
+                    >
+                        {pageSearch.trim()
+                            ? 'Tidak ada halaman yang cocok dengan pencarian.'
+                            : 'Belum ada data halaman.'}
                     </div>
                 {:else}
                     <div class="overflow-x-auto">
@@ -573,27 +989,84 @@
                                 <tr>
                                     <th class="px-4 py-2.5 sm:px-5">Halaman</th>
                                     <th class="px-3 py-2.5 text-right">
-                                        Tayangan
+                                        <button
+                                            type="button"
+                                            onclick={() => toggleSort('views')}
+                                            class="inline-flex items-center gap-1 hover:text-(--bbp-text)"
+                                        >
+                                            Tayangan
+                                            {#if pageSortKey === 'views'}
+                                                {#if pageSortDir === 'desc'}
+                                                    <ArrowDown
+                                                        class="size-3"
+                                                        aria-hidden="true"
+                                                    />
+                                                {:else}
+                                                    <ArrowUp
+                                                        class="size-3"
+                                                        aria-hidden="true"
+                                                    />
+                                                {/if}
+                                            {/if}
+                                        </button>
                                     </th>
                                     <th class="px-4 py-2.5 text-right sm:px-5">
-                                        Pengunjung
+                                        <button
+                                            type="button"
+                                            onclick={() => toggleSort('users')}
+                                            class="inline-flex items-center gap-1 hover:text-(--bbp-text)"
+                                        >
+                                            Pengunjung
+                                            {#if pageSortKey === 'users'}
+                                                {#if pageSortDir === 'desc'}
+                                                    <ArrowDown
+                                                        class="size-3"
+                                                        aria-hidden="true"
+                                                    />
+                                                {:else}
+                                                    <ArrowUp
+                                                        class="size-3"
+                                                        aria-hidden="true"
+                                                    />
+                                                {/if}
+                                            {/if}
+                                        </button>
                                     </th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-(--bbp-border)/70">
-                                {#each report.topPages as pageItem (pageItem.path + pageItem.title)}
-                                    <tr class="hover:bg-(--bbp-bg)/60">
+                                {#each filteredTopPages as pageItem (pageItem.path + pageItem.title)}
+                                    <tr
+                                        class="transition-colors hover:bg-(--bbp-bg)/60"
+                                    >
                                         <td class="px-4 py-3 sm:px-5">
                                             <p
                                                 class="line-clamp-1 font-medium text-(--bbp-text)"
                                             >
                                                 {pageItem.title}
                                             </p>
-                                            <p
-                                                class="truncate font-mono text-xs text-(--bbp-muted)"
-                                            >
-                                                {pageItem.path}
-                                            </p>
+                                            {#if pageItem.path.startsWith('/')}
+                                                <a
+                                                    href={pageItem.path}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    class="inline-flex max-w-full items-center gap-1 truncate font-mono text-xs text-(--bbp-muted) hover:text-[#0B3D91] hover:underline dark:hover:text-sky-300"
+                                                >
+                                                    <span class="truncate">
+                                                        {pageItem.path}
+                                                    </span>
+                                                    <ExternalLink
+                                                        class="size-3 shrink-0"
+                                                        aria-hidden="true"
+                                                    />
+                                                </a>
+                                            {:else}
+                                                <p
+                                                    class="truncate font-mono text-xs text-(--bbp-muted)"
+                                                >
+                                                    {pageItem.path}
+                                                </p>
+                                            {/if}
                                         </td>
                                         <td
                                             class="px-3 py-3 text-right font-semibold text-(--bbp-text) tabular-nums"
@@ -645,6 +1118,10 @@
                                             100,
                                     ),
                                 )}
+                                {@const sharePercent = Math.round(
+                                    (source.sessions / totalSourceSessions) *
+                                        100,
+                                )}
                                 <div class="space-y-1">
                                     <div
                                         class="flex items-center justify-between text-xs"
@@ -658,13 +1135,14 @@
                                             class="text-(--bbp-muted) tabular-nums"
                                         >
                                             {formatNumber(source.sessions)} sesi
+                                            ({sharePercent}%)
                                         </span>
                                     </div>
                                     <div
                                         class="h-2 overflow-hidden rounded-full bg-(--bbp-bg)"
                                     >
                                         <div
-                                            class="h-full rounded-full bg-[#0B3D91] dark:bg-sky-400"
+                                            class="h-full rounded-full bg-[#0B3D91] transition-all dark:bg-sky-400"
                                             style="width: {widthPercent}%"
                                         ></div>
                                     </div>
@@ -692,15 +1170,56 @@
                             Belum ada data perangkat.
                         </div>
                     {:else}
-                        <div class="divide-y divide-(--bbp-border)/70">
+                        <div class="px-4 pt-4 sm:px-5">
+                            <div
+                                class="flex h-2.5 w-full overflow-hidden rounded-full bg-(--bbp-bg)"
+                                role="img"
+                                aria-label="Proporsi pengguna berdasarkan perangkat"
+                            >
+                                {#each report.devices as item (item.device)}
+                                    {@const pct = Math.max(
+                                        2,
+                                        Math.round(
+                                            (item.users / totalDeviceUsers) *
+                                                100,
+                                        ),
+                                    )}
+                                    <div
+                                        class="h-full transition-opacity {deviceColorClass(
+                                            item.device,
+                                        )} {selectedDevice &&
+                                        selectedDevice !== item.device
+                                            ? 'opacity-35'
+                                            : 'opacity-100'}"
+                                        style="width: {pct}%"
+                                    ></div>
+                                {/each}
+                            </div>
+                        </div>
+                        <div class="mt-2 divide-y divide-(--bbp-border)/70">
                             {#each report.devices as item (item.device)}
                                 {@const pct = Math.round(
                                     (item.users / totalDeviceUsers) * 100,
                                 )}
-                                <div
-                                    class="flex items-center justify-between gap-3 px-4 py-3 sm:px-5"
+                                {@const isActive =
+                                    selectedDevice === item.device}
+                                <button
+                                    type="button"
+                                    onclick={() =>
+                                        (selectedDevice = isActive
+                                            ? null
+                                            : item.device)}
+                                    class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-(--bbp-bg)/60 sm:px-5 {isActive
+                                        ? 'bg-(--bbp-bg)/80'
+                                        : ''}"
                                 >
                                     <div class="flex items-center gap-2.5">
+                                        <span
+                                            class="size-2.5 shrink-0 rounded-full {deviceColorClass(
+                                                item.device,
+                                            )}"
+                                            aria-hidden="true"
+                                        ></span>
                                         {#if item.device.toLowerCase() === 'mobile'}
                                             <Smartphone
                                                 class="size-4 text-(--bbp-navy)"
@@ -717,11 +1236,21 @@
                                                 aria-hidden="true"
                                             />
                                         {/if}
-                                        <span
-                                            class="text-sm font-medium text-(--bbp-text)"
-                                        >
-                                            {deviceLabel(item.device)}
-                                        </span>
+                                        <div>
+                                            <span
+                                                class="text-sm font-medium text-(--bbp-text)"
+                                            >
+                                                {deviceLabel(item.device)}
+                                            </span>
+                                            {#if isActive}
+                                                <p
+                                                    class="text-[11px] text-(--bbp-muted) tabular-nums"
+                                                >
+                                                    {formatNumber(item.sessions)}
+                                                    sesi tercatat
+                                                </p>
+                                            {/if}
+                                        </div>
                                     </div>
                                     <div class="text-right tabular-nums">
                                         <span
@@ -735,7 +1264,7 @@
                                             ({formatNumber(item.users)})
                                         </span>
                                     </div>
-                                </div>
+                                </button>
                             {/each}
                         </div>
                     {/if}
@@ -765,6 +1294,9 @@
                     {:else}
                         <ul class="divide-y divide-(--bbp-border)/70">
                             {#each report.locations as loc (loc.city + loc.country)}
+                                {@const pct = Math.round(
+                                    (loc.users / totalLocationUsers) * 100,
+                                )}
                                 <li
                                     class="flex items-center justify-between gap-2 px-4 py-2.5 sm:px-5"
                                 >
@@ -778,11 +1310,18 @@
                                             {loc.country}
                                         </p>
                                     </div>
-                                    <span
-                                        class="shrink-0 text-sm font-semibold text-(--bbp-text) tabular-nums"
-                                    >
-                                        {formatNumber(loc.users)}
-                                    </span>
+                                    <div class="shrink-0 text-right tabular-nums">
+                                        <span
+                                            class="text-sm font-semibold text-(--bbp-text)"
+                                        >
+                                            {formatNumber(loc.users)}
+                                        </span>
+                                        <span
+                                            class="ml-1 text-xs text-(--bbp-muted)"
+                                        >
+                                            ({pct}%)
+                                        </span>
+                                    </div>
                                 </li>
                             {/each}
                         </ul>

@@ -49,7 +49,9 @@ return [
     'ga4' => [
         'measurement_id' => env('GA4_MEASUREMENT_ID'),
         'property_id' => env('GA4_PROPERTY_ID'),
-        'service_account_json' => env('GA4_SERVICE_ACCOUNT_JSON'),
+        'oauth_client_id' => env('GA4_OAUTH_CLIENT_ID') ?: env('GOOGLE_CLIENT_ID'),
+        'oauth_client_secret' => env('GA4_OAUTH_CLIENT_SECRET') ?: env('GOOGLE_CLIENT_SECRET'),
+        'oauth_refresh_token' => env('GA4_OAUTH_REFRESH_TOKEN'),
         'cache_ttl' => (int) env('GA4_CACHE_TTL', 900),
         'exclude_admin' => filter_var(env('GA4_EXCLUDE_ADMIN', true), FILTER_VALIDATE_BOOLEAN),
     ],
