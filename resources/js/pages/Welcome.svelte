@@ -6,6 +6,7 @@
     import ReviewsSection from '@/components/landing/ReviewsSection.svelte';
     import WaveTimelineSection from '@/components/landing/WaveTimelineSection.svelte';
     import PublicLayout from '@/layouts/PublicLayout.svelte';
+    import { resolveActiveWave } from '@/lib/wave-announcement';
     import type { LandingContent } from '@/data/landing';
 
     let {
@@ -16,10 +17,7 @@
 
     const isAuthenticated = $derived(Boolean(page.props.auth?.user));
     const sections = $derived(landingContent?.sections);
-    const activeWave = $derived(
-        sections?.waves?.payload?.find((w) => w.status === 'Dibuka') ??
-            sections?.waves?.payload?.[0],
-    );
+    const activeWave = $derived(resolveActiveWave(sections?.waves?.payload));
 </script>
 
 <AppHead
@@ -38,12 +36,8 @@
         slides={sections?.hero_slides?.payload}
     />
 
-    {#if sections?.announcement?.is_visible ?? true}
-        <FomoCountdownSection
-            {isAuthenticated}
-            announcementData={sections?.announcement?.payload}
-            {activeWave}
-        />
+    {#if (sections?.waves?.is_visible ?? true) && activeWave}
+        <FomoCountdownSection {isAuthenticated} {activeWave} />
     {/if}
 
     {#if sections?.waves?.is_visible ?? true}

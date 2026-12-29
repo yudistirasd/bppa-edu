@@ -45,11 +45,10 @@
     } = $props();
 
     const sectionMeta: Array<{ key: string; label: string; desc: string }> = [
-        { key: 'announcement', label: 'Announcement Bar', desc: 'Banner info & countdown di paling atas.' },
         { key: 'hero_slides', label: 'Hero & Promosi Slider', desc: 'Slide utama dan kartu promosi kanan (gambar/teks).' },
         { key: 'brand', label: 'Identitas & Brand', desc: 'Nama lembaga, tagline, moto, dan izin.' },
         { key: 'registration_steps', label: 'Alur Pendaftaran', desc: '4 langkah pendaftaran peserta.' },
-        { key: 'waves', label: 'Gelombang & Timeline', desc: 'Jadwal gelombang 1, 2, 3 dan milestone.' },
+        { key: 'waves', label: 'Gelombang & Timeline', desc: 'Jadwal gelombang 1, 2, 3, announcement bar & countdown.' },
         { key: 'payment_notes', label: 'Catatan Pembayaran', desc: 'Catatan di bawah kartu paket investasi.' },
         { key: 'schedule_info', label: 'Info Jadwal Reguler', desc: 'Periode, aturan 2x/minggu & catatan fleksibilitas.' },
         { key: 'facilities_requirements', label: 'Fasilitas & Persyaratan', desc: 'Daftar fasilitas peserta & syarat daftar.' },
@@ -63,13 +62,13 @@
         return structuredClone($state.snapshot(value ?? {}));
     }
 
-    let activeKey = $state('announcement');
+    let activeKey = $state('hero_slides');
     let activeWaveIndex = $state(0);
     let draftPayload = $state<any>(
-        untrack(() => clonePayload(sections.announcement?.payload)),
+        untrack(() => clonePayload(sections.hero_slides?.payload)),
     );
     let draftVisible = $state<boolean>(
-        untrack(() => sections.announcement?.is_visible ?? true),
+        untrack(() => sections.hero_slides?.is_visible ?? true),
     );
     let jsonText = $state('');
     let jsonError = $state('');
@@ -152,7 +151,6 @@
     }
 
     const structuredKeys = new Set([
-        'announcement',
         'brand',
         'helpdesk',
         'hero_slides',
@@ -584,39 +582,7 @@
             </div>
 
             <div class="mt-5 space-y-5">
-                {#if activeKey === 'announcement'}
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <div class="grid gap-1.5">
-                            <Label>Badge</Label>
-                            <Input bind:value={draftPayload.badge} />
-                        </div>
-                        <div class="grid gap-1.5">
-                            <Label>Target Countdown (24 Jam)</Label>
-                            <DatePicker
-                                mode="datetime"
-                                value={draftPayload.targetIsoDate}
-                                placeholder="Pilih tanggal & jam target..."
-                                onChange={(val) => {
-                                    draftPayload.targetIsoDate = val;
-                                }}
-                            />
-                        </div>
-                    </div>
-                    <div class="grid gap-1.5">
-                        <Label>Teks Pengumuman</Label>
-                        <Input bind:value={draftPayload.text} />
-                    </div>
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <div class="grid gap-1.5">
-                            <Label>Teks Tombol CTA</Label>
-                            <Input bind:value={draftPayload.ctaLabel} placeholder="Lihat Timeline" />
-                        </div>
-                        <div class="grid gap-1.5">
-                            <Label>Tujuan Tombol CTA</Label>
-                            <CtaTargetSelect bind:value={draftPayload.ctaHref} />
-                        </div>
-                    </div>
-                {:else if activeKey === 'brand'}
+                {#if activeKey === 'brand'}
                     <div class="grid gap-4 sm:grid-cols-2">
                         <div class="grid gap-1.5">
                             <Label>Nama Singkat</Label>
@@ -1512,6 +1478,9 @@
                     {@const currentWaveIdx = Math.min(activeWaveIndex, Math.max(0, draftPayload.length - 1))}
                     {@const activeWave = draftPayload[currentWaveIdx]}
                     <div class="space-y-5">
+                        <p class="rounded-lg border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+                            Gelombang berstatus <strong>Dibuka</strong> otomatis ditampilkan di <strong>Announcement Bar</strong> dan <strong>Section Countdown</strong>, dengan hitung mundur mengikuti tanggal akhir <strong>Periode Gelombang</strong>.
+                        </p>
                         <div class="flex flex-wrap items-center gap-2">
                             {#each draftPayload as wave, wIdx (wave.id)}
                                 <button

@@ -74,7 +74,7 @@ class BlogController extends Controller
             'post' => $post,
             'relatedPosts' => $relatedPosts,
             'brand' => $sections['brand']['payload'],
-            'announcement' => $sections['announcement'],
+            'waves' => $sections['waves'],
             'helpdesk' => $sections['helpdesk']['payload'],
         ]);
     }

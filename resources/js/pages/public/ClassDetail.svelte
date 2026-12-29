@@ -7,6 +7,7 @@
     import Check from '@lucide/svelte/icons/check';
     import Users from '@lucide/svelte/icons/users';
     import AppHead from '@/components/AppHead.svelte';
+    import CoursePricingBreakdown from '@/components/CoursePricingBreakdown.svelte';
     import PublicLayout from '@/layouts/PublicLayout.svelte';
     import type {
         ClassSchedule,
@@ -105,37 +106,19 @@
 
                 {#if coursePackage}
                     <aside class="rounded-2xl border border-(--bbp-border) bg-(--bbp-bg) p-6 shadow-xs lg:col-span-5 lg:sticky lg:top-32">
-                        <p class="text-xs font-semibold uppercase tracking-wide text-(--bbp-muted)">
-                            Rincian Investasi Belajar
-                        </p>
-                        <p class="mt-1 text-3xl font-extrabold text-(--bbp-navy) tabular-nums">
-                            {coursePackage.totalFee}
-                        </p>
-
-                        <dl class="mt-4 space-y-2 border-t border-(--bbp-border) pt-4 text-sm">
-                            <div class="flex justify-between gap-2">
-                                <dt class="text-(--bbp-muted)">
-                                    {coursePackage.sessions}x Pertemuan @ {coursePackage.perSessionFee}
-                                </dt>
-                                <dd class="font-semibold text-(--bbp-text) tabular-nums">
-                                    {coursePackage.tuitionTotal}
-                                </dd>
-                            </div>
-                            <div class="flex justify-between gap-2">
-                                <dt class="text-(--bbp-muted)">Investasi Pendaftaran</dt>
-                                <dd class="font-semibold text-(--bbp-text) tabular-nums">
-                                    {coursePackage.registrationFee}
-                                </dd>
-                            </div>
-                            {#if curriculum?.passingScore}
-                                <div class="flex justify-between gap-2">
-                                    <dt class="text-(--bbp-muted)">Standar Lulus</dt>
-                                    <dd class="font-semibold text-(--bbp-navy)">
-                                        {curriculum.passingScore}
-                                    </dd>
-                                </div>
-                            {/if}
-                        </dl>
+                        <CoursePricingBreakdown
+                            title="Rincian Investasi Belajar"
+                            sessions={coursePackage.sessions}
+                            perSessionFee={coursePackage.perSessionFee}
+                            tuitionTotal={coursePackage.tuitionTotal}
+                            registrationFee={coursePackage.registrationFee}
+                            examFee={coursePackage.examFee}
+                            totalFee={coursePackage.totalFee}
+                            grossTotal={coursePackage.grossTotal}
+                            discountPercent={coursePackage.discountPercent}
+                            discountAmount={coursePackage.discountAmount}
+                            passingScore={curriculum?.passingScore}
+                        />
 
                         {#if coursePackage.outputs?.length}
                             <div class="mt-5 border-t border-(--bbp-border) pt-4">

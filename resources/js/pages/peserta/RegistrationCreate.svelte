@@ -23,6 +23,7 @@
     import Sparkles from '@lucide/svelte/icons/sparkles';
     import Users from '@lucide/svelte/icons/users';
     import AppHead from '@/components/AppHead.svelte';
+    import CoursePricingBreakdown from '@/components/CoursePricingBreakdown.svelte';
     import InputError from '@/components/InputError.svelte';
     import { Button } from '@/components/ui/button';
     import { Label } from '@/components/ui/label';
@@ -320,79 +321,25 @@
                                         {cls.summary}
                                     </p>
 
-                                    <div
-                                        class="mt-3 rounded-xl border p-3 {cls.discount_percent > 0
-                                            ? 'border-amber-300 bg-amber-50/60 dark:border-amber-800 dark:bg-amber-950/25'
-                                            : 'border-(--bbp-border) bg-(--bbp-surface)'}"
-                                    >
-                                        {#if cls.discount_percent > 0}
-                                            <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-                                                <span class="inline-flex items-center rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
-                                                    {cls.discount_amount > 0
-                                                        ? `HEMAT ${formatRupiah(cls.discount_amount)}`
-                                                        : `HEMAT ${cls.discount_percent}%`}
-                                                </span>
-                                                {#if cls.gross_package_total > 0}
-                                                    <span class="text-xs font-medium text-(--bbp-muted) line-through tabular-nums">
-                                                        {formatRupiah(cls.gross_package_total)}
-                                                    </span>
-                                                {/if}
-                                            </div>
-                                        {/if}
-                                        <div class="flex items-baseline justify-between gap-2">
-                                            <span class="text-xs font-semibold text-(--bbp-navy)">
-                                                Investasi Belajar
-                                            </span>
-                                            <span class="text-xl font-extrabold tracking-tight text-[#0B3D91] tabular-nums dark:text-sky-300">
-                                                {formatRupiah(cls.total_after_discount)}
-                                            </span>
-                                        </div>
-                                        <div class="mt-2.5 border-t border-(--bbp-border) pt-2 text-[11px]">
-                                            <p class="mb-1.5 font-semibold text-(--bbp-muted)">
-                                                Sudah termasuk:
-                                            </p>
-                                            <ul class="space-y-1">
-                                                <li class="flex items-center justify-between gap-2">
-                                                    <span class="inline-flex items-center gap-1.5 text-(--bbp-text)">
-                                                        <Check class="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                                                        {cls.total_meetings}x pertemuan (@ {formatRupiah(cls.per_meeting_fee)})
-                                                    </span>
-                                                    <span class="font-medium text-(--bbp-muted) tabular-nums">
-                                                        {formatRupiah(cls.package_fee)}
-                                                    </span>
-                                                </li>
-                                                <li class="flex items-center justify-between gap-2">
-                                                    <span class="inline-flex items-center gap-1.5 text-(--bbp-text)">
-                                                        <Check class="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                                                        Pendaftaran
-                                                    </span>
-                                                    <span class="font-medium text-(--bbp-muted) tabular-nums">
-                                                        {cls.has_paid_in_class
-                                                            ? 'Rp0 (Lunas)'
-                                                            : `${formatRupiah(cls.registration_fee)}${hasPriorRegistration ? ' (50%)' : ''}`}
-                                                    </span>
-                                                </li>
-                                                {#if cls.exam_fee > 0}
-                                                    <li class="flex items-center justify-between gap-2">
-                                                        <span class="inline-flex items-center gap-1.5 text-(--bbp-text)">
-                                                            <Check class="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
-                                                            Ujian &amp; sertifikat
-                                                        </span>
-                                                        <span class="font-medium text-(--bbp-muted) tabular-nums">
-                                                            {formatRupiah(cls.exam_fee)}
-                                                        </span>
-                                                    </li>
-                                                {/if}
-                                            </ul>
-                                            {#if cls.discount_percent > 0 && cls.gross_package_total > 0}
-                                                <p class="mt-2 border-t border-(--bbp-border)/70 pt-2 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
-                                                    {cls.discount_amount > 0
-                                                        ? `Pilih kelas per pertemuan lebih mahal ${formatRupiah(cls.discount_amount)}.`
-                                                        : 'Pilih kelas per pertemuan lebih mahal daripada paket.'}
-                                                </p>
-                                            {/if}
-                                        </div>
-                                    </div>
+                                    <CoursePricingBreakdown
+                                        class="mt-3"
+                                        compact={true}
+                                        sessions={cls.total_meetings}
+                                        perSessionFee={formatRupiah(cls.per_meeting_fee)}
+                                        tuitionTotal={formatRupiah(cls.package_fee)}
+                                        registrationFee={cls.has_paid_in_class
+                                            ? 'Rp0 (Lunas)'
+                                            : `${formatRupiah(cls.registration_fee)}${hasPriorRegistration ? ' (50%)' : ''}`}
+                                        examFee={cls.exam_fee > 0 ? formatRupiah(cls.exam_fee) : undefined}
+                                        totalFee={formatRupiah(cls.total_after_discount)}
+                                        grossTotal={cls.gross_package_total > 0
+                                            ? formatRupiah(cls.gross_package_total)
+                                            : undefined}
+                                        discountPercent={cls.discount_percent}
+                                        discountAmount={cls.discount_amount > 0
+                                            ? formatRupiah(cls.discount_amount)
+                                            : undefined}
+                                    />
 
                                     {#if cls.has_paid_package}
                                         <p class="mt-3 flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">

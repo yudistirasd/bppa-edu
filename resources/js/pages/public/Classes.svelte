@@ -39,6 +39,4 @@
         notes={landingContent?.sections?.payment_notes?.payload}
         showFilters={true}
     />
-
-    <BenefitsSection />
 </PublicLayout>

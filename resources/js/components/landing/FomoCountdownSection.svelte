@@ -5,67 +5,33 @@
     import CalendarClock from '@lucide/svelte/icons/calendar-clock';
     import ShieldCheck from '@lucide/svelte/icons/shield-check';
     import Users from '@lucide/svelte/icons/users';
+    import { waves as defaultWaves, type Wave } from '@/data/landing';
     import {
-        announcement as defaultAnnouncement,
-        type AnnouncementData,
-        type Wave,
-    } from '@/data/landing';
+        computeCountdown,
+        getWaveCountdownTargetMs,
+        resolveActiveWave,
+        type CountdownState,
+    } from '@/lib/wave-announcement';
     import { toUrl } from '@/lib/utils';
     import { dashboard, login } from '@/routes';
 
     let {
         isAuthenticated = false,
-        announcementData = defaultAnnouncement,
         activeWave,
     }: {
         isAuthenticated?: boolean;
-        announcementData?: AnnouncementData;
         activeWave?: Wave;
     } = $props();
 
-    interface CountdownState {
-        days: string;
-        hours: string;
-        minutes: string;
-        seconds: string;
-        expired: boolean;
-    }
+    const resolvedWave = $derived(activeWave ?? resolveActiveWave(defaultWaves));
+    const targetMs = $derived(getWaveCountdownTargetMs(resolvedWave));
 
     let countdown = $state<CountdownState | null>(null);
 
-    function computeRemaining(): CountdownState | null {
-        const targetMs = new Date(announcementData.targetIsoDate).getTime();
-        if (Number.isNaN(targetMs)) {
-            return null;
-        }
-        const diff = targetMs - Date.now();
-        if (diff <= 0) {
-            return {
-                days: '00',
-                hours: '00',
-                minutes: '00',
-                seconds: '00',
-                expired: true,
-            };
-        }
-        const pad = (n: number) => String(n).padStart(2, '0');
-        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
-        const minutes = Math.floor((diff / (1000 * 60)) % 60);
-        const seconds = Math.floor((diff / 1000) % 60);
-        return {
-            days: pad(days),
-            hours: pad(hours),
-            minutes: pad(minutes),
-            seconds: pad(seconds),
-            expired: false,
-        };
-    }
-
     onMount(() => {
-        countdown = computeRemaining();
+        countdown = computeCountdown(targetMs);
         const timer = window.setInterval(() => {
-            countdown = computeRemaining();
+            countdown = computeCountdown(targetMs);
         }, 1_000);
 
         return () => window.clearInterval(timer);
@@ -105,34 +71,34 @@
                             class="size-2 animate-pulse rounded-full bg-red-600"
                             aria-hidden="true"
                         ></span>
-                        {announcementData.badge} · Segera Ditutup
+                        {resolvedWave?.name ?? 'Gelombang Aktif'} · Segera Ditutup
                     </span>
-                    {#if activeWave?.quotaNote}
+                    {#if resolvedWave?.quotaNote}
                         <span
                             class="inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1 text-xs font-semibold text-white"
                         >
                             <Users class="size-3.5 text-amber-300" aria-hidden="true" />
-                            {activeWave.quotaNote}
+                            {resolvedWave.quotaNote}
                         </span>
                     {/if}
                 </div>
 
                 <h2 class="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">
                     {#if countdown?.expired}
-                        Pendaftaran Online {announcementData.badge} Telah Berakhir
+                        Pendaftaran Online {resolvedWave?.name ?? 'Gelombang Aktif'} Telah Berakhir
                     {:else}
-                        Jangan Kehabisan Kursi {announcementData.badge}
+                        Jangan Kehabisan Kursi {resolvedWave?.name ?? 'Gelombang Aktif'}
                     {/if}
                 </h2>
                 <p class="mt-2 text-sm leading-relaxed text-slate-200">
-                    {announcementData.text}
+                    Pendaftaran {resolvedWave?.name ?? 'gelombang aktif'}: {resolvedWave?.period ?? 'Jadwal resmi lembaga'}.
                     Daftarkan akun peserta sebelum periode ditutup agar bisa memilih jadwal kelas offline lebih awal.
                 </p>
 
                 <div class="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-200">
                     <span class="inline-flex items-center gap-1.5">
                         <CalendarClock class="size-4 text-amber-300" aria-hidden="true" />
-                        {activeWave?.period ?? 'Jadwal resmi sesuai gelombang'}
+                        {resolvedWave?.period ?? 'Jadwal resmi sesuai gelombang'}
                     </span>
                     <span class="inline-flex items-center gap-1.5">
                         <ShieldCheck class="size-4 text-amber-300" aria-hidden="true" />

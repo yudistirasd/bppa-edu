@@ -6,24 +6,24 @@
     import PublicLayout from '@/layouts/PublicLayout.svelte';
     import type {
         AcademyBrand,
-        AnnouncementData,
         BlogContentBlock,
         BlogPost,
         HelpdeskData,
         SectionWrapper,
+        Wave,
     } from '@/data/landing';
 
     let {
         post,
         relatedPosts = [],
         brand,
-        announcement,
+        waves,
         helpdesk,
     }: {
         post: BlogPost;
         relatedPosts?: BlogPost[];
         brand: AcademyBrand;
-        announcement?: SectionWrapper<AnnouncementData>;
+        waves?: SectionWrapper<Wave[]>;
         helpdesk: HelpdeskData;
     } = $props();
 
@@ -59,7 +59,7 @@
     {/if}
 </svelte:head>
 
-<PublicLayout {brand} {announcement} {helpdesk}>
+<PublicLayout {brand} {waves} {helpdesk}>
     <div class="py-10 sm:py-14">
         <article class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <Link

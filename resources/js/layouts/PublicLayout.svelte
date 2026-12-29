@@ -7,25 +7,26 @@
     import AnnouncementBar from '@/components/landing/AnnouncementBar.svelte';
     import HelpdeskAndFooter from '@/components/landing/HelpdeskAndFooter.svelte';
     import LandingNavbar from '@/components/landing/LandingNavbar.svelte';
+    import { resolveActiveWave } from '@/lib/wave-announcement';
     import type {
         AcademyBrand,
-        AnnouncementData,
         HelpdeskData,
         LandingContent,
         SectionWrapper,
+        Wave,
     } from '@/data/landing';
 
     let {
         landingContent,
         brand,
-        announcement,
+        waves,
         helpdesk,
         announcementAfterHero = false,
         children,
     }: {
         landingContent?: LandingContent;
         brand?: AcademyBrand;
-        announcement?: SectionWrapper<AnnouncementData>;
+        waves?: SectionWrapper<Wave[]>;
         helpdesk?: HelpdeskData;
         announcementAfterHero?: boolean;
         children?: Snippet;
@@ -34,12 +35,14 @@
     const isAuthenticated = $derived(Boolean(page.props.auth?.user));
     const sections = $derived(landingContent?.sections);
     const resolvedBrand = $derived(brand ?? sections?.brand?.payload);
-    const resolvedAnnouncement = $derived(announcement ?? sections?.announcement);
+    const resolvedWaves = $derived(waves ?? sections?.waves);
+    const activeWave = $derived(resolveActiveWave(resolvedWaves?.payload));
     const resolvedHelpdesk = $derived(helpdesk ?? sections?.helpdesk?.payload);
 
     let passedHero = $state(false);
     const showAnnouncement = $derived(
-        (resolvedAnnouncement?.is_visible ?? true) &&
+        (resolvedWaves?.is_visible ?? true) &&
+            Boolean(activeWave) &&
             (!announcementAfterHero || passedHero),
     );
 
@@ -75,7 +78,7 @@
     <div class="sticky top-0 z-40">
         {#if showAnnouncement}
             <div transition:slide={{ duration: 220, easing: cubicOut }}>
-                <AnnouncementBar announcementData={resolvedAnnouncement?.payload} />
+                <AnnouncementBar wave={activeWave} />
             </div>
         {/if}
         <LandingNavbar {isAuthenticated} brand={resolvedBrand} />
