@@ -1,4 +1,4 @@
-import type { Wave } from '@/data/landing';
+import type { Wave, WaveStatus } from '@/data/landing';
 import { parseIndoRange } from '@/lib/date-range';
 
 export interface CountdownState {
@@ -9,12 +9,52 @@ export interface CountdownState {
     expired: boolean;
 }
 
-export function resolveActiveWave(waves?: Wave[]): Wave | undefined {
+export function resolveWaveStatus(wave: Wave, now = new Date()): WaveStatus {
+    const { start, end } = parseIndoRange(wave.period);
+    if (!start || !end) {
+        return wave.status;
+    }
+
+    const today = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+    ).getTime();
+    const startMs = new Date(
+        start.getFullYear(),
+        start.getMonth(),
+        start.getDate(),
+    ).getTime();
+    const endMs = new Date(
+        end.getFullYear(),
+        end.getMonth(),
+        end.getDate(),
+    ).getTime();
+
+    if (today > endMs) {
+        return 'Selesai';
+    }
+    if (today >= startMs && today <= endMs) {
+        return 'Dibuka';
+    }
+
+    return 'Segera';
+}
+
+export function resolveActiveWave(
+    waves?: Wave[],
+    now = new Date(),
+): Wave | undefined {
     if (!waves || waves.length === 0) {
         return undefined;
     }
 
-    return waves.find((w) => w.status === 'Dibuka') ?? waves[0];
+    return (
+        waves.find((w) => resolveWaveStatus(w, now) === 'Dibuka') ??
+        waves.find((w) => w.status === 'Dibuka') ??
+        waves.find((w) => resolveWaveStatus(w, now) === 'Segera') ??
+        waves[0]
+    );
 }
 
 export function getWaveCountdownTargetMs(wave?: Wave): number | null {

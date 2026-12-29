@@ -1,5 +1,4 @@
 <script lang="ts">
-    import { onMount } from 'svelte';
     import { Link } from '@inertiajs/svelte';
     import ArrowRight from '@lucide/svelte/icons/arrow-right';
     import CalendarClock from '@lucide/svelte/icons/calendar-clock';
@@ -28,10 +27,11 @@
 
     let countdown = $state<CountdownState | null>(null);
 
-    onMount(() => {
-        countdown = computeCountdown(targetMs);
+    $effect(() => {
+        const currentTarget = targetMs;
+        countdown = computeCountdown(currentTarget);
         const timer = window.setInterval(() => {
-            countdown = computeCountdown(targetMs);
+            countdown = computeCountdown(currentTarget);
         }, 1_000);
 
         return () => window.clearInterval(timer);

@@ -21,6 +21,7 @@
         type Wave,
     } from '@/data/landing';
     import { resolveMilestoneStatus } from '@/lib/date-range';
+    import { resolveActiveWave, resolveWaveStatus } from '@/lib/wave-announcement';
 
     let {
         wavesData = defaultWaves,
@@ -31,7 +32,9 @@
     let selectedWaveId = $state<string | null>(null);
 
     const activeWave = $derived(
-        wavesData.find((w) => w.id === selectedWaveId) ?? wavesData[0],
+        wavesData.find((w) => w.id === selectedWaveId) ??
+            resolveActiveWave(wavesData) ??
+            wavesData[0],
     );
 
     const iconComponents: Record<MilestoneIcon, typeof UserPlus> = {
@@ -75,6 +78,7 @@
             >
                 {#each wavesData as wave (wave.id)}
                     {@const isActive = wave.id === activeWave?.id}
+                    {@const waveStatus = resolveWaveStatus(wave)}
                     <button
                         type="button"
                         role="tab"
@@ -90,7 +94,7 @@
                                 ? 'bg-white/20 text-white'
                                 : 'bg-(--bbp-gold-soft) text-(--bbp-gold)'}"
                         >
-                            {wave.status}
+                            {waveStatus}
                         </span>
                     </button>
                 {/each}
