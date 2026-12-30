@@ -191,7 +191,7 @@ class FinalProjectController extends Controller
                         : "{$className}: tugas akhir Anda disetujui{$scoreSuffix}.")
                     : "{$className}".($meetingLabel ? " ({$meetingLabel})" : '').': mohon periksa catatan revisi dari admin.',
                 variant: $isApproved ? 'success' : 'warning',
-                actionUrl: $submission->courseClass?->slug ? "/peserta/kelas/{$submission->courseClass->slug}" : '/peserta/kelas',
+                actionUrl: $submission->course_class_id ? "/peserta/kelas/{$submission->course_class_id}" : '/peserta/kelas',
             ));
         }
 
