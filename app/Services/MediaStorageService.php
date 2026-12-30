@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use League\Flysystem\StorageAttributes;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -66,7 +67,15 @@ class MediaStorageService
             ]);
         }
 
-        $path = $file->store(trim($directory, '/'), $disk);
+        $options = ['disk' => $disk];
+        if (config("filesystems.disks.{$disk}.driver") === 's3') {
+            $options['ContentDisposition'] = $this->makeContentDisposition(
+                HeaderUtils::DISPOSITION_INLINE,
+                $file->getClientOriginalName(),
+            );
+        }
+
+        $path = $file->store(trim($directory, '/'), $options);
         if ($path === false) {
             throw ValidationException::withMessages([
                 $errorField => 'Gagal mengunggah file ke penyimpanan media. Periksa konfigurasi penyimpanan.',
@@ -119,7 +128,16 @@ class MediaStorageService
         }
 
         $path = trim($directory, '/').'/'.Str::uuid()->toString().'.webp';
-        $stored = Storage::disk($disk)->put($path, $compressed, 'public');
+        $options = ['visibility' => 'public'];
+        if (config("filesystems.disks.{$disk}.driver") === 's3') {
+            $webpName = (pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME) ?: 'image').'.webp';
+            $options['ContentDisposition'] = $this->makeContentDisposition(
+                HeaderUtils::DISPOSITION_INLINE,
+                $webpName,
+            );
+        }
+
+        $stored = Storage::disk($disk)->put($path, $compressed, $options);
 
         if (! $stored) {
             throw ValidationException::withMessages([
@@ -403,7 +421,43 @@ class MediaStorageService
             return $storage->response($path, $fileName);
         }
 
+        if (config("filesystems.disks.{$targetDisk}.driver") === 's3') {
+            try {
+                $url = $storage->temporaryUrl($path, now()->addMinutes(5), [
+                    'ResponseContentDisposition' => $this->makeContentDisposition(
+                        HeaderUtils::DISPOSITION_ATTACHMENT,
+                        $fileName,
+                    ),
+                ]);
+
+                $configuredUrl = config("filesystems.disks.{$targetDisk}.url");
+                if (is_string($configuredUrl) && trim($configuredUrl) !== '') {
+                    $parsed = parse_url($url);
+                    if (is_array($parsed) && isset($parsed['scheme'], $parsed['host'])) {
+                        $generatedHost = $parsed['scheme'].'://'.$parsed['host'];
+                        $url = str_replace($generatedHost, rtrim($configuredUrl, '/'), $url).'&download=1';
+                    }
+                }
+
+                return redirect()->away($url);
+            } catch (Throwable) {
+                // Fallback to server-side stream download if temporary URL generation fails.
+            }
+        }
+
         return $storage->download($path, $fileName);
+    }
+
+    private function makeContentDisposition(string $disposition, string $fileName): string
+    {
+        $safeName = str_replace(['/', '\\'], '-', $fileName);
+        $fallbackName = preg_replace(
+            '/[^\x20-\x7e]/',
+            '',
+            str_replace(['%', '/', '\\'], '-', Str::ascii($safeName)),
+        ) ?: 'download';
+
+        return HeaderUtils::makeDisposition($disposition, $safeName, $fallbackName);
     }
 
     public function forgetUsageCache(): void
