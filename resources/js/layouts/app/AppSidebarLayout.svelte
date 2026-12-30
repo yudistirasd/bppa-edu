@@ -46,7 +46,7 @@
     $effect(() => {
         if (!isAuthenticated) return;
 
-        const DEFAULT_POLL_INTERVAL_MS = 30_000;
+        const DEFAULT_POLL_INTERVAL_MS = 15_000;
         const parsedPollInterval = Number(import.meta.env.VITE_NOTIFICATION_POLL_INTERVAL_MS);
         const POLL_INTERVAL_MS =
             Number.isFinite(parsedPollInterval) && parsedPollInterval > 0
