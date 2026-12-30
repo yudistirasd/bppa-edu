@@ -10,12 +10,14 @@
 
 <script lang="ts">
     import { untrack } from 'svelte';
-    import { Link, useForm } from '@inertiajs/svelte';
+    import { Link, router, useForm } from '@inertiajs/svelte';
+    import { toast } from 'svelte-sonner';
     import CheckCircle2 from '@lucide/svelte/icons/check-circle-2';
     import Download from '@lucide/svelte/icons/download';
     import Eye from '@lucide/svelte/icons/eye';
     import Landmark from '@lucide/svelte/icons/landmark';
     import Printer from '@lucide/svelte/icons/printer';
+    import RefreshCw from '@lucide/svelte/icons/refresh-cw';
     import AppHead from '@/components/AppHead.svelte';
     import FilePreviewDialog from '@/components/FilePreviewDialog.svelte';
     import InputError from '@/components/InputError.svelte';
@@ -136,6 +138,23 @@
             forceFormData: true,
         });
     }
+
+    let refreshingStatus = $state(false);
+
+    function refreshStatus(): void {
+        if (refreshingStatus) return;
+        refreshingStatus = true;
+        console.info('[RegistrationPolling] Refresh status manual dari detail pendaftaran...');
+        router.reload({
+            only: ['registration'],
+            onSuccess: () => {
+                toast.success('Status pendaftaran diperbarui');
+            },
+            onFinish: () => {
+                refreshingStatus = false;
+            },
+        });
+    }
 </script>
 
 <AppHead title={`Pendaftaran ${registration.registration_number}`} />
@@ -150,9 +169,22 @@
                 {registration.course_class?.name ?? 'Detail Pendaftaran'}
             </h1>
         </div>
-        <span class="w-fit rounded-full px-3 py-1 text-xs font-semibold {statusMeta.className}">
-            {statusMeta.label}
-        </span>
+        <div class="flex flex-wrap items-center gap-2">
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onclick={refreshStatus}
+                disabled={refreshingStatus}
+                class="h-8 gap-1.5 text-xs"
+            >
+                <RefreshCw class="size-3.5 {refreshingStatus ? 'animate-spin' : ''}" aria-hidden="true" />
+                {refreshingStatus ? 'Memeriksa...' : 'Refresh Status'}
+            </Button>
+            <span class="w-fit rounded-full px-3 py-1 text-xs font-semibold {statusMeta.className}">
+                {statusMeta.label}
+            </span>
+        </div>
     </div>
 
     {#if registration.status === 'paid'}

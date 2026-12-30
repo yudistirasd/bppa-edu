@@ -7,13 +7,17 @@ use App\Models\BankAccount;
 use App\Models\CourseClass;
 use App\Models\CourseRegistration;
 use App\Models\LandingSection;
+use App\Models\User;
+use App\Notifications\RegistrationStatusNotification;
 use App\Services\LandingContentService;
 use App\Services\MediaStorageService;
 use App\Services\ParticipantAccessService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -26,6 +30,24 @@ class RegistrationController extends Controller
         private readonly MediaStorageService $mediaStorage,
         private readonly LandingContentService $landingContent,
     ) {}
+
+    public function statuses(Request $request): JsonResponse
+    {
+        $rows = CourseRegistration::query()
+            ->with('courseClass:id,name')
+            ->where('user_id', $request->user()->id)
+            ->get(['id', 'registration_number', 'course_class_id', 'status'])
+            ->map(fn (CourseRegistration $reg) => [
+                'id' => $reg->id,
+                'registration_number' => $reg->registration_number,
+                'class_name' => $reg->courseClass?->name ?? 'Kelas',
+                'status' => $reg->status,
+            ]);
+
+        return response()->json([
+            'registrations' => $rows,
+        ]);
+    }
 
     public function index(Request $request): Response
     {
@@ -262,6 +284,18 @@ class RegistrationController extends Controller
 
         $this->landingContent->forgetCache();
 
+        $admins = User::query()->where('role', 'admin')->get();
+        Notification::send($admins, new RegistrationStatusNotification(
+            registrationId: $registration->id,
+            registrationNumber: $registration->registration_number,
+            className: $courseClass->name,
+            status: 'pending_review',
+            title: 'Pendaftaran Baru Masuk',
+            message: "{$user->name} mendaftar {$courseClass->name} ({$registration->registration_number}) dan menunggu review berkas.",
+            variant: 'info',
+            actionUrl: "/admin/registrations/{$registration->id}",
+        ));
+
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Pendaftaran berhasil dikirim dan menunggu review admin.']);
 
         return redirect()->route('peserta.registrations.show', $registration);
@@ -457,6 +491,19 @@ class RegistrationController extends Controller
         }
 
         $registration->update($updates);
+        $registration->loadMissing('courseClass:id,name');
+
+        $admins = User::query()->where('role', 'admin')->get();
+        Notification::send($admins, new RegistrationStatusNotification(
+            registrationId: $registration->id,
+            registrationNumber: $registration->registration_number,
+            className: $registration->courseClass?->name ?? 'Kelas',
+            status: 'pending_review',
+            title: 'Revisi Berkas Diupload',
+            message: "{$user->name} mengupload ulang berkas {$registration->registration_number} dan menunggu review.",
+            variant: 'info',
+            actionUrl: "/admin/registrations/{$registration->id}",
+        ));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Berkas revisi berhasil diupload ulang dan menunggu review admin.']);
 
@@ -501,6 +548,19 @@ class RegistrationController extends Controller
             'payment_note' => null,
             'status' => 'payment_verification',
         ]);
+
+        $registration->loadMissing('courseClass:id,name');
+        $admins = User::query()->where('role', 'admin')->get();
+        Notification::send($admins, new RegistrationStatusNotification(
+            registrationId: $registration->id,
+            registrationNumber: $registration->registration_number,
+            className: $registration->courseClass?->name ?? 'Kelas',
+            status: 'payment_verification',
+            title: 'Bukti Pembayaran Diupload',
+            message: "{$user->name} mengupload bukti transfer {$registration->registration_number} dan menunggu verifikasi.",
+            variant: 'info',
+            actionUrl: "/admin/registrations/{$registration->id}",
+        ));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Bukti transfer berhasil diupload dan menunggu verifikasi admin.']);
 

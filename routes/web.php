@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Peserta\ClassAccessController;
 use App\Http\Controllers\Peserta\ProfileController as PesertaProfileController;
 use App\Http\Controllers\Peserta\RegistrationController as PesertaRegistrationController;
@@ -51,6 +52,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('certificates.download');
     Route::get('registration-templates/{type}', [RegistrationTemplateController::class, 'download'])
         ->name('registration-templates.download');
+
+    Route::get('notifications/unread', [NotificationController::class, 'unread'])->name('notifications.unread');
+    Route::post('notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
+    Route::post('notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
 });
 
 Route::middleware(['auth', 'verified', 'peserta'])
@@ -62,6 +67,7 @@ Route::middleware(['auth', 'verified', 'peserta'])
 
         Route::middleware('profile.completed')->group(function () {
             Route::get('pendaftaran', [PesertaRegistrationController::class, 'index'])->name('registrations.index');
+            Route::get('pendaftaran-status', [PesertaRegistrationController::class, 'statuses'])->name('registrations.statuses');
             Route::get('pendaftaran/baru', [PesertaRegistrationController::class, 'create'])->name('registrations.create');
             Route::post('pendaftaran', [PesertaRegistrationController::class, 'store'])->name('registrations.store');
             Route::get('pendaftaran/{registration}', [PesertaRegistrationController::class, 'show'])->name('registrations.show');

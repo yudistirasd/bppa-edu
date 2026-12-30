@@ -8,11 +8,14 @@ use App\Models\CourseMaterial;
 use App\Models\CourseMaterialProgress;
 use App\Models\FinalProjectSubmission;
 use App\Models\ParticipantCertificate;
+use App\Models\User;
+use App\Notifications\SubmissionStatusNotification;
 use App\Services\LandingContentService;
 use App\Services\MediaStorageService;
 use App\Services\ParticipantAccessService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -293,7 +296,7 @@ class ClassAccessController extends Controller
             'final_project_file',
         );
 
-        FinalProjectSubmission::query()->create([
+        $submission = FinalProjectSubmission::query()->create([
             'user_id' => $user->id,
             'course_class_id' => $courseClass->id,
             'course_material_id' => $material?->id,
@@ -304,6 +307,21 @@ class ClassAccessController extends Controller
             'note' => $validated['note'] ?? null,
             'status' => 'submitted',
         ]);
+
+        $admins = User::query()->where('role', 'admin')->get();
+        $titleLabel = $isFinalProject ? 'Tugas Akhir' : 'Tugas Pertemuan';
+        $meetingSuffix = $material ? " ({$material->meeting_label})" : '';
+        Notification::send($admins, new SubmissionStatusNotification(
+            submissionId: $submission->id,
+            submissionType: $submissionType,
+            className: $courseClass->name,
+            meetingLabel: $material?->meeting_label,
+            status: 'submitted',
+            title: "{$titleLabel} Menunggu Review",
+            message: "{$user->name} mengupload {$titleLabel} pada {$courseClass->name}{$meetingSuffix}.",
+            variant: 'info',
+            actionUrl: '/admin/final-projects',
+        ));
 
         $label = $isFinalProject ? 'Tugas akhir' : 'Tugas';
         Inertia::flash('toast', ['type' => 'success', 'message' => "{$label} berhasil diupload."]);

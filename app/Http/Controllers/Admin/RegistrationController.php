@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\CourseRegistration;
 use App\Models\ParticipantProfile;
 use App\Models\User;
+use App\Notifications\RegistrationStatusNotification;
 use App\Services\LandingContentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -251,6 +252,18 @@ class RegistrationController extends Controller
             'reviewed_at' => now(),
         ]);
 
+        $registration->loadMissing(['user', 'courseClass:id,name']);
+        $registration->user?->notify(new RegistrationStatusNotification(
+            registrationId: $registration->id,
+            registrationNumber: $registration->registration_number,
+            className: $registration->courseClass?->name ?? 'Kelas',
+            status: 'awaiting_payment',
+            title: 'Berkas Pendaftaran Disetujui',
+            message: "{$registration->registration_number} ({$registration->courseClass?->name}): berkas disetujui. Silakan lakukan pembayaran.",
+            variant: 'success',
+            actionUrl: "/peserta/pendaftaran/{$registration->id}",
+        ));
+
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Berkas disetujui. Instruksi pembayaran kini tampil di akun peserta.']);
 
         return back();
@@ -300,6 +313,18 @@ class RegistrationController extends Controller
             'reviewed_at' => now(),
         ]);
 
+        $registration->loadMissing(['user', 'courseClass:id,name']);
+        $registration->user?->notify(new RegistrationStatusNotification(
+            registrationId: $registration->id,
+            registrationNumber: $registration->registration_number,
+            className: $registration->courseClass?->name ?? 'Kelas',
+            status: 'needs_revision',
+            title: 'Berkas Pendaftaran Perlu Koreksi',
+            message: "{$registration->registration_number} ({$registration->courseClass?->name}): mohon periksa catatan koreksi admin dan upload ulang.",
+            variant: 'warning',
+            actionUrl: "/peserta/pendaftaran/{$registration->id}",
+        ));
+
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Permintaan koreksi berkas dikirim ke peserta.']);
 
         return back();
@@ -319,6 +344,18 @@ class RegistrationController extends Controller
             'payment_verified_at' => now(),
             'payment_note' => $validated['payment_note'] ?? null,
         ]);
+
+        $registration->loadMissing(['user', 'courseClass:id,name']);
+        $registration->user?->notify(new RegistrationStatusNotification(
+            registrationId: $registration->id,
+            registrationNumber: $registration->registration_number,
+            className: $registration->courseClass?->name ?? 'Kelas',
+            status: 'paid',
+            title: 'Pembayaran Terverifikasi (Lunas)',
+            message: "{$registration->registration_number} ({$registration->courseClass?->name}): pembayaran lunas dan akses kelas sudah dibuka.",
+            variant: 'success',
+            actionUrl: "/peserta/pendaftaran/{$registration->id}",
+        ));
 
         app(\App\Services\LandingContentService::class)->forgetCache();
 
@@ -343,6 +380,18 @@ class RegistrationController extends Controller
             'payment_verified_at' => now(),
             'payment_note' => $validated['payment_note'],
         ]);
+
+        $registration->loadMissing(['user', 'courseClass:id,name']);
+        $registration->user?->notify(new RegistrationStatusNotification(
+            registrationId: $registration->id,
+            registrationNumber: $registration->registration_number,
+            className: $registration->courseClass?->name ?? 'Kelas',
+            status: 'awaiting_payment',
+            title: 'Bukti Pembayaran Ditolak',
+            message: "{$registration->registration_number} ({$registration->courseClass?->name}): {$validated['payment_note']}",
+            variant: 'warning',
+            actionUrl: "/peserta/pendaftaran/{$registration->id}",
+        ));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Bukti transfer ditolak. Peserta diminta mengupload ulang.']);
 

@@ -9,6 +9,7 @@ use App\Models\CourseMaterialProgress;
 use App\Models\CourseRegistration;
 use App\Models\FinalProjectSubmission;
 use App\Models\ParticipantCertificate;
+use App\Notifications\SubmissionStatusNotification;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -169,6 +170,31 @@ class FinalProjectController extends Controller
         }
 
         $label = $isAssignment ? 'tugas' : 'tugas akhir';
+        $submission->loadMissing(['user', 'courseClass:id,name,slug', 'courseMaterial:id,meeting_label,title']);
+        $className = $submission->courseClass?->name ?? 'Kelas';
+        $meetingLabel = $submission->courseMaterial?->meeting_label;
+        $scoreSuffix = isset($validated['score']) ? " (Nilai: {$validated['score']}/100)" : '';
+        $isApproved = $validated['status'] === 'approved';
+        $titleLabel = $isAssignment ? 'Tugas Pertemuan' : 'Tugas Akhir';
+
+        if ($validated['status'] !== 'submitted') {
+            $submission->user?->notify(new SubmissionStatusNotification(
+                submissionId: $submission->id,
+                submissionType: $isAssignment ? 'assignment' : 'final_project',
+                className: $className,
+                meetingLabel: $meetingLabel,
+                status: $validated['status'],
+                title: $isApproved ? "{$titleLabel} Disetujui{$scoreSuffix}" : "{$titleLabel} Perlu Revisi",
+                message: $isApproved
+                    ? ($isAssignment
+                        ? "{$className} ({$meetingLabel}): tugas Anda disetujui{$scoreSuffix} dan materi berikutnya sudah terbuka."
+                        : "{$className}: tugas akhir Anda disetujui{$scoreSuffix}.")
+                    : "{$className}".($meetingLabel ? " ({$meetingLabel})" : '').': mohon periksa catatan revisi dari admin.',
+                variant: $isApproved ? 'success' : 'warning',
+                actionUrl: $submission->courseClass?->slug ? "/peserta/kelas/{$submission->courseClass->slug}" : '/peserta/kelas',
+            ));
+        }
+
         Inertia::flash('toast', ['type' => 'success', 'message' => "Review {$label} berhasil disimpan."]);
 
         return back();

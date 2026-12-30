@@ -1,12 +1,14 @@
 <script lang="ts">
     import type { Snippet } from 'svelte';
     import { onMount } from 'svelte';
-    import { router } from '@inertiajs/svelte';
+    import { page, router } from '@inertiajs/svelte';
+    import { toast } from 'svelte-sonner';
     import AppContent from '@/components/AppContent.svelte';
     import AppShell from '@/components/AppShell.svelte';
     import AppSidebar from '@/components/AppSidebar.svelte';
     import AppSidebarHeader from '@/components/AppSidebarHeader.svelte';
     import { Toaster } from '@/components/ui/sonner';
+    import { notificationStore, type AppNotification } from '@/lib/notifications.svelte';
     import type { BreadcrumbItem } from '@/types';
 
     let {
@@ -19,6 +21,8 @@
 
     let isNavigating = $state(false);
     let pendingRequests = 0;
+
+    const isAuthenticated = $derived(Boolean(page.props.auth?.user));
 
     onMount(() => {
         const removeStart = router.on('start', () => {
@@ -36,6 +40,152 @@
         return () => {
             removeStart();
             removeFinish();
+        };
+    });
+
+    $effect(() => {
+        if (!isAuthenticated) return;
+
+        const POLL_INTERVAL_MS = 15_000;
+        let seenIds = new Set<string>();
+        let initialized = false;
+        let inFlight = false;
+        let abortController: AbortController | null = null;
+
+        function logPolling(message: string, data?: unknown, level: 'info' | 'warn' = 'info'): void {
+            const style = document.hidden
+                ? 'color: #d97706; font-weight: 700;'
+                : 'color: #059669; font-weight: 700;';
+            if (data !== undefined) {
+                console[level](`%c[Notif]%c ${message}`, style, 'color: inherit;', data);
+            } else {
+                console[level](`%c[Notif]%c ${message}`, style, 'color: inherit;');
+            }
+        }
+
+        async function checkNotifications(reason: 'init' | 'interval' | 'visibility' | 'focus'): Promise<void> {
+            if (document.hidden) {
+                logPolling(`Jeda (${reason})`);
+                return;
+            }
+            if (inFlight) return;
+
+            inFlight = true;
+            abortController = new AbortController();
+
+            try {
+                const res = await fetch('/notifications/unread', {
+                    headers: { Accept: 'application/json' },
+                    credentials: 'same-origin',
+                    signal: abortController.signal,
+                });
+
+                if (!res.ok) {
+                    logPolling(`HTTP ${res.status}`, undefined, 'warn');
+                    return;
+                }
+
+                const data = (await res.json()) as {
+                    unread_count?: number;
+                    notifications?: AppNotification[];
+                };
+
+                const rows = data.notifications ?? [];
+                const unreadRows = rows.filter((r) => !r.is_read);
+                const unreadCount = data.unread_count ?? unreadRows.length;
+                notificationStore.set(unreadCount, rows);
+
+                if (!initialized) {
+                    seenIds = new Set(unreadRows.map((r) => r.id));
+                    initialized = true;
+                    logPolling(`Siap (${unreadCount} belum dibaca)`);
+                    return;
+                }
+
+                const fresh = unreadRows.filter((r) => !seenIds.has(r.id));
+                seenIds = new Set(unreadRows.map((r) => r.id));
+
+                if (fresh.length === 0) {
+                    logPolling(`Cek (${reason}): 0 baru`);
+                    return;
+                }
+
+                logPolling(
+                    `+${fresh.length} baru`,
+                    fresh.map((n) => `${n.title}: ${n.message}`),
+                );
+
+                for (const item of fresh) {
+                    const opts = {
+                        description: item.message,
+                        action: {
+                            label: 'Lihat',
+                            onClick: () => {
+                                void notificationStore.markAsRead(item.id);
+                                router.visit(item.action_url);
+                            },
+                        },
+                    };
+
+                    if (item.variant === 'success') {
+                        toast.success(item.title, opts);
+                    } else if (item.variant === 'warning') {
+                        toast.warning(item.title, opts);
+                    } else {
+                        toast.info(item.title, opts);
+                    }
+                }
+
+                const path = window.location.pathname;
+                if (
+                    path.startsWith('/peserta/pendaftaran') ||
+                    path.startsWith('/peserta/kelas') ||
+                    path.startsWith('/admin/registrations') ||
+                    path.startsWith('/admin/final-projects')
+                ) {
+                    router.reload();
+                }
+            } catch (err) {
+                if ((err as { name?: string })?.name !== 'AbortError') {
+                    logPolling('Error polling', err, 'warn');
+                }
+            } finally {
+                inFlight = false;
+                abortController = null;
+            }
+        }
+
+        logPolling('Mulai (15s)');
+        void checkNotifications('init');
+
+        const timer = window.setInterval(() => {
+            void checkNotifications('interval');
+        }, POLL_INTERVAL_MS);
+
+        const handleVisibility = () => {
+            if (document.hidden) {
+                logPolling('Jeda (tab tidak aktif)');
+            } else {
+                logPolling('Aktif kembali');
+                void checkNotifications('visibility');
+            }
+        };
+
+        const handleFocus = () => {
+            if (!document.hidden) {
+                void checkNotifications('focus');
+            }
+        };
+
+        document.addEventListener('visibilitychange', handleVisibility);
+        window.addEventListener('focus', handleFocus);
+
+        return () => {
+            window.clearInterval(timer);
+            document.removeEventListener('visibilitychange', handleVisibility);
+            window.removeEventListener('focus', handleFocus);
+            abortController?.abort();
+            logPolling('Stop');
         };
     });
 </script>

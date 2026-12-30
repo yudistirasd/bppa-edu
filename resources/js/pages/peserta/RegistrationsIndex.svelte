@@ -8,8 +8,10 @@
 </script>
 
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
+    import { Link, router } from '@inertiajs/svelte';
     import Plus from '@lucide/svelte/icons/plus';
+    import RefreshCw from '@lucide/svelte/icons/refresh-cw';
+    import { toast } from 'svelte-sonner';
     import AppHead from '@/components/AppHead.svelte';
     import {
         formatDateTime,
@@ -35,6 +37,23 @@
     }: {
         registrations?: RegistrationRow[];
     } = $props();
+
+    let refreshing = $state(false);
+
+    function refreshStatus(): void {
+        if (refreshing) return;
+        refreshing = true;
+        console.info('[RegistrationPolling] Refresh status manual dari daftar pendaftaran...');
+        router.reload({
+            only: ['registrations'],
+            onSuccess: () => {
+                toast.success('Status pendaftaran diperbarui');
+            },
+            onFinish: () => {
+                refreshing = false;
+            },
+        });
+    }
 </script>
 
 <AppHead title="Pendaftaran Saya" />
@@ -52,13 +71,24 @@
                 Pantau status review berkas, instruksi pembayaran, dan aktivasi kelas Anda.
             </p>
         </div>
-        <Link
-            href="/peserta/pendaftaran/baru"
-            class="inline-flex h-10 w-fit items-center gap-1.5 rounded-md bg-amber-400 px-4 text-sm font-bold text-slate-950 hover:bg-amber-300"
-        >
-            <Plus class="size-4" aria-hidden="true" />
-            Daftar Kelas Baru
-        </Link>
+        <div class="flex flex-wrap items-center gap-2">
+            <button
+                type="button"
+                onclick={refreshStatus}
+                disabled={refreshing}
+                class="inline-flex h-10 items-center gap-1.5 rounded-md border border-white/30 bg-white/10 px-3.5 text-sm font-medium text-white transition-colors hover:bg-white/20 disabled:opacity-60"
+            >
+                <RefreshCw class="size-4 {refreshing ? 'animate-spin' : ''}" aria-hidden="true" />
+                {refreshing ? 'Memeriksa...' : 'Refresh Status'}
+            </button>
+            <Link
+                href="/peserta/pendaftaran/baru"
+                class="inline-flex h-10 w-fit items-center gap-1.5 rounded-md bg-amber-400 px-4 text-sm font-bold text-slate-950 hover:bg-amber-300"
+            >
+                <Plus class="size-4" aria-hidden="true" />
+                Daftar Kelas Baru
+            </Link>
+        </div>
     </div>
 
     {#if registrations.length === 0}
