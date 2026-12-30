@@ -8,6 +8,7 @@ use App\Models\CourseMaterial;
 use App\Models\CourseRegistration;
 use App\Models\FinalProjectSubmission;
 use App\Models\LandingSection;
+use App\Models\MediaFile;
 use App\Models\ParticipantCertificate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\UploadedFile;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use League\Flysystem\StorageAttributes;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -58,8 +60,7 @@ class MediaStorageService
         $disk = $this->disk();
         $size = (int) ($file->getSize() ?: 0);
 
-        $usage = $this->getUsage();
-        if ($usage['error'] === null && ($usage['used_bytes'] + $size) > self::MAX_QUOTA_BYTES) {
+        if (($this->usedBytes($disk) + $size) > self::MAX_QUOTA_BYTES) {
             throw ValidationException::withMessages([
                 $errorField => 'Kuota penyimpanan media penuh. Hapus media lama terlebih dahulu.',
             ]);
@@ -72,6 +73,13 @@ class MediaStorageService
             ]);
         }
 
+        $this->recordMediaFile(
+            disk: $disk,
+            path: $path,
+            sizeBytes: $size,
+            originalName: $file->getClientOriginalName(),
+            mimeType: $file->getClientMimeType(),
+        );
         $this->forgetUsageCache();
 
         return [
@@ -104,8 +112,7 @@ class MediaStorageService
         $disk = $this->disk();
         $size = strlen($compressed);
 
-        $usage = $this->getUsage();
-        if ($usage['error'] === null && ($usage['used_bytes'] + $size) > self::MAX_QUOTA_BYTES) {
+        if (($this->usedBytes($disk) + $size) > self::MAX_QUOTA_BYTES) {
             throw ValidationException::withMessages([
                 $errorField => 'Kuota penyimpanan media penuh. Hapus media lama terlebih dahulu.',
             ]);
@@ -120,6 +127,13 @@ class MediaStorageService
             ]);
         }
 
+        $this->recordMediaFile(
+            disk: $disk,
+            path: $path,
+            sizeBytes: $size,
+            originalName: $file->getClientOriginalName(),
+            mimeType: 'image/webp',
+        );
         $this->forgetUsageCache();
 
         return [
@@ -198,11 +212,124 @@ class MediaStorageService
         try {
             if (Storage::disk($targetDisk)->exists($path)) {
                 Storage::disk($targetDisk)->delete($path);
-                $this->forgetUsageCache();
             }
         } catch (Throwable) {
             // Avoid blocking record updates/deletes if remote object is already gone or unreachable.
         }
+
+        if (Schema::hasTable('media_files')) {
+            MediaFile::query()
+                ->where('disk', $targetDisk)
+                ->where('path', $path)
+                ->delete();
+        }
+        $this->forgetUsageCache();
+    }
+
+    public function usedBytes(?string $disk = null): int
+    {
+        if (! Schema::hasTable('media_files')) {
+            return 0;
+        }
+
+        $targetDisk = $disk ?: $this->disk();
+
+        return (int) MediaFile::query()
+            ->where('disk', $targetDisk)
+            ->sum('size_bytes');
+    }
+
+    private function resolveCategoryKey(string $path): string
+    {
+        $firstSegment = strtolower(strtok(ltrim($path, '/'), '/') ?: '');
+
+        return array_key_exists($firstSegment, self::CATEGORY_LABELS)
+            ? $firstSegment
+            : 'lainnya';
+    }
+
+    private function recordMediaFile(
+        string $disk,
+        string $path,
+        int $sizeBytes,
+        ?string $originalName = null,
+        ?string $mimeType = null,
+        ?int $lastModifiedAt = null,
+    ): void {
+        if (! Schema::hasTable('media_files')) {
+            return;
+        }
+
+        MediaFile::query()->updateOrCreate(
+            ['disk' => $disk, 'path' => $path],
+            [
+                'original_name' => $originalName,
+                'mime_type' => $mimeType,
+                'size_bytes' => $sizeBytes,
+                'category' => $this->resolveCategoryKey($path),
+                'last_modified_at' => $lastModifiedAt ?? time(),
+            ],
+        );
+    }
+
+    /**
+     * Sync media_files table from remote storage using a single recursive listing (no per-file HEAD calls).
+     *
+     * @return array{disk: string, synced: int, deleted: int, total_bytes: int}
+     */
+    public function syncFromStorage(?string $disk = null): array
+    {
+        $targetDisk = $disk ?: $this->disk();
+        $storage = Storage::disk($targetDisk);
+
+        $seenPaths = [];
+        $now = now();
+        $rows = [];
+
+        foreach ($storage->listContents('', true) as $item) {
+            if (! $item instanceof StorageAttributes || ! $item->isFile()) {
+                continue;
+            }
+
+            $path = $item->path();
+            $seenPaths[] = $path;
+            $rows[] = [
+                'id' => Str::uuid()->toString(),
+                'disk' => $targetDisk,
+                'path' => $path,
+                'size_bytes' => (int) ($item->fileSize() ?? 0),
+                'category' => $this->resolveCategoryKey($path),
+                'last_modified_at' => $item->lastModified(),
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        if (Schema::hasTable('media_files')) {
+            foreach (array_chunk($rows, 200) as $chunk) {
+                MediaFile::query()->upsert(
+                    $chunk,
+                    ['disk', 'path'],
+                    ['size_bytes', 'category', 'last_modified_at', 'updated_at'],
+                );
+            }
+
+            $deleted = MediaFile::query()
+                ->where('disk', $targetDisk)
+                ->when($seenPaths !== [], fn ($q) => $q->whereNotIn('path', $seenPaths))
+                ->delete();
+        } else {
+            $deleted = 0;
+        }
+
+        $this->forgetUsageCache();
+
+        return [
+            'disk' => $targetDisk,
+            'synced' => count($rows),
+            'deleted' => $deleted,
+            'total_bytes' => (int) array_sum(array_column($rows, 'size_bytes')),
+        ];
     }
 
     /**
@@ -497,6 +624,19 @@ class MediaStorageService
      */
     public function getUsage(bool $fresh = false): array
     {
+        $disk = $this->disk();
+        $syncError = null;
+
+        if (Schema::hasTable('media_files')) {
+            if ($fresh || MediaFile::query()->where('disk', $disk)->doesntExist()) {
+                try {
+                    $this->syncFromStorage($disk);
+                } catch (Throwable $e) {
+                    $syncError = 'Tidak dapat menyinkronkan penyimpanan media ('.$disk.'): '.$e->getMessage();
+                }
+            }
+        }
+
         if ($fresh) {
             $this->forgetUsageCache();
         }
@@ -504,7 +644,7 @@ class MediaStorageService
         $stats = Cache::remember(
             self::USAGE_CACHE_KEY,
             self::USAGE_CACHE_TTL_SECONDS,
-            fn (): array => $this->scanDisk(),
+            fn (): array => $this->buildUsageFromDatabase($disk, $syncError),
         );
 
         $references = $this->getReferencedMeta();
@@ -559,9 +699,8 @@ class MediaStorageService
      *     error: string|null
      * }
      */
-    private function scanDisk(): array
+    private function buildUsageFromDatabase(string $disk, ?string $syncError = null): array
     {
-        $disk = $this->disk();
         $driver = (string) config("filesystems.disks.{$disk}.driver", 'unknown');
         $checkedAt = now()->toIso8601String();
 
@@ -576,80 +715,7 @@ class MediaStorageService
             array_values(self::CATEGORY_LABELS),
         );
 
-        try {
-            $storage = Storage::disk($disk);
-            $files = $storage->allFiles();
-
-            $totalBytes = 0;
-            $categoryTotals = [];
-            foreach (self::CATEGORY_LABELS as $key => $label) {
-                $categoryTotals[$key] = [
-                    'key' => $key,
-                    'label' => $label,
-                    'file_count' => 0,
-                    'bytes' => 0,
-                ];
-            }
-
-            $fileEntries = [];
-            foreach ($files as $path) {
-                $size = 0;
-                $lastModified = null;
-
-                try {
-                    $size = (int) $storage->size($path);
-                } catch (Throwable) {
-                    $size = 0;
-                }
-
-                try {
-                    $lastModified = $storage->lastModified($path);
-                } catch (Throwable) {
-                    $lastModified = null;
-                }
-
-                $firstSegment = strtolower(strtok($path, '/') ?: '');
-                $categoryKey = array_key_exists($firstSegment, self::CATEGORY_LABELS)
-                    ? $firstSegment
-                    : 'lainnya';
-
-                $totalBytes += $size;
-                $categoryTotals[$categoryKey]['file_count']++;
-                $categoryTotals[$categoryKey]['bytes'] += $size;
-
-                $fileEntries[] = [
-                    'path' => $path,
-                    'url' => $this->url($disk, $path),
-                    'size_bytes' => $size,
-                    'last_modified' => $lastModified,
-                    'category' => self::CATEGORY_LABELS[$categoryKey],
-                    'category_key' => $categoryKey,
-                ];
-            }
-
-            usort($fileEntries, fn (array $a, array $b): int => $b['size_bytes'] <=> $a['size_bytes']);
-
-            $categories = array_values($categoryTotals);
-            usort($categories, fn (array $a, array $b): int => $b['bytes'] <=> $a['bytes']);
-
-            $remaining = max(0, self::MAX_QUOTA_BYTES - $totalBytes);
-            $percentage = round(min(100, ($totalBytes / self::MAX_QUOTA_BYTES) * 100), 2);
-
-            return [
-                'disk' => $disk,
-                'driver' => $driver,
-                'used_bytes' => $totalBytes,
-                'max_bytes' => self::MAX_QUOTA_BYTES,
-                'remaining_bytes' => $remaining,
-                'percentage' => $percentage,
-                'file_count' => count($files),
-                'categories' => $categories,
-                'files' => $fileEntries,
-                'largest_files' => array_slice($fileEntries, 0, 10),
-                'checked_at' => $checkedAt,
-                'error' => null,
-            ];
-        } catch (Throwable $e) {
+        if (! Schema::hasTable('media_files')) {
             return [
                 'disk' => $disk,
                 'driver' => $driver,
@@ -662,8 +728,65 @@ class MediaStorageService
                 'files' => [],
                 'largest_files' => [],
                 'checked_at' => $checkedAt,
-                'error' => 'Tidak dapat membaca penyimpanan media ('.$disk.'): '.$e->getMessage(),
+                'error' => $syncError ?? 'Tabel media_files belum tersedia.',
             ];
         }
+
+        $records = MediaFile::query()
+            ->where('disk', $disk)
+            ->orderByDesc('size_bytes')
+            ->get();
+
+        $totalBytes = 0;
+        $categoryTotals = [];
+        foreach (self::CATEGORY_LABELS as $key => $label) {
+            $categoryTotals[$key] = [
+                'key' => $key,
+                'label' => $label,
+                'file_count' => 0,
+                'bytes' => 0,
+            ];
+        }
+
+        $fileEntries = [];
+        foreach ($records as $record) {
+            $categoryKey = array_key_exists($record->category, self::CATEGORY_LABELS)
+                ? $record->category
+                : 'lainnya';
+
+            $totalBytes += $record->size_bytes;
+            $categoryTotals[$categoryKey]['file_count']++;
+            $categoryTotals[$categoryKey]['bytes'] += $record->size_bytes;
+
+            $fileEntries[] = [
+                'path' => $record->path,
+                'url' => $this->url($disk, $record->path),
+                'size_bytes' => $record->size_bytes,
+                'last_modified' => $record->last_modified_at,
+                'category' => self::CATEGORY_LABELS[$categoryKey],
+                'category_key' => $categoryKey,
+            ];
+        }
+
+        $categories = array_values($categoryTotals);
+        usort($categories, fn (array $a, array $b): int => $b['bytes'] <=> $a['bytes']);
+
+        $remaining = max(0, self::MAX_QUOTA_BYTES - $totalBytes);
+        $percentage = round(min(100, ($totalBytes / self::MAX_QUOTA_BYTES) * 100), 2);
+
+        return [
+            'disk' => $disk,
+            'driver' => $driver,
+            'used_bytes' => $totalBytes,
+            'max_bytes' => self::MAX_QUOTA_BYTES,
+            'remaining_bytes' => $remaining,
+            'percentage' => $percentage,
+            'file_count' => $records->count(),
+            'categories' => $categories,
+            'files' => $fileEntries,
+            'largest_files' => array_slice($fileEntries, 0, 10),
+            'checked_at' => $checkedAt,
+            'error' => $syncError,
+        ];
     }
 }
