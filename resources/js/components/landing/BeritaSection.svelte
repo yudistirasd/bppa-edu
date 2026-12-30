@@ -2,15 +2,12 @@
     import { Link } from '@inertiajs/svelte';
     import ArrowRight from '@lucide/svelte/icons/arrow-right';
     import Newspaper from '@lucide/svelte/icons/newspaper';
-    import {
-        blogPosts as defaultPosts,
-        type BlogPost,
-    } from '@/data/landing';
+    import type { BlogPost } from '@/data/landing';
 
     type CategoryFilter = 'Semua' | BlogPost['category'];
 
     let {
-        posts = defaultPosts,
+        posts = [],
     }: {
         posts?: BlogPost[];
     } = $props();

@@ -1,16 +1,12 @@
 <script lang="ts">
     import CourseCard from '@/components/landing/CourseCard.svelte';
-    import {
-        coursePackages as defaultPackages,
-        paymentNotes as defaultPaymentNotes,
-        type CoursePackage,
-    } from '@/data/landing';
+    import type { CoursePackage } from '@/data/landing';
 
     type CategoryFilter = 'Semua' | CoursePackage['category'];
 
     let {
-        packages = defaultPackages,
-        notes = defaultPaymentNotes,
+        packages = [],
+        notes = [],
         showFilters = true,
     }: {
         packages?: CoursePackage[];

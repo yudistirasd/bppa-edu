@@ -4,11 +4,10 @@
     import CalendarClock from '@lucide/svelte/icons/calendar-clock';
     import ShieldCheck from '@lucide/svelte/icons/shield-check';
     import Users from '@lucide/svelte/icons/users';
-    import { waves as defaultWaves, type Wave } from '@/data/landing';
+    import type { Wave } from '@/data/landing';
     import {
         computeCountdown,
         getWaveCountdownTargetMs,
-        resolveActiveWave,
         type CountdownState,
     } from '@/lib/wave-announcement';
     import { toUrl } from '@/lib/utils';
@@ -22,7 +21,7 @@
         activeWave?: Wave;
     } = $props();
 
-    const resolvedWave = $derived(activeWave ?? resolveActiveWave(defaultWaves));
+    const resolvedWave = $derived(activeWave);
     const targetMs = $derived(getWaveCountdownTargetMs(resolvedWave));
 
     let countdown = $state<CountdownState | null>(null);

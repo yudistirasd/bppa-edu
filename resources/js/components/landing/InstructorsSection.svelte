@@ -5,13 +5,10 @@
         DialogDescription,
         DialogTitle,
     } from '@/components/ui/dialog';
-    import {
-        instructors as defaultInstructors,
-        type Instructor,
-    } from '@/data/landing';
+    import type { Instructor } from '@/data/landing';
 
     let {
-        instructorsList = defaultInstructors,
+        instructorsList = [],
     }: {
         instructorsList?: Instructor[];
     } = $props();

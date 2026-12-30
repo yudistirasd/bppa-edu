@@ -1,6 +1,5 @@
 <script lang="ts">
     import AppHead from '@/components/AppHead.svelte';
-    import BenefitsSection from '@/components/landing/BenefitsSection.svelte';
     import PackagesSection from '@/components/landing/PackagesSection.svelte';
     import PublicLayout from '@/layouts/PublicLayout.svelte';
     import type { LandingContent } from '@/data/landing';

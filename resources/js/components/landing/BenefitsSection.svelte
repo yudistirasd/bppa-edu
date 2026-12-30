@@ -1,8 +1,8 @@
 <script lang="ts">
-    import { benefits as defaultBenefits, type BenefitItem } from '@/data/landing';
+    import type { BenefitItem } from '@/data/landing';
 
     let {
-        items = defaultBenefits,
+        items = [],
         title = 'Benefit Resmi untuk Setiap Peserta',
         subtitle = 'Perlengkapan dan dokumen resmi yang diterima peserta selama dan setelah menyelesaikan program.',
     }: {

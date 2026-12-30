@@ -6,8 +6,6 @@
     import MapPin from '@lucide/svelte/icons/map-pin';
     import Phone from '@lucide/svelte/icons/phone';
     import {
-        academyBrand as defaultBrand,
-        helpdesk as defaultHelpdesk,
         navItems,
         type AcademyBrand,
         type HelpdeskData,
@@ -17,8 +15,8 @@
 
     let {
         isAuthenticated = false,
-        brand = defaultBrand,
-        helpdeskData = defaultHelpdesk,
+        brand,
+        helpdeskData,
     }: {
         isAuthenticated?: boolean;
         brand?: AcademyBrand;
@@ -41,10 +39,10 @@
                     Layanan Bantuan &amp; Pendaftaran
                 </p>
                 <h2 class="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-                    Siap Bergabung di {brand.shortName}?
+                    Siap Bergabung di {brand?.shortName ?? ''}?
                 </h2>
                 <p class="mt-2 text-sm text-slate-200">
-                    {brand.tagline}. Jam layanan: {helpdeskData.hours}.
+                    {brand?.tagline ?? ''}. Jam layanan: {helpdeskData?.hours ?? ''}.
                 </p>
             </div>
 
@@ -58,7 +56,7 @@
                     {isAuthenticated ? 'Buka Dashboard' : 'Daftar Sekarang'}
                 </Link>
                 <a
-                    href={helpdeskData.whatsappUrl}
+                    href={helpdeskData?.whatsappUrl ?? '#'}
                     target="_blank"
                     rel="noopener noreferrer"
                     class="inline-flex min-h-11 items-center justify-center gap-2 rounded-md border border-white/40 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
@@ -85,19 +83,19 @@
                     />
                     <div>
                         <p class="text-base font-bold text-(--bbp-navy)">
-                            {brand.shortName} - {brand.name}
+                            {brand?.shortName ?? ''} - {brand?.name ?? ''}
                         </p>
                         <p class="text-xs font-medium text-(--bbp-text)">
-                            {brand.subtitle}
+                            {brand?.subtitle ?? ''}
                         </p>
                     </div>
                 </div>
 
                 <p class="mt-3 text-xs font-semibold text-(--bbp-navy)">
-                    "{brand.tagline}"
+                    "{brand?.tagline ?? ''}"
                 </p>
                 <p class="mt-1 text-xs italic">
-                    "{brand.motto}"
+                    "{brand?.motto ?? ''}"
                 </p>
 
                 <div class="mt-4 flex items-start gap-2 text-xs leading-relaxed">
@@ -105,7 +103,7 @@
                         class="mt-0.5 size-4 shrink-0 text-(--bbp-navy)"
                         aria-hidden="true"
                     />
-                    <span>{helpdeskData.address}</span>
+                    <span>{helpdeskData?.address ?? ''}</span>
                 </div>
             </div>
 
@@ -118,12 +116,12 @@
                             aria-hidden="true"
                         />
                         <a
-                            href={helpdeskData.whatsappUrl}
+                            href={helpdeskData?.whatsappUrl ?? '#'}
                             target="_blank"
                             rel="noopener noreferrer"
                             class="hover:text-(--bbp-navy) hover:underline"
                         >
-                            {helpdeskData.phoneDisplay} (WhatsApp / Telp)
+                            {helpdeskData?.phoneDisplay ?? ''} (WhatsApp / Telp)
                         </a>
                     </li>
                     <li class="flex items-center gap-2">
@@ -132,10 +130,10 @@
                             aria-hidden="true"
                         />
                         <a
-                            href={`mailto:${helpdeskData.email}`}
+                            href={`mailto:${helpdeskData?.email ?? ''}`}
                             class="hover:text-(--bbp-navy) hover:underline"
                         >
-                            {helpdeskData.email}
+                            {helpdeskData?.email ?? ''}
                         </a>
                     </li>
                     <li class="flex items-center gap-2">
@@ -144,7 +142,7 @@
                             aria-hidden="true"
                         />
                         <span>
-                            Website: {helpdeskData.websites.join(' / ')}
+                            Website: {(helpdeskData?.websites ?? []).join(' / ')}
                         </span>
                     </li>
                     <li class="flex items-center gap-2">
@@ -155,12 +153,12 @@
                             IG
                         </span>
                         <a
-                            href={helpdeskData.instagramUrl}
+                            href={helpdeskData?.instagramUrl ?? '#'}
                             target="_blank"
                             rel="noopener noreferrer"
                             class="hover:text-(--bbp-navy) hover:underline"
                         >
-                            Instagram: {helpdeskData.instagramHandle}
+                            Instagram: {helpdeskData?.instagramHandle ?? ''}
                         </a>
                     </li>
                 </ul>
@@ -197,7 +195,7 @@
             class="mt-8 flex flex-col justify-between gap-3 border-t border-(--bbp-border) pt-6 text-xs sm:flex-row sm:items-center"
         >
             <span>
-                &copy; {new Date().getFullYear()} {brand.shortName} ({brand.name}).
+                &copy; {new Date().getFullYear()} {brand?.shortName ?? ''} ({brand?.name ?? ''}).
             </span>
             <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <Link
@@ -213,7 +211,7 @@
                     Syarat &amp; Ketentuan
                 </Link>
                 <span class="text-(--bbp-text)">
-                    {brand.permitNumber}
+                    {brand?.permitNumber ?? ''}
                 </span>
             </div>
         </div>

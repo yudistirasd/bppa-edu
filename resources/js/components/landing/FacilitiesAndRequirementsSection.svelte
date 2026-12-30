@@ -4,18 +4,15 @@
     import ShieldCheck from '@lucide/svelte/icons/shield-check';
     import X from '@lucide/svelte/icons/x';
     import ZoomIn from '@lucide/svelte/icons/zoom-in';
-    import {
-        academyBrand as defaultBrand,
-        facilities as defaultFacilities,
-        requirements as defaultRequirements,
-        type AcademyBrand,
-        type FacilityItem,
+    import type {
+        AcademyBrand,
+        FacilityItem,
     } from '@/data/landing';
 
     let {
-        brand = defaultBrand,
-        facilitiesList = defaultFacilities,
-        requirementsList = defaultRequirements,
+        brand,
+        facilitiesList = [],
+        requirementsList = [],
     }: {
         brand?: AcademyBrand;
         facilitiesList?: Array<string | FacilityItem>;
@@ -174,7 +171,7 @@
                             </span>
                             <div>
                                 <p class="text-sm font-bold text-(--bbp-navy)">
-                                    {brand.guarantee}
+                                    {brand?.guarantee ?? ''}
                                 </p>
                                 <p class="mt-1 text-xs leading-relaxed text-(--bbp-muted)">
                                     Pendampingan bertahap hingga proyek selesai

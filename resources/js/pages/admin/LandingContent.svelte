@@ -288,7 +288,25 @@
         if (activeKey === 'instructors') {
             payloadToSend = normalizeInstructors(draftPayload);
         } else if (activeKey === 'hero_slides') {
-            payloadToSend = normalizeHeroSlides(draftPayload);
+            payloadToSend = normalizeHeroSlides(draftPayload).map((slide) => ({
+                ...slide,
+                promo: {
+                    ...slide.promo,
+                    highlights: (slide.promo.highlights ?? [])
+                        .map((h: any) => ({
+                            label: String(h?.label ?? '').trim(),
+                            value: String(h?.value ?? '').trim(),
+                        }))
+                        .filter((h: { label: string; value: string }) => h.label !== '' || h.value !== ''),
+                },
+            }));
+        } else if (activeKey === 'brand') {
+            payloadToSend = {
+                ...draftPayload,
+                graduationDocs: Array.isArray(draftPayload?.graduationDocs)
+                    ? draftPayload.graduationDocs.map((s: unknown) => String(s ?? '').trim()).filter(Boolean)
+                    : [],
+            };
         } else if (activeKey === 'facilities_requirements') {
             const normalized = normalizeFacilitiesPayload(draftPayload);
             payloadToSend = {
@@ -618,6 +636,39 @@
                             <Label>Minimal Usia</Label>
                             <Input bind:value={draftPayload.minAge} />
                         </div>
+                    </div>
+                    <div class="space-y-2">
+                        <Label>Dokumen Kelulusan</Label>
+                        {#each draftPayload.graduationDocs ?? [] as _, idx (idx)}
+                            <div class="flex gap-2">
+                                <Input
+                                    bind:value={draftPayload.graduationDocs[idx]}
+                                    placeholder="contoh: Sertifikat Kelulusan"
+                                />
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    onclick={() => {
+                                        draftPayload.graduationDocs = (draftPayload.graduationDocs ?? []).filter(
+                                            (__: unknown, i: number) => i !== idx,
+                                        );
+                                    }}
+                                >
+                                    <Trash2 class="size-4" />
+                                </Button>
+                            </div>
+                        {/each}
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onclick={() => {
+                                draftPayload.graduationDocs = [...(draftPayload.graduationDocs ?? []), ''];
+                            }}
+                        >
+                            <Plus class="mr-1.5 size-4" /> Tambah Dokumen
+                        </Button>
                     </div>
                 {:else if activeKey === 'helpdesk'}
                     <div class="grid gap-4 sm:grid-cols-2">
@@ -1079,6 +1130,53 @@
                                                             }}
                                                         />
                                                     </div>
+                                                    <div class="grid gap-1.5">
+                                                        <Label>Alt Gambar Promo (opsional)</Label>
+                                                        <Input
+                                                            bind:value={slide.promo.imageAlt}
+                                                            placeholder="Contoh: Suasana praktik kelas komputer BBP Academy"
+                                                        />
+                                                    </div>
+                                                    <div class="space-y-2">
+                                                        <Label>Sorotan Promo / Highlights (opsional)</Label>
+                                                        {#each slide.promo.highlights ?? [] as highlight, hIdx (hIdx)}
+                                                            <div class="flex gap-2">
+                                                                <Input
+                                                                    bind:value={highlight.label}
+                                                                    placeholder="Label (mis: Mulai Kursus)"
+                                                                />
+                                                                <Input
+                                                                    bind:value={highlight.value}
+                                                                    placeholder="Nilai (mis: 11 Jan 2027)"
+                                                                />
+                                                                <Button
+                                                                    type="button"
+                                                                    variant="outline"
+                                                                    size="icon"
+                                                                    onclick={() => {
+                                                                        slide.promo.highlights = (slide.promo.highlights ?? []).filter(
+                                                                            (__: unknown, i: number) => i !== hIdx,
+                                                                        );
+                                                                    }}
+                                                                >
+                                                                    <Trash2 class="size-4" />
+                                                                </Button>
+                                                            </div>
+                                                        {/each}
+                                                        <Button
+                                                            type="button"
+                                                            variant="outline"
+                                                            size="sm"
+                                                            onclick={() => {
+                                                                slide.promo.highlights = [
+                                                                    ...(slide.promo.highlights ?? []),
+                                                                    { label: '', value: '' },
+                                                                ];
+                                                            }}
+                                                        >
+                                                            <Plus class="mr-1.5 size-4" /> Tambah Sorotan
+                                                        </Button>
+                                                    </div>
                                                     <div class="grid gap-3 sm:grid-cols-2">
                                                         <div class="grid gap-1.5">
                                                             <Label>Teks Tombol CTA</Label>
@@ -1119,7 +1217,9 @@
                                             title: 'Judul Promo',
                                             badge: 'Baru',
                                             image: '',
+                                            imageAlt: '',
                                             description: 'Deskripsi promosi.',
+                                            highlights: [],
                                             ctaLabel: 'Lihat Paket',
                                             ctaHref: '#paket-kursus',
                                         },
@@ -1362,6 +1462,22 @@
                             rows="2"
                             class="w-full rounded-md border bg-background px-3 py-2 text-sm"
                         ></textarea>
+                    </div>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div class="grid gap-1.5">
+                            <Label>Judul Status Placeholder</Label>
+                            <Input
+                                bind:value={draftPayload.statusTitle}
+                                placeholder="Status: Menunggu Data Asli"
+                            />
+                        </div>
+                        <div class="grid gap-1.5">
+                            <Label>Subjudul Status Placeholder</Label>
+                            <Input
+                                bind:value={draftPayload.statusSubtitle}
+                                placeholder="Slot siap diisi testimoni resmi peserta & wali murid."
+                            />
+                        </div>
                     </div>
                     {#if draftPayload.mode === 'published'}
                         <div class="space-y-3 border-t pt-4">

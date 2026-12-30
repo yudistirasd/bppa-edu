@@ -1,12 +1,16 @@
 <script lang="ts">
-    import { Link } from '@inertiajs/svelte';
+    import { Link, page } from '@inertiajs/svelte';
     import Moon from '@lucide/svelte/icons/moon';
     import Sun from '@lucide/svelte/icons/sun';
     import type { Snippet } from 'svelte';
-    import { academyBrand } from '@/data/landing';
+    import type { AcademyBrand } from '@/data/landing';
     import { themeState } from '@/lib/theme.svelte';
     import { toUrl } from '@/lib/utils';
     import { home } from '@/routes';
+
+    const brand = $derived(
+        (page.props as { brand?: AcademyBrand }).brand,
+    );
 
     let {
         title = '',
@@ -14,10 +18,7 @@
         panelTitle = 'Portal Belajar & Pendaftaran',
         panelDescription = 'Akses jadwal gelombang, berkas pendaftaran, dan informasi kelas dalam satu tempat.',
         accentMode = 'participant',
-        panelMeta = [
-            { label: 'Program', value: academyBrand.subtitle },
-            { label: 'Pendampingan', value: academyBrand.guarantee },
-        ],
+        panelMeta,
         children,
     }: {
         title?: string;
@@ -28,6 +29,13 @@
         panelMeta?: { label: string; value: string }[];
         children?: Snippet;
     } = $props();
+
+    const resolvedPanelMeta = $derived(
+        panelMeta ?? [
+            { label: 'Program', value: brand?.subtitle ?? '' },
+            { label: 'Pendampingan', value: brand?.guarantee ?? '' },
+        ],
+    );
 
     const theme = themeState();
     const isDark = $derived(theme.resolvedAppearance() === 'dark');
@@ -60,15 +68,15 @@
         >
             <img
                 src="/logo-transparan.webp"
-                alt="Logo {academyBrand.name}"
+                alt="Logo {brand?.name ?? ''}"
                 class="h-11 w-auto rounded-lg bg-white/95 px-2 py-1 object-contain shadow-sm"
             />
             <span class="leading-tight">
                 <span class="block text-base font-bold tracking-tight text-white">
-                    {academyBrand.shortName}
+                    {brand?.shortName ?? ''}
                 </span>
                 <span class="block text-xs text-slate-100">
-                    {academyBrand.subtitle}
+                    {brand?.subtitle ?? ''}
                 </span>
             </span>
         </Link>
@@ -92,11 +100,11 @@
                 </p>
             </div>
 
-            {#if panelMeta.length > 0}
+            {#if resolvedPanelMeta.length > 0}
                 <dl
                     class="grid gap-5 border-t border-white/20 pt-5 sm:grid-cols-2"
                 >
-                    {#each panelMeta as item (item.label)}
+                    {#each resolvedPanelMeta as item (item.label)}
                         <div class="space-y-1">
                             <dt class="text-xs font-medium text-slate-200">
                                 {item.label}
@@ -113,8 +121,8 @@
         <div
             class="relative z-10 space-y-1 border-t border-white/20 pt-4 text-xs text-slate-200"
         >
-            <p class="font-medium text-white">{academyBrand.name}</p>
-            <p>{academyBrand.permitNumber}</p>
+            <p class="font-medium text-white">{brand?.name ?? ''}</p>
+            <p>{brand?.permitNumber ?? ''}</p>
         </div>
     </aside>
 
@@ -128,15 +136,15 @@
             >
                 <img
                     src="/logo-transparan.webp"
-                    alt="Logo {academyBrand.name}"
+                    alt="Logo {brand?.name ?? ''}"
                     class="h-8 w-auto object-contain dark:rounded-md dark:bg-white/95 dark:px-1 dark:py-0.5"
                 />
                 <span class="leading-tight">
                     <span class="block text-sm font-bold text-(--bbp-navy)">
-                        {academyBrand.shortName}
+                        {brand?.shortName ?? ''}
                     </span>
                     <span class="block text-[11px] text-(--bbp-muted)">
-                        {academyBrand.name}
+                        {brand?.name ?? ''}
                     </span>
                 </span>
             </Link>
@@ -168,7 +176,7 @@
                     <div class="hidden items-center justify-center lg:flex">
                         <img
                             src="/logo-transparan.webp"
-                            alt="Logo {academyBrand.name}"
+                            alt="Logo {brand?.name ?? ''}"
                             class="h-10 w-auto object-contain dark:rounded-lg dark:bg-white/95 dark:px-2 dark:py-1"
                         />
                     </div>
@@ -190,7 +198,7 @@
         <footer
             class="shrink-0 border-t border-(--bbp-border) px-5 py-3 text-center text-xs text-(--bbp-muted) lg:hidden"
         >
-            {academyBrand.name} · {academyBrand.permitNumber}
+            {brand?.name ?? ''} · {brand?.permitNumber ?? ''}
         </footer>
     </div>
 </div>

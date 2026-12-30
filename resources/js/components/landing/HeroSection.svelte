@@ -5,19 +5,17 @@
     import ChevronLeft from '@lucide/svelte/icons/chevron-left';
     import ChevronRight from '@lucide/svelte/icons/chevron-right';
     import ShieldCheck from '@lucide/svelte/icons/shield-check';
-    import {
-        academyBrand as defaultBrand,
-        heroSlides as defaultSlides,
-        type AcademyBrand,
-        type HeroSlide,
+    import type {
+        AcademyBrand,
+        HeroSlide,
     } from '@/data/landing';
     import { toUrl } from '@/lib/utils';
     import { dashboard, login } from '@/routes';
 
     let {
         isAuthenticated = false,
-        brand = defaultBrand,
-        slides = defaultSlides,
+        brand,
+        slides = [],
     }: {
         isAuthenticated?: boolean;
         brand?: AcademyBrand;
@@ -130,16 +128,16 @@
                     >
                         <div class="lg:col-span-7">
                             <p class="text-xs font-semibold uppercase tracking-wide text-amber-300">
-                                {brand.guarantee} | {brand.minAge}
+                                {brand?.guarantee ?? ''} | {brand?.minAge ?? ''}
                             </p>
 
                             <h1
                                 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl lg:leading-[1.15]"
                             >
-                                {brand.shortName} - {brand.name}
+                                {brand?.shortName ?? ''} - {brand?.name ?? ''}
                             </h1>
                             <p class="mt-1.5 text-sm font-medium text-sky-200 sm:text-base lg:text-lg">
-                                {brand.tagline}
+                                {brand?.tagline ?? ''}
                             </p>
                             <p class="mt-1 text-xs font-medium italic text-amber-200 sm:text-sm">
                                 &ldquo;Keberhasilan dan Kepuasan Konsumen itu adalah Moto Kami&rdquo;

@@ -1,11 +1,7 @@
 <script lang="ts">
     import AppHead from '@/components/AppHead.svelte';
     import PublicLayout from '@/layouts/PublicLayout.svelte';
-    import {
-        academyBrand as defaultBrand,
-        helpdesk as defaultHelpdesk,
-        type LandingContent,
-    } from '@/data/landing';
+    import type { LandingContent } from '@/data/landing';
 
     let {
         landingContent,
@@ -13,18 +9,14 @@
         landingContent?: LandingContent;
     } = $props();
 
-    const brand = $derived(
-        landingContent?.sections?.brand?.payload ?? defaultBrand,
-    );
-    const helpdesk = $derived(
-        landingContent?.sections?.helpdesk?.payload ?? defaultHelpdesk,
-    );
+    const brand = $derived(landingContent?.sections?.brand?.payload);
+    const helpdesk = $derived(landingContent?.sections?.helpdesk?.payload);
 </script>
 
 <AppHead title="Kebijakan Privasi">
     <meta
         name="description"
-        content="Kebijakan Privasi {brand.shortName} mengenai pengumpulan, penggunaan, penyimpanan, dan perlindungan data pribadi pengguna."
+        content="Kebijakan Privasi {brand?.shortName ?? ''} mengenai pengumpulan, penggunaan, penyimpanan, dan perlindungan data pribadi pengguna."
     />
 </AppHead>
 
@@ -53,7 +45,7 @@
                 class="space-y-8 rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-6 text-sm leading-relaxed text-(--bbp-text) sm:p-8"
             >
                 <p>
-                    {brand.shortName} ({brand.name}) menghormati privasi setiap
+                    {brand?.shortName ?? ''} ({brand?.name ?? ''}) menghormati privasi setiap
                     pengunjung dan pengguna layanan kami. Kebijakan Privasi ini
                     menjelaskan secara umum bagaimana kami mengumpulkan,
                     menggunakan, dan melindungi informasi Anda saat mengakses
@@ -179,14 +171,14 @@
                         <li>
                             Email:
                             <a
-                                href={`mailto:${helpdesk.email}`}
+                                href={`mailto:${helpdesk?.email ?? ''}`}
                                 class="font-medium text-(--bbp-navy) hover:underline"
                             >
-                                {helpdesk.email}
+                                {helpdesk?.email ?? ''}
                             </a>
                         </li>
-                        <li>WhatsApp / Telp: {helpdesk.phoneDisplay}</li>
-                        <li>Alamat: {helpdesk.address}</li>
+                        <li>WhatsApp / Telp: {helpdesk?.phoneDisplay ?? ''}</li>
+                        <li>Alamat: {helpdesk?.address ?? ''}</li>
                     </ul>
                 </div>
             </div>

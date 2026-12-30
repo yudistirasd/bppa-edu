@@ -11,7 +11,6 @@
         SheetTrigger,
     } from '@/components/ui/sheet';
     import {
-        academyBrand as defaultBrand,
         navItems,
         type AcademyBrand,
     } from '@/data/landing';
@@ -21,7 +20,7 @@
 
     let {
         isAuthenticated = false,
-        brand = defaultBrand,
+        brand,
     }: {
         isAuthenticated?: boolean;
         brand?: AcademyBrand;
@@ -70,10 +69,10 @@
                 <span
                     class="block text-sm font-bold tracking-tight text-white sm:text-base"
                 >
-                    {brand.shortName} - {brand.name}
+                    {brand?.shortName ?? ''} - {brand?.name ?? ''}
                 </span>
                 <span class="hidden text-xs text-slate-200 sm:block">
-                    {brand.subtitle}
+                    {brand?.subtitle ?? ''}
                 </span>
             </div>
         </Link>
@@ -142,7 +141,7 @@
                     >
                         <SheetHeader>
                             <SheetTitle class="text-left text-(--bbp-navy)">
-                                {brand.shortName}
+                                {brand?.shortName ?? ''}
                             </SheetTitle>
                         </SheetHeader>
                         <div class="mt-6 flex flex-col gap-1">

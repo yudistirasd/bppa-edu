@@ -4,16 +4,14 @@
     import CalendarDays from '@lucide/svelte/icons/calendar-days';
     import Clock from '@lucide/svelte/icons/clock';
     import Info from '@lucide/svelte/icons/info';
-    import {
-        offlineSchedules as defaultSchedules,
-        scheduleInfo as defaultScheduleInfo,
-        type ClassSchedule,
-        type ScheduleInfo,
+    import type {
+        ClassSchedule,
+        ScheduleInfo,
     } from '@/data/landing';
 
     let {
-        schedules = defaultSchedules,
-        info = defaultScheduleInfo,
+        schedules = [],
+        info,
     }: {
         schedules?: ClassSchedule[];
         info?: ScheduleInfo;
@@ -79,7 +77,7 @@
                 <p
                     class="text-xs font-semibold uppercase tracking-wide text-(--bbp-navy)"
                 >
-                    {info.period}
+                    {info?.period ?? ''}
                 </p>
                 <h2
                     class="mt-1 text-2xl font-bold tracking-tight text-(--bbp-text) sm:text-3xl"
@@ -87,7 +85,7 @@
                     Jadwal Kelas Reguler (Offline)
                 </h2>
                 <p class="mt-2 text-sm leading-relaxed text-(--bbp-muted) sm:text-base">
-                    {info.requirement} Pilih 1 sesi pada Pertemuan ke-1
+                    {info?.requirement ?? ''} Pilih 1 sesi pada Pertemuan ke-1
                     (Senin - Jum'at) dan ikuti Pertemuan ke-2 di hari Sabtu.
                 </p>
             </div>
@@ -228,7 +226,7 @@
             />
             <p>
                 <strong class="text-(--bbp-text)">Catatan Fleksibilitas:</strong>
-                {info.flexibilityNote}
+                {info?.flexibilityNote ?? ''}
             </p>
         </div>
     </div>

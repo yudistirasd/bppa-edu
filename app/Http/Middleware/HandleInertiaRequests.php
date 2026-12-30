@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\LandingContentService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -57,6 +58,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'appVersion' => config('app.version', '1.0.0'),
+            'brand' => fn () => app(LandingContentService::class)->getPublicContent()['sections']['brand']['payload'] ?? null,
             'auth' => [
                 'user' => $request->user(),
             ],

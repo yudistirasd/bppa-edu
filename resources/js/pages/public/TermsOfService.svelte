@@ -1,11 +1,7 @@
 <script lang="ts">
     import AppHead from '@/components/AppHead.svelte';
     import PublicLayout from '@/layouts/PublicLayout.svelte';
-    import {
-        academyBrand as defaultBrand,
-        helpdesk as defaultHelpdesk,
-        type LandingContent,
-    } from '@/data/landing';
+    import type { LandingContent } from '@/data/landing';
 
     let {
         landingContent,
@@ -13,18 +9,14 @@
         landingContent?: LandingContent;
     } = $props();
 
-    const brand = $derived(
-        landingContent?.sections?.brand?.payload ?? defaultBrand,
-    );
-    const helpdesk = $derived(
-        landingContent?.sections?.helpdesk?.payload ?? defaultHelpdesk,
-    );
+    const brand = $derived(landingContent?.sections?.brand?.payload);
+    const helpdesk = $derived(landingContent?.sections?.helpdesk?.payload);
 </script>
 
 <AppHead title="Syarat & Ketentuan">
     <meta
         name="description"
-        content="Syarat dan Ketentuan penggunaan situs web dan layanan pembelajaran {brand.shortName}."
+        content="Syarat dan Ketentuan penggunaan situs web dan layanan pembelajaran {brand?.shortName ?? ''}."
     />
 </AppHead>
 
@@ -54,7 +46,7 @@
             >
                 <p>
                     Dengan mengakses atau menggunakan situs web dan layanan
-                    {brand.shortName} ({brand.name}), Anda dianggap telah
+                    {brand?.shortName ?? ''} ({brand?.name ?? ''}), Anda dianggap telah
                     membaca, memahami, dan menyetujui Syarat &amp; Ketentuan
                     berikut ini.
                 </p>
@@ -113,7 +105,7 @@
                     <p class="text-(--bbp-muted)">
                         Seluruh materi pembelajaran, modul, logo, teks, desain,
                         dan konten lainnya pada platform ini merupakan milik
-                        {brand.shortName} atau pemilik lisensi terkait. Anda
+                        {brand?.shortName ?? ''} atau pemilik lisensi terkait. Anda
                         dilarang menyalin, mendistribusikan ulang, atau
                         memperjualbelikan konten tanpa izin tertulis.
                     </p>
@@ -157,14 +149,14 @@
                         <li>
                             Email:
                             <a
-                                href={`mailto:${helpdesk.email}`}
+                                href={`mailto:${helpdesk?.email ?? ''}`}
                                 class="font-medium text-(--bbp-navy) hover:underline"
                             >
-                                {helpdesk.email}
+                                {helpdesk?.email ?? ''}
                             </a>
                         </li>
-                        <li>WhatsApp / Telp: {helpdesk.phoneDisplay}</li>
-                        <li>Alamat: {helpdesk.address}</li>
+                        <li>WhatsApp / Telp: {helpdesk?.phoneDisplay ?? ''}</li>
+                        <li>Alamat: {helpdesk?.address ?? ''}</li>
                     </ul>
                 </div>
             </div>

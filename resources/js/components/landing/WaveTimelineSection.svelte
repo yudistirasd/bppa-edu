@@ -15,16 +15,12 @@
     import PlayCircle from '@lucide/svelte/icons/play-circle';
     import UserCheck from '@lucide/svelte/icons/user-check';
     import UserPlus from '@lucide/svelte/icons/user-plus';
-    import {
-        waves as defaultWaves,
-        type MilestoneIcon,
-        type Wave,
-    } from '@/data/landing';
+    import type { MilestoneIcon, Wave } from '@/data/landing';
     import { resolveMilestoneStatus } from '@/lib/date-range';
     import { resolveActiveWave, resolveWaveStatus } from '@/lib/wave-announcement';
 
     let {
-        wavesData = defaultWaves,
+        wavesData = [],
     }: {
         wavesData?: Wave[];
     } = $props();

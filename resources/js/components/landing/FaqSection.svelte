@@ -3,10 +3,10 @@
     import { cubicOut } from 'svelte/easing';
     import { slide } from 'svelte/transition';
     import ChevronDown from '@lucide/svelte/icons/chevron-down';
-    import { faqs as defaultFaqs, type FaqItem } from '@/data/landing';
+    import type { FaqItem } from '@/data/landing';
 
     let {
-        items = defaultFaqs,
+        items = [],
     }: {
         items?: FaqItem[];
     } = $props();

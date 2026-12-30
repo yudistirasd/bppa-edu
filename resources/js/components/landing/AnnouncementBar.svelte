@@ -1,11 +1,10 @@
 <script lang="ts">
     import { Link } from '@inertiajs/svelte';
     import Megaphone from '@lucide/svelte/icons/megaphone';
-    import { waves as defaultWaves, type Wave } from '@/data/landing';
+    import type { Wave } from '@/data/landing';
     import {
         computeCountdown,
         getWaveCountdownTargetMs,
-        resolveActiveWave,
         type CountdownState,
     } from '@/lib/wave-announcement';
 
@@ -15,7 +14,7 @@
         wave?: Wave;
     } = $props();
 
-    const activeWave = $derived(wave ?? resolveActiveWave(defaultWaves));
+    const activeWave = $derived(wave);
     const targetMs = $derived(getWaveCountdownTargetMs(activeWave));
 
     let countdown = $state<CountdownState | null>(null);
