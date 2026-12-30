@@ -609,6 +609,11 @@
                     <span class="mt-1 text-xs text-muted-foreground">
                         Kuota {cls.quota} | {cls.materials.length} materi
                     </span>
+                    {#if cls.has_final_project}
+                        <span class="mt-1.5 inline-flex w-fit items-center rounded bg-blue-500/15 px-2 py-0.5 text-[11px] font-semibold text-blue-700 dark:text-blue-300">
+                            Proyek Akhir
+                        </span>
+                    {/if}
                     {#if isIncomplete}
                         <span class="mt-2 inline-flex items-start gap-1.5 rounded-md bg-amber-100/80 px-2 py-1 text-[11px] font-medium text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                             <AlertTriangle class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
@@ -843,7 +848,12 @@
                         </label>
                         <label class="flex cursor-pointer items-center gap-2 text-sm font-medium">
                             <input type="checkbox" bind:checked={form.has_final_project} class="size-4" />
-                            Memiliki Proyek Akhir
+                            <span>Memiliki Proyek Akhir</span>
+                            {#if form.has_final_project}
+                                <span class="rounded bg-blue-500/15 px-2 py-0.5 text-xs font-semibold text-blue-700 dark:text-blue-300">
+                                    Proyek Akhir
+                                </span>
+                            {/if}
                         </label>
                         <label class="flex cursor-pointer items-center gap-2 text-sm font-medium">
                             <input type="checkbox" bind:checked={form.is_active} class="size-4" />
@@ -928,6 +938,11 @@
                                             {mat.meeting_label}
                                         </span>
                                         <h3 class="text-sm font-bold">{mat.title}</h3>
+                                        {#if mat.has_assignment}
+                                            <span class="rounded bg-blue-500/15 px-2 py-0.5 text-xs font-semibold text-blue-700 dark:text-blue-300">
+                                                Ada Tugas Praktik
+                                            </span>
+                                        {/if}
                                         {#if mat.is_final_project}
                                             <span class="rounded bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
                                                 Proyek Akhir
@@ -1428,11 +1443,21 @@
             <div class="flex flex-wrap gap-6">
                 <label class="flex cursor-pointer items-center gap-2 text-sm">
                     <input type="checkbox" bind:checked={newMaterial.has_assignment} class="size-4" />
-                    Ada Tugas Praktik
+                    <span>Ada Tugas Praktik</span>
+                    {#if newMaterial.has_assignment}
+                        <span class="rounded bg-blue-500/15 px-2 py-0.5 text-xs font-semibold text-blue-700 dark:text-blue-300">
+                            Tugas Praktik
+                        </span>
+                    {/if}
                 </label>
                 <label class="flex cursor-pointer items-center gap-2 text-sm">
                     <input type="checkbox" bind:checked={newMaterial.is_final_project} class="size-4" />
-                    Bagian Proyek Akhir
+                    <span>Bagian Proyek Akhir</span>
+                    {#if newMaterial.is_final_project}
+                        <span class="rounded bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                            Proyek Akhir
+                        </span>
+                    {/if}
                 </label>
             </div>
             {#if newMaterial.has_assignment}
