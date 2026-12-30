@@ -16,6 +16,25 @@
         @php
             $ga4MeasurementId = trim((string) config('services.ga4.measurement_id', ''));
             $ga4ExcludeAdmin = (bool) config('services.ga4.exclude_admin', true);
+            $configuredAppName = trim((string) config('app.name', ''));
+            $siteName = $configuredAppName !== '' && $configuredAppName !== 'Laravel'
+                ? $configuredAppName
+                : 'BBP Academy';
+            $websiteSchema = [
+                '@context' => 'https://schema.org',
+                '@type' => 'WebSite',
+                'name' => $siteName,
+                'alternateName' => ['Berkah Bina Prestasi Academy', 'BBP Edu'],
+                'url' => rtrim(url('/'), '/') . '/',
+            ];
+            $organizationSchema = [
+                '@context' => 'https://schema.org',
+                '@type' => 'EducationalOrganization',
+                'name' => 'Berkah Bina Prestasi Academy',
+                'alternateName' => $siteName,
+                'url' => rtrim(url('/'), '/') . '/',
+                'logo' => asset('logo-transparan.webp'),
+            ];
         @endphp
         @if ($ga4MeasurementId !== '')
             <script async src="https://www.googletagmanager.com/gtag/js?id={{ urlencode($ga4MeasurementId) }}"></script>
@@ -31,11 +50,14 @@
             </script>
         @endif
 
+        <script type="application/ld+json">{!! json_encode($websiteSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+        <script type="application/ld+json">{!! json_encode($organizationSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+
         @vite(['resources/css/app.css', 'resources/js/app.ts'])
         <x-inertia::head>
             <title>BBP Academy - Kursus IT, Desain, IoT &amp; Robotik Terbaik</title>
             <meta name="description" content="Berkah Bina Prestasi Academy - Program kursus IT, desain, IoT, dan robotik dengan modul lengkap, proyek akhir, sertifikat, dan transkrip nilai.">
-            <meta property="og:site_name" content="{{ config('app.name', 'BBP Academy') }}">
+            <meta property="og:site_name" content="{{ $siteName }}">
             <meta property="og:type" content="website">
             <meta property="og:url" content="{{ url()->current() }}">
             <meta property="og:title" content="BBP Academy - Kursus IT, Desain, IoT &amp; Robotik Terbaik">

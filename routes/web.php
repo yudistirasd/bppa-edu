@@ -22,8 +22,10 @@ use App\Http\Controllers\Peserta\ProfileController as PesertaProfileController;
 use App\Http\Controllers\Peserta\RegistrationController as PesertaRegistrationController;
 use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\RegistrationFileController;
+use App\Http\Controllers\SitemapController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('/', [PublicPageController::class, 'home'])->name('home');
 Route::get('kelas', [PublicPageController::class, 'classes'])->name('classes.index');
 Route::get('kelas/{slug}', [PublicPageController::class, 'classDetail'])->name('classes.show');

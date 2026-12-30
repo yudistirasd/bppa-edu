@@ -46,7 +46,12 @@
     $effect(() => {
         if (!isAuthenticated) return;
 
-        const POLL_INTERVAL_MS = 15_000;
+        const DEFAULT_POLL_INTERVAL_MS = 30_000;
+        const parsedPollInterval = Number(import.meta.env.VITE_NOTIFICATION_POLL_INTERVAL_MS);
+        const POLL_INTERVAL_MS =
+            Number.isFinite(parsedPollInterval) && parsedPollInterval > 0
+                ? parsedPollInterval
+                : DEFAULT_POLL_INTERVAL_MS;
         let seenIds = new Set<string>();
         let initialized = false;
         let inFlight = false;
@@ -155,7 +160,7 @@
             }
         }
 
-        logPolling('Mulai (15s)');
+        logPolling(`Mulai (${POLL_INTERVAL_MS / 1000}s)`);
         void checkNotifications('init');
 
         const timer = window.setInterval(() => {

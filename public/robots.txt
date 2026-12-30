@@ -1,2 +1,7 @@
 User-agent: *
-Disallow:
+Disallow: /admin/
+Disallow: /peserta/
+Disallow: /dashboard
+Disallow: /settings/
+
+Sitemap: https://bbpedu.com/sitemap.xml

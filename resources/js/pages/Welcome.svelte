@@ -20,12 +20,10 @@
     const activeWave = $derived(resolveActiveWave(sections?.waves?.payload));
 </script>
 
-<AppHead
-    title="Berkah Bina Prestasi Academy - Kursus Komputer, Desain, IoT & Robotik"
->
+<AppHead title="Kursus Komputer, Desain, IoT & Robotik">
     <meta
         name="description"
-        content="Berkah Bina Prestasi Academy menyediakan kursus Microsoft Office, Desain Canva, Google Workspace, IoT ESP32, dan Robotik Arduino untuk usia minimal 9 tahun dengan garansi dibimbing sampai bisa."
+        content="Kursus Microsoft Office, Desain Canva, Google Workspace, IoT ESP32, dan Robotik Arduino di Berkah Bina Prestasi Academy. Dibimbing sampai bisa."
     />
 </AppHead>
 
