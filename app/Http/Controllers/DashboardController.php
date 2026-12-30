@@ -103,6 +103,8 @@ class DashboardController extends Controller
             'usersTotal' => User::count(),
             'usersAdmin' => User::where('role', 'admin')->count(),
             'participantsTotal' => User::where('role', 'peserta')->count(),
+            'participantsAccountOnly' => User::where('role', 'peserta')->whereDoesntHave('registrations')->count(),
+            'participantsRegistered' => User::where('role', 'peserta')->whereHas('registrations')->count(),
             'registrationsTotal' => CourseRegistration::count(),
             'registrationsPaid' => $paidRegistrations->count(),
             'registrationsPendingReview' => $pendingReviewCount,

@@ -24,6 +24,8 @@
     import Star from '@lucide/svelte/icons/star';
     import Tag from '@lucide/svelte/icons/tag';
     import TrendingUp from '@lucide/svelte/icons/trending-up';
+    import UserCheck from '@lucide/svelte/icons/user-check';
+    import UserPlus from '@lucide/svelte/icons/user-plus';
     import Users from '@lucide/svelte/icons/users';
     import Wallet from '@lucide/svelte/icons/wallet';
     import AppHead from '@/components/AppHead.svelte';
@@ -50,6 +52,8 @@
         usersTotal: number;
         usersAdmin: number;
         participantsTotal: number;
+        participantsAccountOnly: number;
+        participantsRegistered: number;
         registrationsTotal: number;
         registrationsPaid: number;
         registrationsPendingReview: number;
@@ -222,22 +226,42 @@
 
         <section
             aria-label="Peserta dan pendaftaran"
-            class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
         >
+            <Link
+                href="/admin/users"
+                class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-4 transition-colors hover:border-(--bbp-blue)"
+            >
+                <div class="flex items-start justify-between gap-3">
+                    <p class="text-sm font-medium text-(--bbp-muted)">
+                        Baru Buat Akun
+                    </p>
+                    <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-slate-500/10 text-slate-700 dark:bg-slate-400/15 dark:text-slate-300">
+                        <UserPlus class="size-4" aria-hidden="true" />
+                    </div>
+                </div>
+                <p class="mt-2 text-3xl font-bold tracking-tight text-(--bbp-text) tabular-nums">
+                    {stats.participantsAccountOnly}
+                </p>
+                <p class="mt-1 text-xs text-(--bbp-muted)">
+                    Belum daftar kelas (dari {stats.participantsTotal} akun peserta)
+                </p>
+            </Link>
+
             <Link
                 href="/admin/registrations"
                 class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-4 transition-colors hover:border-(--bbp-blue)"
             >
                 <div class="flex items-start justify-between gap-3">
                     <p class="text-sm font-medium text-(--bbp-muted)">
-                        Peserta Baru / Terdaftar
+                        Sudah Daftar Kelas
                     </p>
                     <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#0B3D91]/10 text-[#0B3D91] dark:bg-sky-400/15 dark:text-sky-300">
-                        <Users class="size-4" aria-hidden="true" />
+                        <UserCheck class="size-4" aria-hidden="true" />
                     </div>
                 </div>
                 <p class="mt-2 text-3xl font-bold tracking-tight text-(--bbp-text) tabular-nums">
-                    {stats.participantsTotal}
+                    {stats.participantsRegistered}
                 </p>
                 <p class="mt-1 text-xs text-(--bbp-muted)">
                     {stats.registrationsTotal} total pendaftaran · {stats.registrationsPaid} lunas
