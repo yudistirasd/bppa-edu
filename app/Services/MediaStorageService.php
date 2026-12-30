@@ -9,12 +9,14 @@ use App\Models\CourseRegistration;
 use App\Models\FinalProjectSubmission;
 use App\Models\LandingSection;
 use App\Models\ParticipantCertificate;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class MediaStorageService
@@ -244,6 +246,37 @@ class MediaStorageService
         } catch (Throwable) {
             return null;
         }
+    }
+
+    /**
+     * Stream an inline preview (preferring the configured custom public URL) or force a file download.
+     */
+    public function streamOrDownload(
+        ?string $disk,
+        ?string $path,
+        ?string $name = null,
+        bool $inline = false,
+        string $notFoundMessage = 'Berkas tidak ditemukan di penyimpanan.',
+    ): RedirectResponse|StreamedResponse {
+        abort_if(! $path, 404, 'Berkas belum tersedia.');
+
+        $targetDisk = $disk ?: $this->disk();
+        $storage = Storage::disk($targetDisk);
+
+        abort_if(! $storage->exists($path), 404, $notFoundMessage);
+
+        $fileName = $name ?: basename($path);
+
+        if ($inline) {
+            $configuredUrl = config("filesystems.disks.{$targetDisk}.url");
+            if (is_string($configuredUrl) && trim($configuredUrl) !== '') {
+                return redirect()->away($storage->url($path));
+            }
+
+            return $storage->response($path, $fileName);
+        }
+
+        return $storage->download($path, $fileName);
     }
 
     public function forgetUsageCache(): void

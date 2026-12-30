@@ -42,6 +42,9 @@
         has_material_file: boolean;
         material_file_name: string | null;
         has_assignment: boolean;
+        requires_assignment_approval: boolean;
+        assignment_status: 'none' | 'submitted' | 'needs_revision' | 'approved';
+        can_complete: boolean;
         assignment_instruction: string | null;
         has_assignment_file: boolean;
         assignment_file_name: string | null;
@@ -356,6 +359,25 @@
                                             {#if isFinal && courseClass.final_project_brief}
                                                 <p class="mt-0.5 text-xs text-(--bbp-muted)">{courseClass.final_project_brief}</p>
                                             {/if}
+                                            {#if activeMaterial.requires_assignment_approval}
+                                                {#if activeMaterial.assignment_status === 'submitted'}
+                                                    <p class="mt-2 rounded-lg border border-amber-300 bg-amber-50/70 px-3 py-2 text-xs font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+                                                        Tugas sedang direview oleh admin, materi berikutnya terbuka jika tugas Anda sudah disetujui.
+                                                    </p>
+                                                {:else if activeMaterial.assignment_status === 'needs_revision'}
+                                                    <p class="mt-2 rounded-lg border border-rose-300 bg-rose-50/70 px-3 py-2 text-xs font-medium text-rose-900 dark:border-rose-800 dark:bg-rose-950/30 dark:text-rose-200">
+                                                        Tugas perlu revisi sesuai catatan admin. Upload ulang agar materi berikutnya dapat dibuka.
+                                                    </p>
+                                                {:else if activeMaterial.assignment_status === 'approved'}
+                                                    <p class="mt-2 rounded-lg border border-emerald-300 bg-emerald-50/70 px-3 py-2 text-xs font-medium text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200">
+                                                        Tugas sudah disetujui admin. Materi berikutnya sudah terbuka.
+                                                    </p>
+                                                {:else}
+                                                    <p class="mt-2 rounded-lg border border-(--bbp-border) bg-(--bbp-bg) px-3 py-2 text-xs text-(--bbp-muted)">
+                                                        Upload tugas pertemuan ini terlebih dahulu; materi berikutnya terbuka setelah tugas disetujui admin.
+                                                    </p>
+                                                {/if}
+                                            {/if}
                                         </div>
 
                                         <form onsubmit={submitFinalProject} class="space-y-3">
@@ -411,7 +433,7 @@
                                                         </div>
                                                         <p class="text-(--bbp-muted)">
                                                             Dikumpulkan: {formatDateTime(sub.created_at)}
-                                                            {#if sub.score} · Nilai: <strong class="text-(--bbp-text)">{sub.score}</strong>{/if}
+                                                            {#if sub.score !== null && sub.score !== ''} · Nilai: <strong class="text-(--bbp-text)">{sub.score}/100</strong>{/if}
                                                         </p>
                                                         {#if sub.feedback}
                                                             <p class="text-(--bbp-text)">Feedback admin: {sub.feedback}</p>
@@ -450,11 +472,18 @@
 
                             <div class="flex flex-wrap items-center gap-2">
                                 {#if activeMaterial.is_unlocked && !activeMaterial.is_completed}
+                                    {#if !activeMaterial.can_complete}
+                                        <span class="text-xs font-medium text-(--bbp-muted)">
+                                            {activeMaterial.assignment_status === 'submitted'
+                                                ? 'Menunggu persetujuan tugas dari admin'
+                                                : 'Upload tugas untuk lanjut ke materi berikutnya'}
+                                        </span>
+                                    {/if}
                                     <Button
                                         type="button"
-                                        disabled={completing}
+                                        disabled={completing || !activeMaterial.can_complete}
                                         onclick={markCompleteAndNext}
-                                        class="gap-1.5 bg-emerald-700 text-white hover:bg-emerald-800"
+                                        class="gap-1.5 bg-emerald-700 text-white hover:bg-emerald-800 disabled:opacity-50"
                                     >
                                         {#if completing}<Spinner />{/if}
                                         {nextMaterial ? 'Selesai & Lanjut' : 'Tandai Selesai'}

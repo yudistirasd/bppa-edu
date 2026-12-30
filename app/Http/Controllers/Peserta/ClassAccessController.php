@@ -97,11 +97,27 @@ class ClassAccessController extends Controller
             ->orderBy('id')
             ->get();
 
+        $allSubmissions = FinalProjectSubmission::query()
+            ->where('user_id', $user->id)
+            ->where('course_class_id', $courseClass->id)
+            ->latest()
+            ->get();
+
+        $latestAssignmentByMaterial = $allSubmissions
+            ->where('submission_type', 'assignment')
+            ->whereNotNull('course_material_id')
+            ->groupBy('course_material_id')
+            ->map(fn ($group) => $group->first());
+
         $previousCompleted = true;
-        $materials = $orderedMaterials->map(function (CourseMaterial $material) use ($unlockedIds, $completedIds, &$previousCompleted, $classCoverUrl) {
+        $materials = $orderedMaterials->map(function (CourseMaterial $material) use ($unlockedIds, $completedIds, &$previousCompleted, $classCoverUrl, $latestAssignmentByMaterial) {
             $isPurchased = in_array($material->id, $unlockedIds, true);
             $isCompleted = in_array($material->id, $completedIds, true);
             $isUnlocked = $isPurchased && $previousCompleted;
+            $requiresAssignmentApproval = $material->has_assignment && ! $material->is_final_project;
+            $latestAssignment = $latestAssignmentByMaterial->get($material->id);
+            $assignmentStatus = $latestAssignment?->status ?? 'none';
+            $canComplete = ! $requiresAssignmentApproval || $assignmentStatus === 'approved';
 
             $lockReason = null;
             if (! $isPurchased) {
@@ -127,6 +143,9 @@ class ClassAccessController extends Controller
                 'has_material_file' => $isUnlocked && $material->material_file_path !== null,
                 'material_file_name' => $isUnlocked ? $material->material_file_name : null,
                 'has_assignment' => $material->has_assignment,
+                'requires_assignment_approval' => $requiresAssignmentApproval,
+                'assignment_status' => $assignmentStatus,
+                'can_complete' => $canComplete,
                 'assignment_instruction' => $isUnlocked ? $material->assignment_instruction : null,
                 'has_assignment_file' => $isUnlocked && $material->assignment_file_path !== null,
                 'assignment_file_name' => $isUnlocked ? $material->assignment_file_name : null,
@@ -134,11 +153,7 @@ class ClassAccessController extends Controller
             ];
         })->values();
 
-        $submissions = FinalProjectSubmission::query()
-            ->where('user_id', $user->id)
-            ->where('course_class_id', $courseClass->id)
-            ->latest()
-            ->get()
+        $submissions = $allSubmissions
             ->map(fn (FinalProjectSubmission $s) => [
                 'id' => $s->id,
                 'course_material_id' => $s->course_material_id,
@@ -190,6 +205,23 @@ class ClassAccessController extends Controller
                 ->exists();
 
             abort_unless($previousDone, 422, 'Selesaikan pertemuan sebelumnya terlebih dahulu.');
+        }
+
+        if ($courseMaterial->has_assignment && ! $courseMaterial->is_final_project) {
+            $latestAssignment = FinalProjectSubmission::query()
+                ->where('user_id', $user->id)
+                ->where('course_material_id', $courseMaterial->id)
+                ->where('submission_type', 'assignment')
+                ->latest()
+                ->first();
+
+            if (! $latestAssignment || $latestAssignment->status !== 'approved') {
+                $message = $latestAssignment?->status === 'submitted'
+                    ? 'Tugas sedang direview oleh admin, materi berikutnya terbuka jika tugas Anda sudah disetujui.'
+                    : 'Upload tugas pertemuan ini terlebih dahulu; materi berikutnya terbuka setelah tugas disetujui admin.';
+
+                abort(422, $message);
+            }
         }
 
         CourseMaterialProgress::query()->updateOrCreate(

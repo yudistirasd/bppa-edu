@@ -130,6 +130,7 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::delete('bank-accounts/{bankAccount}', [BankAccountController::class, 'destroy'])->name('bank-accounts.destroy');
 
         Route::get('final-projects', [FinalProjectController::class, 'index'])->name('final-projects.index');
+        Route::get('final-projects/report/export', [FinalProjectController::class, 'exportReport'])->name('final-projects.report.export');
         Route::post('final-projects/{submission}/review', [FinalProjectController::class, 'review'])->name('final-projects.review');
 
         Route::post('certificates', [CertificateController::class, 'store'])->name('certificates.store');

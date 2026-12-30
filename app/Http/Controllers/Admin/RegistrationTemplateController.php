@@ -8,11 +8,9 @@ use App\Services\LandingContentService;
 use App\Services\MediaStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use Throwable;
 
 class RegistrationTemplateController extends Controller
 {
@@ -110,33 +108,13 @@ class RegistrationTemplateController extends Controller
 
         abort_if(! $entry || empty($entry['path']), 404, 'Template belum diunggah.');
 
-        $targetDisk = $entry['disk'] ?? $this->mediaStorage->disk();
-        $path = (string) $entry['path'];
-        $fileName = (string) ($entry['name'] ?? "{$type}.pdf");
-        $inline = $request->boolean('inline');
-        $storage = Storage::disk($targetDisk);
-
-        abort_if(! $storage->exists($path), 404, 'File template tidak ditemukan di penyimpanan.');
-
-        $disposition = $inline ? 'inline' : 'attachment';
-
-        try {
-            $temporaryUrl = $storage->temporaryUrl(
-                $path,
-                now()->addMinutes(10),
-                [
-                    'ResponseContentDisposition' => $disposition.'; filename="'.addslashes($fileName).'"',
-                ],
-            );
-
-            return redirect()->away($temporaryUrl);
-        } catch (Throwable) {
-            if ($inline) {
-                return $storage->response($path, $fileName);
-            }
-
-            return $storage->download($path, $fileName);
-        }
+        return $this->mediaStorage->streamOrDownload(
+            $entry['disk'] ?? null,
+            (string) $entry['path'],
+            (string) ($entry['name'] ?? "{$type}.pdf"),
+            $request->boolean('inline'),
+            'File template tidak ditemukan di penyimpanan.',
+        );
     }
 
     /**
