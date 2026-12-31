@@ -46,12 +46,12 @@
         />
     {/if}
 
-    {#if sections?.instructors?.is_visible ?? true}
-        <InstructorsSection instructorsList={sections?.instructors?.payload} />
-    {/if}
-
     {#if sections?.merchandise?.is_visible ?? true}
         <MerchandiseSection merchandiseData={sections?.merchandise?.payload} />
+    {/if}
+
+    {#if sections?.instructors?.is_visible ?? true}
+        <InstructorsSection instructorsList={sections?.instructors?.payload} />
     {/if}
 
     {#if sections?.reviews?.is_visible ?? true}
