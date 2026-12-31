@@ -12,6 +12,7 @@ use App\Notifications\RegistrationStatusNotification;
 use App\Services\LandingContentService;
 use App\Services\MediaStorageService;
 use App\Services\ParticipantAccessService;
+use App\Services\ReceiptService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -29,6 +30,7 @@ class RegistrationController extends Controller
         private readonly ParticipantAccessService $access,
         private readonly MediaStorageService $mediaStorage,
         private readonly LandingContentService $landingContent,
+        private readonly ReceiptService $receiptService,
     ) {}
 
     public function statuses(Request $request): JsonResponse
@@ -306,7 +308,7 @@ class RegistrationController extends Controller
         abort_unless($registration->user_id === $request->user()->id, 403);
 
         $registration->load([
-            'courseClass:id,name,slug,category,total_meetings',
+            'courseClass:id,name,slug,category,total_meetings,registration_fee,exam_fee',
             'items.courseMaterial:id,meeting_label,title,sort_order',
             'bankAccount:id,bank_name,account_number,account_holder',
         ]);
@@ -316,6 +318,21 @@ class RegistrationController extends Controller
             ->orderBy('sort_order')
             ->orderBy('bank_name')
             ->get(['id', 'bank_name', 'account_number', 'account_holder', 'instructions']);
+
+        $subtotalAmount = (int) $registration->subtotal_amount;
+        $registrationFeeAmount = (int) $registration->registration_fee_amount;
+        $totalAmount = (int) $registration->total_amount;
+        $classExamFee = (int) ($registration->courseClass?->exam_fee ?? 0);
+        $classRegistrationFee = (int) ($registration->courseClass?->registration_fee ?? 0);
+
+        if ($registration->purchase_type === 'package') {
+            $alreadyPaidClass = $registrationFeeAmount === 0 && $classRegistrationFee > 0;
+            $examFeeAmount = $alreadyPaidClass ? 0 : $classExamFee;
+            $discountAmount = max(0, ($subtotalAmount + $registrationFeeAmount + $examFeeAmount) - $totalAmount);
+        } else {
+            $examFeeAmount = max(0, $totalAmount - ($subtotalAmount + $registrationFeeAmount));
+            $discountAmount = 0;
+        }
 
         return Inertia::render('peserta/RegistrationShow', [
             'registration' => [
@@ -327,6 +344,8 @@ class RegistrationController extends Controller
                 'meeting_count' => $registration->meeting_count,
                 'subtotal_amount' => $registration->subtotal_amount,
                 'registration_fee_amount' => $registration->registration_fee_amount,
+                'exam_fee_amount' => $examFeeAmount,
+                'discount_amount' => $discountAmount,
                 'total_amount' => $registration->total_amount,
                 'course_class' => $registration->courseClass,
                 'items' => $registration->items
@@ -372,78 +391,8 @@ class RegistrationController extends Controller
     public function receipt(Request $request, CourseRegistration $registration): View
     {
         abort_unless($registration->user_id === $request->user()->id, 403);
-        abort_unless($registration->status === 'paid', 403, 'Kwitansi hanya tersedia untuk pendaftaran yang sudah lunas.');
 
-        $registration->load([
-            'user.participantProfile',
-            'courseClass:id,name,slug,category,total_meetings',
-            'items.courseMaterial:id,meeting_label,title,sort_order',
-            'bankAccount:id,bank_name,account_number,account_holder',
-            'paymentVerifier:id,name',
-        ]);
-
-        $landing = $this->landingContent->getPublicContent();
-        $brand = $landing['sections']['brand']['payload'] ?? [];
-        $helpdesk = $landing['sections']['helpdesk']['payload'] ?? [];
-
-        $items = $registration->items
-            ->sortBy(fn ($item) => $item->courseMaterial?->sort_order ?? 0)
-            ->values();
-
-        $adjustmentAmount = (int) $registration->total_amount
-            - ((int) $registration->subtotal_amount + (int) $registration->registration_fee_amount);
-
-        return view('peserta.receipt', [
-            'registration' => $registration,
-            'items' => $items,
-            'adjustmentAmount' => $adjustmentAmount,
-            'terbilang' => trim($this->terbilang((int) $registration->total_amount)).' Rupiah',
-            'brand' => [
-                'name' => $brand['name'] ?? 'Berkah Bina Prestasi Academy',
-                'tagline' => $brand['tagline'] ?? 'Investasi Terjangkau, Pelayanan Ramah dan Kualitas Terjamin',
-                'permit' => $brand['permit'] ?? null,
-            ],
-            'helpdesk' => [
-                'address' => $helpdesk['address'] ?? null,
-                'whatsapp' => $helpdesk['whatsapp'] ?? null,
-                'email' => $helpdesk['email'] ?? null,
-            ],
-        ]);
-    }
-
-    private function terbilang(int $number): string
-    {
-        if ($number < 0) {
-            return 'Minus '.$this->terbilang(abs($number));
-        }
-
-        $words = [
-            '',
-            'Satu',
-            'Dua',
-            'Tiga',
-            'Empat',
-            'Lima',
-            'Enam',
-            'Tujuh',
-            'Delapan',
-            'Sembilan',
-            'Sepuluh',
-            'Sebelas',
-        ];
-
-        return match (true) {
-            $number === 0 => 'Nol',
-            $number < 12 => $words[$number],
-            $number < 20 => $this->terbilang($number - 10).' Belas',
-            $number < 100 => trim($words[intdiv($number, 10)].' Puluh '.($number % 10 === 0 ? '' : $this->terbilang($number % 10))),
-            $number < 200 => trim('Seratus '.($number % 100 === 0 ? '' : $this->terbilang($number % 100))),
-            $number < 1000 => trim($words[intdiv($number, 100)].' Ratus '.($number % 100 === 0 ? '' : $this->terbilang($number % 100))),
-            $number < 2000 => trim('Seribu '.($number % 1000 === 0 ? '' : $this->terbilang($number % 1000))),
-            $number < 1000000 => trim($this->terbilang(intdiv($number, 1000)).' Ribu '.($number % 1000 === 0 ? '' : $this->terbilang($number % 1000))),
-            $number < 1000000000 => trim($this->terbilang(intdiv($number, 1000000)).' Juta '.($number % 1000000 === 0 ? '' : $this->terbilang($number % 1000000))),
-            default => trim($this->terbilang(intdiv($number, 1000000000)).' Miliar '.($number % 1000000000 === 0 ? '' : $this->terbilang($number % 1000000000))),
-        };
+        return $this->receiptService->render($registration);
     }
 
     public function resubmit(Request $request, CourseRegistration $registration): RedirectResponse

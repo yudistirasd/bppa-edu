@@ -54,6 +54,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('certificates.download');
     Route::get('registration-templates/{type}', [RegistrationTemplateController::class, 'download'])
         ->name('registration-templates.download');
+    Route::get('participant-photos/{user}', [RegistrationFileController::class, 'participantPhoto'])
+        ->name('participant-photos.show');
 
     Route::get('notifications/unread', [NotificationController::class, 'unread'])->name('notifications.unread');
     Route::post('notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
@@ -119,6 +121,7 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::delete('berita/{blogPost}', [BlogPostController::class, 'destroy'])->name('berita.destroy');
 
         Route::get('users', [AdminUserController::class, 'index'])->name('users.index');
+        Route::post('users/photos/download', [AdminUserController::class, 'downloadPhotos'])->name('users.photos.download');
         Route::put('users/{user}', [AdminUserController::class, 'update'])->name('users.update');
         Route::delete('users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
         Route::get('templates', [RegistrationTemplateController::class, 'index'])->name('templates.index');
@@ -126,6 +129,7 @@ Route::middleware(['auth', 'verified', 'admin'])
         Route::get('registrations', [AdminRegistrationController::class, 'index'])->name('registrations.index');
         Route::post('dummy-participants', [AdminRegistrationController::class, 'generateDummyParticipant'])->name('dummy-participants.store');
         Route::get('registrations/{registration}', [AdminRegistrationController::class, 'show'])->name('registrations.show');
+        Route::get('registrations/{registration}/receipt', [AdminRegistrationController::class, 'receipt'])->name('registrations.receipt');
         Route::delete('registrations/{registration}', [AdminRegistrationController::class, 'destroy'])->name('registrations.destroy');
         Route::post('registrations/{registration}/approve-documents', [AdminRegistrationController::class, 'approveDocuments'])->name('registrations.approve-documents');
         Route::post('registrations/{registration}/request-revision', [AdminRegistrationController::class, 'requestRevision'])->name('registrations.request-revision');

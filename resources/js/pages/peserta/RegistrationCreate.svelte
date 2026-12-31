@@ -574,14 +574,14 @@
                     {/if}
                     {#if templates.surat_pernyataan_url}
                         <FileActionRow
-                            fileName="Surat Pernyataan (PDF)"
-                            label="Template Surat Pernyataan"
+                            fileName="Surat Pernyataan Orang Tua (PDF)"
+                            label="Template Surat Pernyataan Orang Tua"
                             downloadUrl={templates.surat_pernyataan_url}
                             downloadName="surat_pernyataan.pdf"
                         />
                     {:else}
                         <span class="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-dashed border-(--bbp-border) bg-(--bbp-bg) px-3 text-xs font-medium text-(--bbp-muted)">
-                            Template Surat Pernyataan belum tersedia
+                            Template Surat Pernyataan Orang Tua belum tersedia
                         </span>
                     {/if}
                 </div>
@@ -603,7 +603,7 @@
                         <InputError message={form.errors.tata_tertib_file} />
                     </div>
                     <div class="grid gap-1.5">
-                        <Label for="surat_pernyataan_file">Upload Surat Pernyataan (Sudah TTD)</Label>
+                        <Label for="surat_pernyataan_file">Upload Surat Pernyataan Orang Tua (Sudah TTD)</Label>
                         <input
                             id="surat_pernyataan_file"
                             type="file"

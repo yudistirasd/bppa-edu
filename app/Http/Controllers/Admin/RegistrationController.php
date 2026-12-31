@@ -8,6 +8,8 @@ use App\Models\ParticipantProfile;
 use App\Models\User;
 use App\Notifications\RegistrationStatusNotification;
 use App\Services\LandingContentService;
+use App\Services\ReceiptService;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -18,6 +20,10 @@ use Inertia\Response;
 
 class RegistrationController extends Controller
 {
+    public function receipt(CourseRegistration $registration, ReceiptService $receiptService): View
+    {
+        return $receiptService->render($registration);
+    }
     public function index(Request $request): Response
     {
         $status = $request->string('status')->toString();
@@ -25,7 +31,11 @@ class RegistrationController extends Controller
         $search = trim($request->string('search')->toString());
 
         $query = CourseRegistration::query()
-            ->with(['user:id,name,email,participant_code', 'courseClass:id,name,category'])
+            ->with([
+                'user:id,name,email,participant_code',
+                'user.participantProfile:id,user_id,photo_path',
+                'courseClass:id,name,category',
+            ])
             ->latest();
 
         if ($status !== '' && $status !== 'all') {
@@ -50,9 +60,13 @@ class RegistrationController extends Controller
         $registrations = $query->get()->map(fn (CourseRegistration $reg) => [
             'id' => $reg->id,
             'registration_number' => $reg->registration_number,
+            'participant_id' => $reg->user?->id,
             'participant_code' => $reg->user?->participant_code,
             'participant_name' => $reg->user?->name ?? '-',
             'participant_email' => $reg->user?->email ?? '-',
+            'photo_url' => ($reg->user && $reg->user->participantProfile?->photo_path)
+                ? route('participant-photos.show', $reg->user)
+                : null,
             'wave_id' => $reg->wave_id,
             'wave_name' => $reg->wave_name,
             'class_name' => $reg->courseClass?->name ?? '-',
@@ -195,6 +209,9 @@ class RegistrationController extends Controller
                     'parent_phone' => $profile?->parent_phone,
                     'participant_phone' => $profile?->participant_phone,
                     'address' => $profile?->address,
+                    'photo_url' => ($registration->user && $profile?->photo_path)
+                        ? route('participant-photos.show', $registration->user)
+                        : null,
                 ],
                 'items' => $registration->items
                     ->sortBy(fn ($item) => $item->courseMaterial?->sort_order ?? 0)

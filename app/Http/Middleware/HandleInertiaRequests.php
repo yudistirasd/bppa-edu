@@ -60,7 +60,22 @@ class HandleInertiaRequests extends Middleware
             'appVersion' => config('app.version', '1.0.0'),
             'brand' => fn () => app(LandingContentService::class)->getPublicContent()['sections']['brand']['payload'] ?? null,
             'auth' => [
-                'user' => $request->user(),
+                'user' => function () use ($request) {
+                    $user = $request->user();
+                    if (! $user) {
+                        return null;
+                    }
+
+                    $user->loadMissing('participantProfile:id,user_id,photo_path,updated_at');
+                    $avatar = $user->participantProfile?->photo_path
+                        ? route('participant-photos.show', $user).'?v='.($user->participantProfile->updated_at?->timestamp ?? '')
+                        : null;
+
+                    return [
+                        ...$user->toArray(),
+                        'avatar' => $avatar,
+                    ];
+                },
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

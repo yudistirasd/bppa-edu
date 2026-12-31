@@ -21,7 +21,7 @@ class RegistrationTemplateController extends Controller
      */
     private const LABELS = [
         'tata_tertib' => 'Tata Tertib',
-        'surat_pernyataan' => 'Surat Pernyataan',
+        'surat_pernyataan' => 'Surat Pernyataan Orang Tua',
     ];
 
     public function __construct(

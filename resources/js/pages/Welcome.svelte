@@ -3,6 +3,7 @@
     import AppHead from '@/components/AppHead.svelte';
     import FomoCountdownSection from '@/components/landing/FomoCountdownSection.svelte';
     import HeroSection from '@/components/landing/HeroSection.svelte';
+    import MerchandiseSection from '@/components/landing/MerchandiseSection.svelte';
     import ReviewsSection from '@/components/landing/ReviewsSection.svelte';
     import WaveTimelineSection from '@/components/landing/WaveTimelineSection.svelte';
     import PublicLayout from '@/layouts/PublicLayout.svelte';
@@ -51,6 +52,10 @@
 
     {#if sections?.waves?.is_visible ?? true}
         <WaveTimelineSection wavesData={sections?.waves?.payload} />
+    {/if}
+
+    {#if sections?.merchandise?.is_visible ?? true}
+        <MerchandiseSection merchandiseData={sections?.merchandise?.payload} />
     {/if}
 
     {#if sections?.reviews?.is_visible ?? true}

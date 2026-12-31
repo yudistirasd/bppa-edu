@@ -52,6 +52,7 @@
         { key: 'payment_notes', label: 'Catatan Pembayaran', desc: 'Catatan di bawah kartu paket investasi.' },
         { key: 'schedule_info', label: 'Info Jadwal Reguler', desc: 'Periode, aturan 2x/minggu & catatan fleksibilitas.' },
         { key: 'facilities_requirements', label: 'Fasilitas & Persyaratan', desc: 'Daftar fasilitas peserta & syarat daftar.' },
+        { key: 'merchandise', label: 'Merchandise Resmi', desc: 'Daftar produk merchandise resmi (nama, foto, harga).' },
         { key: 'instructors', label: 'Tim Instruktur', desc: 'Profil pembimbing & foto.' },
         { key: 'reviews', label: 'Review Peserta', desc: 'Mode placeholder atau daftar testimoni terbit.' },
         { key: 'faqs', label: 'FAQ', desc: 'Pertanyaan yang sering diajukan.' },
@@ -160,6 +161,7 @@
         'instructors',
         'reviews',
         'facilities_requirements',
+        'merchandise',
         'payment_notes',
         'schedule_info',
     ]);
@@ -255,6 +257,23 @@
         }));
     }
 
+    function normalizeMerchandisePayload(payload: any): {
+        title: string;
+        subtitle: string;
+        items: Array<{ name: string; price: number; image: string | null }>;
+    } {
+        const rawItems = Array.isArray(payload?.items) ? payload.items : [];
+        return {
+            title: String(payload?.title ?? 'Merchandise Resmi'),
+            subtitle: String(payload?.subtitle ?? ''),
+            items: rawItems.map((item: any) => ({
+                name: String(item?.name ?? ''),
+                price: Number(item?.price ?? 0) || 0,
+                image: typeof item?.image === 'string' && item.image.trim() !== '' ? item.image : null,
+            })),
+        };
+    }
+
     function selectSection(key: string): void {
         activeKey = key;
         activeWaveIndex = 0;
@@ -264,6 +283,8 @@
             draftPayload = normalizeInstructors(cloned);
         } else if (key === 'facilities_requirements') {
             draftPayload = normalizeFacilitiesPayload(cloned);
+        } else if (key === 'merchandise') {
+            draftPayload = normalizeMerchandisePayload(cloned);
         } else if (key === 'hero_slides') {
             const normalized = normalizeHeroSlides(cloned);
             draftPayload = normalized;
@@ -323,6 +344,19 @@
                 requirements: normalized.requirements
                     .map((s) => s.trim())
                     .filter(Boolean),
+            };
+        } else if (activeKey === 'merchandise') {
+            const normalized = normalizeMerchandisePayload(draftPayload);
+            payloadToSend = {
+                title: normalized.title.trim() || 'Merchandise Resmi',
+                subtitle: normalized.subtitle.trim(),
+                items: normalized.items
+                    .map((item) => ({
+                        name: item.name.trim(),
+                        price: Math.max(0, Math.round(Number(item.price || 0))),
+                        image: item.image,
+                    }))
+                    .filter((item) => item.name !== ''),
             };
         } else if (!structuredKeys.has(activeKey)) {
             try {
@@ -903,6 +937,135 @@
                                 rows="7"
                                 class="w-full rounded-md border bg-background px-3 py-2 text-sm"
                             ></textarea>
+                        </div>
+                    </div>
+                {:else if activeKey === 'merchandise'}
+                    <div class="space-y-5">
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <div class="grid gap-1.5">
+                                <Label>Judul Section</Label>
+                                <Input
+                                    bind:value={draftPayload.title}
+                                    placeholder="Merchandise Resmi"
+                                />
+                            </div>
+                            <div class="grid gap-1.5">
+                                <Label>Subjudul</Label>
+                                <Input
+                                    bind:value={draftPayload.subtitle}
+                                    placeholder="Koleksi merchandise resmi BBP Academy."
+                                />
+                            </div>
+                        </div>
+
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <Label>Daftar Produk Merchandise</Label>
+                                <span class="text-xs text-muted-foreground">
+                                    Nama produk, harga (Rp), dan foto produk
+                                </span>
+                            </div>
+
+                            <div class="space-y-3">
+                                {#each draftPayload.items ?? [] as item, idx (idx)}
+                                    <div class="space-y-3 rounded-lg border p-3.5">
+                                        <div class="flex items-start justify-between gap-2">
+                                            <div class="grid flex-1 gap-2 sm:grid-cols-2">
+                                                <div class="grid gap-1">
+                                                    <Label class="text-xs">Nama Produk</Label>
+                                                    <Input
+                                                        bind:value={item.name}
+                                                        placeholder="Contoh: Kaos BBP Academy"
+                                                    />
+                                                </div>
+                                                <div class="grid gap-1">
+                                                    <Label class="text-xs">Harga (Rp)</Label>
+                                                    <Input
+                                                        type="number"
+                                                        min="0"
+                                                        step="1000"
+                                                        bind:value={item.price}
+                                                        placeholder="85000"
+                                                    />
+                                                </div>
+                                            </div>
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon"
+                                                class="mt-5 shrink-0 text-destructive hover:text-destructive"
+                                                aria-label="Hapus produk"
+                                                onclick={() => {
+                                                    requestConfirm(
+                                                        'Hapus Produk Merchandise?',
+                                                        `Produk "${item.name || 'Tanpa nama'}" akan dihapus dari daftar.`,
+                                                        () => {
+                                                            draftPayload.items =
+                                                                draftPayload.items.filter(
+                                                                    (_: unknown, i: number) => i !== idx,
+                                                                );
+                                                            confirmOpen = false;
+                                                            pendingConfirm = null;
+                                                        },
+                                                    );
+                                                }}
+                                            >
+                                                <Trash2 class="size-4" />
+                                            </Button>
+                                        </div>
+
+                                        <FileUploadField
+                                            label="Foto Produk"
+                                            hint="JPG, PNG, atau WebP · Maks. 5 MB"
+                                            accept=".jpg,.jpeg,.png,.webp"
+                                            maxSizeMb={5}
+                                            uploading={uploadingIndex === idx}
+                                            existingUrl={item.image || null}
+                                            previewAspectClass="aspect-4/3"
+                                            onchange={(selected) => {
+                                                void uploadMediaFile(
+                                                    selected[0],
+                                                    (url) => {
+                                                        item.image = url;
+                                                    },
+                                                    idx,
+                                                );
+                                            }}
+                                        />
+
+                                        {#if item.image}
+                                            <div class="flex justify-end">
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    class="h-7 px-2 text-xs text-destructive hover:text-destructive"
+                                                    onclick={() => {
+                                                        item.image = null;
+                                                    }}
+                                                >
+                                                    <Trash2 class="mr-1 size-3.5" />
+                                                    Hapus Foto
+                                                </Button>
+                                            </div>
+                                        {/if}
+                                    </div>
+                                {/each}
+                            </div>
+
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onclick={() => {
+                                    draftPayload.items = [
+                                        ...(draftPayload.items ?? []),
+                                        { name: '', price: 0, image: null },
+                                    ];
+                                }}
+                            >
+                                <Plus class="mr-1.5 size-4" /> Tambah Produk
+                            </Button>
                         </div>
                     </div>
                 {:else if activeKey === 'hero_slides'}

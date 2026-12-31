@@ -56,8 +56,10 @@
         meeting_count: number | null;
         subtotal_amount: number;
         registration_fee_amount: number;
+        exam_fee_amount: number;
+        discount_amount: number;
         total_amount: number;
-        course_class: { id: string; name: string; category: string } | null;
+        course_class: { id: string; name: string; category: string; total_meetings?: number } | null;
         items: Array<{ id: string; meeting_label: string; title: string; unit_price: number }>;
         tata_tertib: DocInfo;
         surat_pernyataan: DocInfo;
@@ -233,7 +235,7 @@
                 <div class="space-y-3">
                     {#each [
                         { key: 'tata_tertib_file', label: 'Tata Tertib', doc: registration.tata_tertib },
-                        { key: 'surat_pernyataan_file', label: 'Surat Pernyataan', doc: registration.surat_pernyataan },
+                        { key: 'surat_pernyataan_file', label: 'Surat Pernyataan Orang Tua', doc: registration.surat_pernyataan },
                     ] as item (item.key)}
                         {@const docMeta = getStatusMeta(documentStatusMeta, item.doc.status)}
                         <div class="rounded-lg border border-(--bbp-border) bg-(--bbp-bg) p-4 space-y-2">
@@ -283,7 +285,7 @@
                         {/if}
                         {#if registration.surat_pernyataan.status === 'needs_revision'}
                             <div class="grid gap-1">
-                                <Label for="revise_surat">Surat Pernyataan Baru</Label>
+                                <Label for="revise_surat">Surat Pernyataan Orang Tua Baru</Label>
                                 <input
                                     id="revise_surat"
                                     type="file"
@@ -442,27 +444,58 @@
 
         <aside class="lg:col-span-5">
             <div class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-5 space-y-4">
-                <h2 class="text-base font-bold text-(--bbp-navy)">Rincian Tagihan</h2>
-                <div class="space-y-2 text-sm">
-                    <div class="flex justify-between">
+                <h2 class="text-base font-bold text-(--bbp-navy)">Rincian Investasi</h2>
+                <div class="space-y-2 border-b border-(--bbp-border) pb-3 text-xs">
+                    <div class="flex justify-between gap-2">
+                        <span class="text-(--bbp-muted)">Kelas</span>
+                        <span class="text-right font-semibold text-(--bbp-text)">
+                            {registration.course_class?.name ?? '-'}
+                        </span>
+                    </div>
+                    <div class="flex justify-between gap-2">
                         <span class="text-(--bbp-muted)">Skema</span>
                         <span class="font-medium text-(--bbp-text)">
                             {registration.purchase_type === 'package'
                                 ? 'Paket 1 Kelas Penuh'
-                                : `${registration.meeting_count ?? 1} Pertemuan Berurutan`}
+                                : `Fleksibel (${registration.meeting_count ?? 1}x)`}
                         </span>
                     </div>
-                    <div class="flex justify-between">
-                        <span class="text-(--bbp-muted)">Investasi Kelas</span>
-                        <span>{formatRupiah(registration.subtotal_amount)}</span>
+                </div>
+
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between gap-2">
+                        <span class="text-(--bbp-muted)">
+                            {registration.purchase_type === 'package' && registration.course_class?.total_meetings
+                                ? `Materi (${registration.course_class.total_meetings}x pertemuan)`
+                                : `Materi (${registration.meeting_count ?? 1}x pertemuan)`}
+                        </span>
+                        <span class="font-medium text-(--bbp-text) tabular-nums">
+                            {formatRupiah(registration.subtotal_amount)}
+                        </span>
                     </div>
-                    <div class="flex justify-between">
-                        <span class="text-(--bbp-muted)">Investasi Pendaftaran</span>
-                        <span>{formatRupiah(registration.registration_fee_amount)}</span>
+                    <div class="flex justify-between gap-2">
+                        <span class="text-(--bbp-muted)">Pendaftaran</span>
+                        <span class="font-medium text-(--bbp-text) tabular-nums">
+                            {formatRupiah(registration.registration_fee_amount)}
+                        </span>
                     </div>
-                    <div class="border-t border-(--bbp-border) pt-2 flex justify-between font-bold">
-                        <span class="text-(--bbp-navy)">Total Transfer</span>
-                        <span class="text-lg text-[#0B3D91] dark:text-sky-300">
+                    <div class="flex justify-between gap-2">
+                        <span class="text-(--bbp-muted)">Ujian &amp; sertifikat</span>
+                        <span class="font-medium text-(--bbp-text) tabular-nums">
+                            {formatRupiah(registration.exam_fee_amount)}
+                        </span>
+                    </div>
+                    {#if registration.discount_amount > 0}
+                        <div class="flex justify-between gap-2 text-emerald-700 dark:text-emerald-400">
+                            <span>Diskon Paket</span>
+                            <span class="font-semibold tabular-nums">
+                                -{formatRupiah(registration.discount_amount)}
+                            </span>
+                        </div>
+                    {/if}
+                    <div class="border-t border-(--bbp-border) pt-3 flex items-baseline justify-between gap-2">
+                        <span class="font-bold text-(--bbp-navy)">Total Investasi</span>
+                        <span class="text-xl font-extrabold text-[#0B3D91] tabular-nums dark:text-sky-300">
                             {formatRupiah(registration.total_amount)}
                         </span>
                     </div>

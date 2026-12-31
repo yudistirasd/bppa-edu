@@ -11,6 +11,8 @@
     import { untrack } from 'svelte';
     import { Link, router } from '@inertiajs/svelte';
     import Copy from '@lucide/svelte/icons/copy';
+    import Download from '@lucide/svelte/icons/download';
+    import Printer from '@lucide/svelte/icons/printer';
     import Search from '@lucide/svelte/icons/search';
     import Trash2 from '@lucide/svelte/icons/trash-2';
     import UserPlus from '@lucide/svelte/icons/user-plus';
@@ -20,6 +22,7 @@
     import { Button } from '@/components/ui/button';
     import { Input } from '@/components/ui/input';
     import {
+        downloadParticipantPhotosBulk,
         formatDateTime,
         formatRupiah,
         getStatusMeta,
@@ -29,9 +32,11 @@
     interface RegistrationItem {
         id: string;
         registration_number: string;
+        participant_id: string | null;
         participant_code: string | null;
         participant_name: string;
         participant_email: string;
+        photo_url: string | null;
         wave_id: string;
         wave_name: string;
         class_name: string;
@@ -66,6 +71,59 @@
     let confirmOpen = $state(false);
     let deleting = $state(false);
     let pendingDelete = $state<RegistrationItem | null>(null);
+    let selectedRegIds = $state<string[]>([]);
+
+    const MAX_BULK_PHOTOS = 50;
+    const regsWithPhotos = $derived(
+        registrations.filter((r) => Boolean(r.photo_url && r.participant_id)),
+    );
+    const allPhotosSelected = $derived(
+        regsWithPhotos.length > 0 &&
+            regsWithPhotos.slice(0, MAX_BULK_PHOTOS).every((r) => selectedRegIds.includes(r.id)),
+    );
+
+    function toggleRegSelection(id: string): void {
+        if (selectedRegIds.includes(id)) {
+            selectedRegIds = selectedRegIds.filter((item) => item !== id);
+        } else {
+            if (selectedRegIds.length >= MAX_BULK_PHOTOS) {
+                toast.warning(`Maksimal ${MAX_BULK_PHOTOS} baris dapat dipilih sekaligus.`);
+                return;
+            }
+            selectedRegIds = [...selectedRegIds, id];
+        }
+    }
+
+    function toggleAllPhotos(): void {
+        if (allPhotosSelected) {
+            selectedRegIds = [];
+        } else {
+            if (regsWithPhotos.length > MAX_BULK_PHOTOS) {
+                toast.info(`Memilih ${MAX_BULK_PHOTOS} pendaftaran pertama (batas maksimal per unduhan).`);
+            }
+            selectedRegIds = regsWithPhotos.slice(0, MAX_BULK_PHOTOS).map((r) => r.id);
+        }
+    }
+
+    function handleBulkPhotoDownload(): void {
+        const source =
+            selectedRegIds.length > 0
+                ? regsWithPhotos.filter((r) => selectedRegIds.includes(r.id))
+                : regsWithPhotos;
+        const uniqueParticipantIds = Array.from(
+            new Set(
+                source
+                    .map((r) => r.participant_id)
+                    .filter((id): id is string => Boolean(id)),
+            ),
+        );
+
+        if (uniqueParticipantIds.length > MAX_BULK_PHOTOS) {
+            toast.info(`Mengunduh ${MAX_BULK_PHOTOS} foto peserta pertama (batas maksimal per unduhan).`);
+        }
+
+        downloadParticipantPhotosBulk(uniqueParticipantIds.slice(0, MAX_BULK_PHOTOS));
+    }
 
     function generateDummy() {
         generatingDummy = true;
@@ -227,6 +285,22 @@
                 <option value={wave.wave_id}>{wave.wave_name}</option>
             {/each}
         </select>
+
+        {#if regsWithPhotos.length > 0}
+            <Button
+                type="button"
+                variant="outline"
+                class="h-10 shrink-0 gap-1.5 border-(--bbp-border) bg-(--bbp-surface) text-xs font-semibold text-(--bbp-navy) hover:border-(--bbp-blue)"
+                onclick={handleBulkPhotoDownload}
+            >
+                <Download class="size-3.5" aria-hidden="true" />
+                {#if selectedRegIds.length > 0}
+                    Unduh Foto ({selectedRegIds.length} terpilih)
+                {:else}
+                    Unduh Foto (Maks. {Math.min(regsWithPhotos.length, MAX_BULK_PHOTOS)})
+                {/if}
+            </Button>
+        {/if}
     </div>
 
     {#if registrations.length === 0}
@@ -238,6 +312,16 @@
             <table class="w-full min-w-[760px] text-left text-sm">
                 <thead class="border-b border-(--bbp-border) bg-(--bbp-bg) text-xs font-semibold text-(--bbp-muted)">
                     <tr>
+                        <th class="w-10 px-3 py-3 text-center">
+                            <input
+                                type="checkbox"
+                                checked={allPhotosSelected}
+                                disabled={regsWithPhotos.length === 0}
+                                onchange={toggleAllPhotos}
+                                aria-label="Pilih semua pendaftaran yang memiliki foto"
+                                class="size-4 rounded border-(--bbp-border) accent-[#0B3D91]"
+                            />
+                        </th>
                         <th class="px-4 py-3">Peserta</th>
                         <th class="px-4 py-3">Gelombang / Kelas</th>
                         <th class="px-4 py-3">Skema</th>
@@ -250,11 +334,37 @@
                     {#each registrations as reg (reg.id)}
                         {@const meta = getStatusMeta(registrationStatusMeta, reg.status)}
                         <tr class="hover:bg-(--bbp-bg)/60">
+                            <td class="px-3 py-3 text-center">
+                                {#if reg.photo_url}
+                                    <input
+                                        type="checkbox"
+                                        checked={selectedRegIds.includes(reg.id)}
+                                        onchange={() => toggleRegSelection(reg.id)}
+                                        aria-label={`Pilih foto ${reg.participant_name}`}
+                                        class="size-4 rounded border-(--bbp-border) accent-[#0B3D91]"
+                                    />
+                                {/if}
+                            </td>
                             <td class="px-4 py-3">
-                                <p class="font-semibold text-(--bbp-text)">{reg.participant_name}</p>
-                                <p class="font-mono text-xs text-(--bbp-muted)">
-                                    ID: {reg.participant_code ?? '-'} · {reg.registration_number}
-                                </p>
+                                <div class="flex items-center gap-3">
+                                    {#if reg.photo_url}
+                                        <img
+                                            src={reg.photo_url}
+                                            alt={`Foto ${reg.participant_name}`}
+                                            class="size-10 shrink-0 rounded-md border border-(--bbp-border) object-cover"
+                                        />
+                                    {:else}
+                                        <div class="flex size-10 shrink-0 items-center justify-center rounded-md border border-(--bbp-border) bg-(--bbp-bg) text-xs font-bold text-(--bbp-muted)">
+                                            {reg.participant_name.slice(0, 2).toUpperCase()}
+                                        </div>
+                                    {/if}
+                                    <div class="min-w-0">
+                                        <p class="font-semibold text-(--bbp-text)">{reg.participant_name}</p>
+                                        <p class="font-mono text-xs text-(--bbp-muted)">
+                                            ID: {reg.participant_code ?? '-'} · {reg.registration_number}
+                                        </p>
+                                    </div>
+                                </div>
                             </td>
                             <td class="px-4 py-3">
                                 <p class="font-medium text-(--bbp-text)">{reg.class_name}</p>
@@ -275,6 +385,27 @@
                             </td>
                             <td class="px-4 py-3 text-right">
                                 <div class="inline-flex items-center gap-1.5">
+                                    {#if reg.photo_url}
+                                        <a
+                                            href={`${reg.photo_url}?download=1`}
+                                            aria-label={`Unduh foto ${reg.participant_name}`}
+                                            title={`Unduh foto ${reg.participant_name}`}
+                                            class="inline-flex size-8 items-center justify-center rounded-md border border-(--bbp-border) bg-(--bbp-bg) text-(--bbp-blue) hover:border-(--bbp-blue) hover:bg-(--bbp-blue)/10"
+                                        >
+                                            <Download class="size-4" aria-hidden="true" />
+                                        </a>
+                                    {/if}
+                                    {#if reg.status === 'paid'}
+                                        <a
+                                            href={`/admin/registrations/${reg.id}/receipt`}
+                                            target="_blank"
+                                            rel="noopener"
+                                            class="inline-flex h-8 items-center gap-1.5 rounded-md border border-emerald-700 bg-white px-2.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-200 dark:hover:bg-emerald-900/60"
+                                        >
+                                            <Printer class="size-3.5" aria-hidden="true" />
+                                            Kwitansi
+                                        </a>
+                                    {/if}
                                     <Link
                                         href={`/admin/registrations/${reg.id}`}
                                         class="inline-flex h-8 items-center rounded-md bg-[#0B3D91] px-3 text-xs font-semibold text-white hover:bg-[#082E70]"

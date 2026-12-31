@@ -11,6 +11,7 @@ use App\Models\LandingSection;
 use App\Models\MediaFile;
 use App\Models\ParticipantCertificate;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
@@ -446,6 +447,106 @@ class MediaStorageService
         }
 
         return $storage->download($path, $fileName);
+    }
+
+    /**
+     * Stream a file download directly through the application server with an explicit filename.
+     */
+    public function streamDownload(
+        ?string $disk,
+        ?string $path,
+        string $fileName,
+        string $notFoundMessage = 'Berkas tidak ditemukan di penyimpanan.',
+    ): StreamedResponse {
+        abort_if(! $path, 404, 'Berkas belum tersedia.');
+
+        $targetDisk = $disk ?: $this->disk();
+        $storage = Storage::disk($targetDisk);
+
+        abort_if(! $storage->exists($path), 404, $notFoundMessage);
+
+        return $storage->download($path, $fileName);
+    }
+
+    /**
+     * Stream an image download converted to JPG with an explicit filename.
+     */
+    public function streamImageAsJpg(
+        ?string $disk,
+        ?string $path,
+        string $baseName,
+        int $quality = 90,
+        string $notFoundMessage = 'Berkas tidak ditemukan di penyimpanan.',
+    ): Response|StreamedResponse {
+        abort_if(! $path, 404, 'Berkas belum tersedia.');
+
+        $targetDisk = $disk ?: $this->disk();
+        $storage = Storage::disk($targetDisk);
+
+        abort_if(! $storage->exists($path), 404, $notFoundMessage);
+
+        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        $cleanBase = trim($baseName) !== '' ? trim($baseName) : 'foto-peserta';
+
+        if (in_array($ext, ['jpg', 'jpeg'], true)) {
+            return $storage->download($path, "{$cleanBase}.jpg");
+        }
+
+        $contents = $storage->get($path);
+        $jpgBytes = $contents !== null ? $this->convertToJpgBytes($contents, $quality) : null;
+
+        if ($jpgBytes !== null) {
+            return response($jpgBytes, 200, [
+                'Content-Type' => 'image/jpeg',
+                'Content-Disposition' => $this->makeContentDisposition(
+                    HeaderUtils::DISPOSITION_ATTACHMENT,
+                    "{$cleanBase}.jpg",
+                ),
+            ]);
+        }
+
+        return $storage->download($path, $ext !== '' ? "{$cleanBase}.{$ext}" : $cleanBase);
+    }
+
+    /**
+     * Convert raw image bytes (e.g. WEBP/PNG) into JPG bytes with a white background.
+     */
+    public function convertToJpgBytes(string $contents, int $quality = 90): ?string
+    {
+        if (! extension_loaded('gd') || ! function_exists('imagecreatefromstring') || ! function_exists('imagejpeg')) {
+            return null;
+        }
+
+        $source = @imagecreatefromstring($contents);
+        if (! $source) {
+            return null;
+        }
+
+        $width = imagesx($source);
+        $height = imagesy($source);
+        $canvas = imagecreatetruecolor($width, $height);
+        if (! $canvas) {
+            imagedestroy($source);
+
+            return null;
+        }
+
+        $white = imagecolorallocate($canvas, 255, 255, 255);
+        imagefill($canvas, 0, 0, $white);
+        imagecopy($canvas, $source, 0, 0, 0, 0, $width, $height);
+
+        ob_start();
+        $ok = imagejpeg($canvas, null, max(1, min(100, $quality)));
+        $encoded = ob_get_clean();
+
+        imagedestroy($canvas);
+        imagedestroy($source);
+
+        if (! $ok || ! is_string($encoded) || $encoded === '') {
+            return null;
+        }
+
+        return $encoded;
     }
 
     private function makeContentDisposition(string $disposition, string $fileName): string

@@ -5,12 +5,16 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\LandingContentService;
+use App\Services\MediaStorageService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use ZipArchive;
 
 class UserController extends Controller
 {
@@ -21,7 +25,7 @@ class UserController extends Controller
 
         $query = User::query()
             ->with([
-                'participantProfile:id,user_id,participant_phone,completed_at',
+                'participantProfile:id,user_id,participant_phone,photo_path,completed_at',
                 'registrations' => fn ($q) => $q
                     ->with('courseClass:id,name,category')
                     ->latest(),
@@ -81,6 +85,9 @@ class UserController extends Controller
                 'can_delete' => $this->isDummyParticipant($user),
                 'participant_code' => $user->participant_code,
                 'phone' => $user->participantProfile?->participant_phone,
+                'photo_url' => $user->participantProfile?->photo_path
+                    ? route('participant-photos.show', $user)
+                    : null,
                 'profile_complete' => $user->participantProfile?->completed_at !== null,
                 'registrations_count' => $registrations->count(),
                 'paid_count' => $paidRegistrations->count(),
@@ -111,6 +118,110 @@ class UserController extends Controller
                 'search' => $search,
             ],
         ]);
+    }
+
+    public function downloadPhotos(Request $request, MediaStorageService $mediaStorage): BinaryFileResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'user_ids' => ['required', 'array', 'min:1', 'max:50'],
+            'user_ids.*' => ['required', 'uuid'],
+        ], [
+            'user_ids.max' => 'Maksimal 50 foto dapat diunduh sekaligus.',
+        ]);
+
+        $users = User::query()
+            ->with('participantProfile:id,user_id,full_name,photo_disk,photo_path')
+            ->whereIn('id', $validated['user_ids'])
+            ->get()
+            ->filter(fn (User $user) => $user->participantProfile?->photo_path);
+
+        if ($users->isEmpty()) {
+            Inertia::flash('toast', [
+                'type' => 'warning',
+                'message' => 'Tidak ada foto profil yang tersedia pada pilihan.',
+            ]);
+
+            return back();
+        }
+
+        $tmpZip = tempnam(sys_get_temp_dir(), 'bbp_photos_');
+        if ($tmpZip === false) {
+            abort(500, 'Gagal menyiapkan arsip foto.');
+        }
+
+        $zip = new ZipArchive;
+        if ($zip->open($tmpZip, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            @unlink($tmpZip);
+            abort(500, 'Gagal membuat arsip ZIP.');
+        }
+
+        $added = 0;
+        $usedNames = [];
+
+        foreach ($users as $user) {
+            $profile = $user->participantProfile;
+            if (! $profile?->photo_path) {
+                continue;
+            }
+
+            $disk = $profile->photo_disk ?: config('filesystems.default', 'local');
+            $storage = Storage::disk($disk);
+
+            if (! $storage->exists($profile->photo_path)) {
+                continue;
+            }
+
+            $ext = strtolower(pathinfo($profile->photo_path, PATHINFO_EXTENSION) ?: 'webp');
+            $rawName = trim((string) ($profile->full_name ?: $user->name));
+            $baseName = trim((string) preg_replace('/[\\\\\\/:"*?<>|\r\n]+/', '', $rawName));
+            if ($baseName === '') {
+                $baseName = $user->participant_code ?: 'foto-peserta';
+            }
+
+            $contents = $storage->get($profile->photo_path);
+            if ($contents === null) {
+                continue;
+            }
+
+            $outputExt = $ext;
+            if (! in_array($ext, ['jpg', 'jpeg'], true)) {
+                $jpgBytes = $mediaStorage->convertToJpgBytes($contents);
+                if ($jpgBytes !== null) {
+                    $contents = $jpgBytes;
+                    $outputExt = 'jpg';
+                }
+            } else {
+                $outputExt = 'jpg';
+            }
+
+            $fileName = "{$baseName}.{$outputExt}";
+
+            $counter = 2;
+            while (isset($usedNames[strtolower($fileName)])) {
+                $fileName = "{$baseName} ({$counter}).{$outputExt}";
+                $counter++;
+            }
+            $usedNames[strtolower($fileName)] = true;
+
+            $zip->addFromString($fileName, $contents);
+            $added++;
+        }
+
+        $zip->close();
+
+        if ($added === 0) {
+            @unlink($tmpZip);
+            Inertia::flash('toast', [
+                'type' => 'warning',
+                'message' => 'File foto tidak ditemukan di penyimpanan.',
+            ]);
+
+            return back();
+        }
+
+        $archiveName = 'foto-peserta-'.now()->format('Ymd-His').'.zip';
+
+        return response()->download($tmpZip, $archiveName)->deleteFileAfterSend(true);
     }
 
     public function update(Request $request, User $user): RedirectResponse

@@ -10,6 +10,8 @@
 
 <script lang="ts">
     import { router, useForm } from '@inertiajs/svelte';
+    import Download from '@lucide/svelte/icons/download';
+    import Printer from '@lucide/svelte/icons/printer';
     import Trash2 from '@lucide/svelte/icons/trash-2';
     import AppHead from '@/components/AppHead.svelte';
     import ConfirmDeleteDialog from '@/components/admin/ConfirmDeleteDialog.svelte';
@@ -51,6 +53,7 @@
             parent_phone: string | null;
             participant_phone: string | null;
             address: string | null;
+            photo_url: string | null;
         };
         items: Array<{ id: string; meeting_label: string; title: string; unit_price: number }>;
         tata_tertib: { name: string | null; status: string; note: string | null; url: string | null };
@@ -147,6 +150,17 @@
             <span class="w-fit rounded-full px-3 py-1 text-xs font-semibold {statusMeta.className}">
                 {statusMeta.label}
             </span>
+            {#if registration.status === 'paid'}
+                <a
+                    href={`/admin/registrations/${registration.id}/receipt`}
+                    target="_blank"
+                    rel="noopener"
+                    class="inline-flex h-8 items-center gap-1.5 rounded-md border border-emerald-700 bg-white px-3 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-200 dark:hover:bg-emerald-900/60"
+                >
+                    <Printer class="size-3.5" aria-hidden="true" />
+                    Cetak Kwitansi
+                </a>
+            {/if}
             <Button
                 type="button"
                 variant="outline"
@@ -162,8 +176,32 @@
 
     <div class="grid gap-5 lg:grid-cols-12">
         <div class="space-y-5 lg:col-span-7">
-            <section class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-5 space-y-3">
-                <h2 class="text-base font-bold text-(--bbp-navy)">Biodata Peserta</h2>
+            <section class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-5 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="text-base font-bold text-(--bbp-navy)">Biodata Peserta</h2>
+                    {#if registration.participant.photo_url}
+                        <a
+                            href={`${registration.participant.photo_url}?download=1`}
+                            class="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#0B3D91] px-2.5 text-xs font-semibold text-white hover:bg-[#082E70]"
+                        >
+                            <Download class="size-3.5" aria-hidden="true" />
+                            Unduh Foto
+                        </a>
+                    {/if}
+                </div>
+                {#if registration.participant.photo_url}
+                    <div class="flex items-center gap-4 rounded-lg border border-(--bbp-border) bg-(--bbp-bg) p-3">
+                        <img
+                            src={registration.participant.photo_url}
+                            alt={`Foto ${registration.participant.full_name ?? registration.participant.name ?? 'Peserta'}`}
+                            class="aspect-3/4 w-20 shrink-0 rounded-md border border-(--bbp-border) object-cover"
+                        />
+                        <div class="text-xs text-(--bbp-muted)">
+                            <p class="font-semibold text-(--bbp-text)">Foto Kartu Akses Peserta</p>
+                            <p class="mt-0.5">Digunakan untuk pembuatan kartu akses dan kwitansi peserta.</p>
+                        </div>
+                    </div>
+                {/if}
                 <dl class="grid gap-3 text-sm sm:grid-cols-2">
                     <div>
                         <dt class="text-xs text-(--bbp-muted)">Email</dt>
@@ -198,7 +236,7 @@
                 <div class="grid gap-3 sm:grid-cols-2">
                     {#each [
                         { label: 'Tata Tertib', doc: registration.tata_tertib },
-                        { label: 'Surat Pernyataan', doc: registration.surat_pernyataan },
+                        { label: 'Surat Pernyataan Orang Tua', doc: registration.surat_pernyataan },
                     ] as entry (entry.label)}
                         {@const docMeta = getStatusMeta(documentStatusMeta, entry.doc.status)}
                         <div class="rounded-lg border border-(--bbp-border) bg-(--bbp-bg) p-4 space-y-2">
@@ -268,7 +306,7 @@
 
                             <label class="flex items-center gap-2 text-xs font-medium">
                                 <input type="checkbox" bind:checked={revisionForm.revise_surat_pernyataan} />
-                                Koreksi Surat Pernyataan
+                                Koreksi Surat Pernyataan Orang Tua
                             </label>
                             {#if revisionForm.revise_surat_pernyataan}
                                 <textarea
@@ -362,7 +400,7 @@
 
         <aside class="lg:col-span-5">
             <div class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-5 space-y-4">
-                <h2 class="text-base font-bold text-(--bbp-navy)">Rincian Kelas &amp; Tagihan</h2>
+                <h2 class="text-base font-bold text-(--bbp-navy)">Rincian Kelas &amp; Investasi</h2>
                 <div class="space-y-2 text-sm">
                     <div class="flex justify-between">
                         <span class="text-(--bbp-muted)">Kelas</span>

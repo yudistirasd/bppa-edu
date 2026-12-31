@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kwitansi {{ $registration->registration_number }} - {{ $brand['name'] }}</title>
+    <title>Bukti Pendaftaran {{ $registration->registration_number }} - {{ $brand['name'] }}</title>
     <style>
         * {
             box-sizing: border-box;
@@ -15,7 +15,7 @@
             font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
             background: #f1f5f9;
             color: #0f172a;
-            line-height: 1.5;
+            line-height: 1.45;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
         }
@@ -56,68 +56,58 @@
 
         .sheet {
             position: relative;
-            max-width: 794px;
+            width: 794px;
+            min-height: 1123px;
             margin: 0 auto;
             background: #ffffff;
             border: 1px solid #e2e8f0;
-            border-radius: 12px;
+            border-radius: 8px;
             overflow: hidden;
             box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
         }
 
-        .accent-bar {
-            height: 8px;
-            background: linear-gradient(90deg, #0b3d91 0%, #0b3d91 72%, #f59e0b 72%, #f59e0b 100%);
+        .template-bg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: fill;
+            pointer-events: none;
+            user-select: none;
+            z-index: 0;
         }
 
         .content {
-            padding: 32px 36px;
+            position: relative;
+            z-index: 1;
+            padding: 117px 76px 150px;
         }
 
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
-            gap: 24px;
+        .doc-header {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid #e2e8f0;
             border-bottom: 2px solid #0b3d91;
-            padding-bottom: 20px;
-        }
-
-        .brand-name {
-            margin: 0;
-            font-size: 20px;
-            font-weight: 800;
-            color: #0b3d91;
-            letter-spacing: -0.02em;
-        }
-
-        .brand-tagline {
-            margin: 3px 0 0;
-            font-size: 12px;
-            color: #475569;
-        }
-
-        .brand-contact {
-            margin: 6px 0 0;
-            font-size: 11px;
-            color: #64748b;
-        }
-
-        .doc-title-wrap {
-            text-align: right;
-            flex-shrink: 0;
+            border-radius: 8px;
+            padding: 8px 14px 10px;
         }
 
         .doc-title {
             margin: 0;
-            font-size: 24px;
+            font-size: 22px;
             font-weight: 800;
             letter-spacing: 0.08em;
-            color: #0f172a;
+            color: #0b3d91;
+        }
+
+        .doc-subtitle {
+            margin: 3px 0 0;
+            font-size: 11.5px;
+            color: #475569;
         }
 
         .doc-number {
-            margin: 4px 0 8px;
+            margin: 4px 0 0;
             font-family: 'Courier New', Courier, monospace;
             font-size: 12px;
             font-weight: 700;
@@ -126,31 +116,61 @@
 
         .paid-badge {
             display: inline-block;
-            padding: 4px 12px;
-            border: 2px solid #059669;
-            border-radius: 6px;
+            padding: 2px 9px;
+            border: 1.5px solid #059669;
+            border-radius: 5px;
             color: #047857;
             background: #ecfdf5;
-            font-size: 12px;
+            font-size: 10px;
             font-weight: 800;
-            letter-spacing: 0.12em;
+            letter-spacing: 0.1em;
+            vertical-align: middle;
+        }
+
+        .meta-wrap {
+            display: flex;
+            gap: 14px;
+            align-items: stretch;
+            margin-top: 12px;
         }
 
         .meta-grid {
+            flex: 1;
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 12px 24px;
-            margin-top: 22px;
-            padding: 16px;
+            gap: 8px 18px;
+            padding: 10px 14px;
             border-radius: 8px;
-            background: #f8fafc;
+            background: rgba(248, 250, 252, 0.92);
             border: 1px solid #e2e8f0;
-            font-size: 12.5px;
+            font-size: 11.5px;
+        }
+
+        .meta-span-2 {
+            grid-column: 1 / -1;
+        }
+
+        .participant-photo-box {
+            flex-shrink: 0;
+            width: 149px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            background: rgba(248, 250, 252, 0.92);
+            padding: 4px;
+            display: flex;
+        }
+
+        .participant-photo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 5px;
+            display: block;
         }
 
         .meta-label {
             color: #64748b;
-            font-size: 11px;
+            font-size: 10.5px;
             text-transform: uppercase;
             letter-spacing: 0.04em;
             margin-bottom: 2px;
@@ -161,11 +181,16 @@
             color: #0f172a;
         }
 
+        .meta-sub {
+            font-size: 11px;
+            color: #475569;
+        }
+
         .amount-box {
-            margin-top: 20px;
-            padding: 16px 20px;
+            margin-top: 14px;
+            padding: 12px 16px;
             border-radius: 8px;
-            background: #eff6ff;
+            background: rgba(239, 246, 255, 0.95);
             border: 1px solid #bfdbfe;
             display: flex;
             justify-content: space-between;
@@ -174,7 +199,7 @@
         }
 
         .amount-label {
-            font-size: 11px;
+            font-size: 10.5px;
             font-weight: 700;
             color: #1e3a8a;
             text-transform: uppercase;
@@ -182,14 +207,14 @@
         }
 
         .terbilang {
-            margin: 4px 0 0;
-            font-size: 12.5px;
+            margin: 3px 0 0;
+            font-size: 12px;
             font-style: italic;
             color: #334155;
         }
 
         .amount-value {
-            font-size: 24px;
+            font-size: 22px;
             font-weight: 800;
             color: #0b3d91;
             white-space: nowrap;
@@ -199,16 +224,17 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 20px;
-            font-size: 13px;
+            margin-top: 14px;
+            font-size: 12px;
+            background: rgba(255, 255, 255, 0.94);
         }
 
         th {
             text-align: left;
-            padding: 10px 12px;
+            padding: 8px 10px;
             background: #0b3d91;
             color: #ffffff;
-            font-size: 11.5px;
+            font-size: 11px;
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: 0.04em;
@@ -222,7 +248,7 @@
         }
 
         td {
-            padding: 10px 12px;
+            padding: 8px 10px;
             border-bottom: 1px solid #e2e8f0;
             vertical-align: top;
         }
@@ -231,24 +257,28 @@
             border-top: 2px solid #0b3d91;
             border-bottom: none;
             font-weight: 800;
-            font-size: 14px;
+            font-size: 13px;
             color: #0b3d91;
-            padding-top: 12px;
+            padding-top: 10px;
         }
 
         .items-list {
-            margin: 6px 0 0;
+            margin: 5px 0 0;
             padding-left: 16px;
-            font-size: 11.5px;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 2px 14px;
+            font-size: 10.5px;
             color: #475569;
         }
 
         .transfer-info {
-            margin-top: 20px;
-            padding: 14px 16px;
+            margin-top: 10px;
+            padding: 9px 12px;
             border-radius: 8px;
             border: 1px dashed #cbd5e1;
-            font-size: 12px;
+            background: rgba(255, 255, 255, 0.92);
+            font-size: 11px;
             color: #334155;
         }
 
@@ -256,39 +286,66 @@
             color: #0f172a;
         }
 
+        .facilities-box {
+            margin-top: 10px;
+            padding: 9px 12px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            background: rgba(248, 250, 252, 0.92);
+            font-size: 10.5px;
+            color: #334155;
+        }
+
+        .facilities-title {
+            margin: 0 0 5px;
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #0b3d91;
+        }
+
+        .facilities-list {
+            margin: 0;
+            padding-left: 15px;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 2px 14px;
+        }
+
         .footer {
-            margin-top: 28px;
+            margin-top: 14px;
             display: flex;
             justify-content: space-between;
             align-items: flex-end;
-            gap: 24px;
-            font-size: 12px;
+            gap: 20px;
+            font-size: 11.5px;
         }
 
         .footer-note {
-            max-width: 420px;
-            font-size: 11px;
+            max-width: 360px;
+            font-size: 10.5px;
             color: #64748b;
         }
 
         .sign-box {
             text-align: center;
-            min-width: 190px;
+            min-width: 180px;
         }
 
         .sign-date {
             margin: 0;
-            font-size: 11.5px;
+            font-size: 11px;
             color: #475569;
         }
 
         .sign-stamp {
-            margin: 12px auto;
+            margin: 10px auto;
             display: inline-block;
-            padding: 4px 14px;
+            padding: 3px 12px;
             border: 1.5px solid #059669;
             border-radius: 999px;
-            font-size: 11px;
+            font-size: 10.5px;
             font-weight: 700;
             color: #047857;
             background: #ecfdf5;
@@ -299,24 +356,48 @@
             font-weight: 700;
             color: #0f172a;
             border-top: 1px solid #94a3b8;
-            padding-top: 6px;
+            padding-top: 5px;
         }
 
         .sign-role {
             margin: 2px 0 0;
-            font-size: 11px;
+            font-size: 10.5px;
             color: #64748b;
+        }
+
+        @media screen and (max-width: 820px) {
+            body {
+                padding: 12px 8px;
+            }
+
+            .sheet {
+                width: 100%;
+                min-height: auto;
+            }
+
+            .content {
+                padding: 23% 9% 19%;
+            }
+
+            .items-list,
+            .facilities-list {
+                grid-template-columns: 1fr;
+            }
         }
 
         @page {
             size: A4 portrait;
-            margin: 12mm;
+            margin: 0;
         }
 
         @media print {
+            html,
             body {
-                background: #ffffff;
+                width: 210mm;
+                height: 297mm;
+                margin: 0;
                 padding: 0;
+                background: #ffffff;
             }
 
             .actions {
@@ -324,21 +405,36 @@
             }
 
             .sheet {
+                width: 210mm;
+                min-height: 297mm;
+                height: 297mm;
                 border: none;
                 border-radius: 0;
                 box-shadow: none;
-                max-width: 100%;
+                margin: 0;
+                page-break-after: avoid;
             }
 
             .content {
-                padding: 16px 8px;
+                padding: 31mm 20mm 40mm;
+            }
+
+            .items-list,
+            .facilities-list {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
             }
         }
     </style>
 </head>
 <body>
+    @php
+        $backUrl = request()->routeIs('admin.*')
+            ? route('admin.registrations.show', $registration)
+            : route('peserta.registrations.show', $registration);
+    @endphp
+
     <div class="actions">
-        <a href="{{ route('peserta.registrations.show', $registration) }}" class="btn">
+        <a href="{{ $backUrl }}" class="btn">
             &larr; Kembali ke Detail
         </a>
         <button type="button" class="btn btn-primary" onclick="window.print()">
@@ -347,73 +443,96 @@
     </div>
 
     <main class="sheet">
-        <div class="accent-bar"></div>
+        <img
+            src="{{ asset('images/template_kwitansi.webp') }}"
+            alt=""
+            class="template-bg"
+        >
+
         <div class="content">
-            <header class="header">
-                <div>
-                    <h1 class="brand-name">{{ $brand['name'] }}</h1>
-                    @if(!empty($brand['tagline']))
-                        <p class="brand-tagline">{{ $brand['tagline'] }}</p>
-                    @endif
-                    <p class="brand-contact">
-                        @php
-                            $contacts = array_filter([
-                                $helpdesk['address'] ?? null,
-                                !empty($helpdesk['whatsapp']) ? 'WA: '.$helpdesk['whatsapp'] : null,
-                                $helpdesk['email'] ?? null,
-                            ]);
-                        @endphp
-                        {{ implode(' · ', $contacts) }}
-                    </p>
-                </div>
-                <div class="doc-title-wrap">
-                    <h2 class="doc-title">KWITANSI</h2>
-                    <p class="doc-number">KW/{{ $registration->registration_number }}</p>
-                    <span class="paid-badge">LUNAS</span>
-                </div>
+            <header class="doc-header">
+                <h1 class="doc-title">BUKTI PENDAFTARAN</h1>
+                <p class="doc-subtitle">
+                    <span class="doc-number">No. {{ $registration->registration_number }}</span> · Dokumen Resmi Kepesertaan &amp; Investasi Pendidikan {{ $brand['name'] }}
+                </p>
             </header>
 
-            <section class="meta-grid">
-                <div>
-                    <div class="meta-label">Telah Diterima Dari</div>
-                    <div class="meta-value">{{ $registration->user?->name ?? '-' }}</div>
-                    <div style="font-size: 11.5px; color: #475569;">
-                        {{ $registration->user?->email ?? '' }}
-                        @if($registration->user?->participantProfile?->phone)
-                            · {{ $registration->user->participantProfile->phone }}
+            <div class="meta-wrap">
+                @if(!empty($photoUrl))
+                    <div class="participant-photo-box">
+                        <img
+                            src="{{ $photoUrl }}"
+                            alt="Foto {{ $registration->user?->name ?? 'Peserta' }}"
+                            class="participant-photo"
+                        >
+                    </div>
+                @endif
+
+                @php
+                    $profile = $registration->user?->participantProfile;
+                    $parentNames = collect([$profile?->father_name, $profile?->mother_name])
+                        ->filter(fn ($v) => is_string($v) && trim($v) !== '')
+                        ->implode(' / ');
+                @endphp
+
+                <section class="meta-grid">
+                    <div>
+                        <div class="meta-label">Telah Diterima Dari</div>
+                        <div class="meta-value">{{ $profile?->full_name ?: ($registration->user?->name ?? '-') }}</div>
+                        <div class="meta-sub">
+                            {{ $registration->user?->email ?? '' }}
+                            @if($profile?->participant_phone)
+                                · HP: {{ $profile->participant_phone }}
+                            @endif
+                        </div>
+                    </div>
+                    <div>
+                        <div class="meta-label">ID Peserta</div>
+                        <div class="meta-value" style="font-family: 'Courier New', Courier, monospace;">
+                            {{ $registration->user?->participant_code ?? '-' }}
+                        </div>
+                        <div class="meta-sub">
+                            Gelombang: {{ $registration->wave_name }}
+                        </div>
+                    </div>
+                    <div>
+                        <div class="meta-label">Orang Tua / Wali</div>
+                        <div class="meta-value">{{ $parentNames !== '' ? $parentNames : '-' }}</div>
+                        @if($profile?->parent_phone)
+                            <div class="meta-sub">No. HP Ortu: {{ $profile->parent_phone }}</div>
                         @endif
                     </div>
-                </div>
-                <div>
-                    <div class="meta-label">No. Pendaftaran</div>
-                    <div class="meta-value" style="font-family: 'Courier New', Courier, monospace;">
-                        {{ $registration->registration_number }}
+                    <div>
+                        <div class="meta-label">Program / Kelas</div>
+                        <div class="meta-value">{{ $registration->courseClass?->name ?? '-' }}</div>
+                        <div class="meta-sub">
+                            {{ $registration->courseClass?->category ?? '' }}
+                        </div>
                     </div>
-                    <div style="font-size: 11.5px; color: #475569;">
-                        Gelombang: {{ $registration->wave_name }}
+                    <div>
+                        <div class="meta-label">Alamat</div>
+                        <div class="meta-sub" style="color: #0f172a; font-weight: 500;">
+                            {{ $profile?->address ?: '-' }}
+                        </div>
                     </div>
-                </div>
-                <div>
-                    <div class="meta-label">Program / Kelas</div>
-                    <div class="meta-value">{{ $registration->courseClass?->name ?? '-' }}</div>
-                    <div style="font-size: 11.5px; color: #475569;">
-                        {{ $registration->courseClass?->category ?? '' }}
+                    <div>
+                        <div class="meta-label">Tanggal Verifikasi Lunas</div>
+                        <div class="meta-value">
+                            {{ $registration->payment_verified_at?->timezone('Asia/Jakarta')->translatedFormat('d F Y, H:i') ?? '-' }} WIB
+                        </div>
+                        <div class="meta-sub">
+                            Skema: {{ $registration->purchase_type === 'package' ? 'Paket 1 Kelas Penuh' : 'Fleksibel ('.($registration->meeting_count ?? 1).' Pertemuan)' }}
+                        </div>
                     </div>
-                </div>
-                <div>
-                    <div class="meta-label">Tanggal Verifikasi Lunas</div>
-                    <div class="meta-value">
-                        {{ $registration->payment_verified_at?->timezone('Asia/Jakarta')->translatedFormat('d F Y, H:i') ?? '-' }} WIB
-                    </div>
-                    <div style="font-size: 11.5px; color: #475569;">
-                        Skema: {{ $registration->purchase_type === 'package' ? 'Paket 1 Kelas Penuh' : 'Fleksibel ('.($registration->meeting_count ?? 1).' Pertemuan)' }}
-                    </div>
-                </div>
-            </section>
+                </section>
+            </div>
 
             <section class="amount-box">
                 <div>
-                    <div class="amount-label">Jumlah Pembayaran</div>
+                    <div class="amount-label" style="display: flex; align-items: center; gap: 8px;">
+                        <span>Jumlah Investasi</span>
+                        <span class="paid-badge">LUNAS</span>
+                    </div>
                     <p class="terbilang"># {{ $terbilang }} #</p>
                 </div>
                 <div class="amount-value">
@@ -424,7 +543,7 @@
             <table>
                 <thead>
                     <tr>
-                        <th>Rincian Pembayaran</th>
+                        <th>Rincian Investasi</th>
                         <th class="right">Nominal</th>
                     </tr>
                 </thead>
@@ -432,13 +551,13 @@
                     <tr>
                         <td>
                             <strong>
-                                {{ $registration->purchase_type === 'package' ? 'Investasi Kelas (Paket Penuh)' : 'Investasi Materi ('.($registration->meeting_count ?? 1).' Pertemuan Berurutan)' }}
+                                {{ $registration->purchase_type === 'package' ? 'Kelas (Paket Penuh)' : 'Materi ('.($registration->meeting_count ?? 1).' Pertemuan Berurutan)' }}
                             </strong>
                             @if($items->isNotEmpty())
                                 <ul class="items-list">
                                     @foreach($items as $item)
                                         <li>
-                                            {{ $item->courseMaterial?->meeting_label ?? 'Pertemuan' }} — {{ $item->courseMaterial?->title ?? '-' }}
+                                            {{ $item->courseMaterial?->meeting_label ?? 'Pertemuan' }}: {{ $item->courseMaterial?->title ?? '-' }}
                                         </li>
                                     @endforeach
                                 </ul>
@@ -454,18 +573,22 @@
                             Rp {{ number_format((int) $registration->registration_fee_amount, 0, ',', '.') }}
                         </td>
                     </tr>
-                    @if($adjustmentAmount !== 0)
+                    <tr>
+                        <td>Ujian &amp; Sertifikat</td>
+                        <td class="right">
+                            Rp {{ number_format((int) $examFeeAmount, 0, ',', '.') }}
+                        </td>
+                    </tr>
+                    @if($discountAmount > 0)
                         <tr>
-                            <td>
-                                {{ $adjustmentAmount > 0 ? 'Ujian & Sertifikat' : 'Penyesuaian / Diskon Paket' }}
-                            </td>
+                            <td>Penyesuaian / Diskon Paket</td>
                             <td class="right">
-                                {{ $adjustmentAmount < 0 ? '-' : '' }}Rp {{ number_format(abs($adjustmentAmount), 0, ',', '.') }}
+                                -Rp {{ number_format((int) $discountAmount, 0, ',', '.') }}
                             </td>
                         </tr>
                     @endif
                     <tr class="total-row">
-                        <td>Total Dibayar</td>
+                        <td>Total Investasi Pendidikan</td>
                         <td class="right">
                             Rp {{ number_format((int) $registration->total_amount, 0, ',', '.') }}
                         </td>
@@ -482,13 +605,24 @@
                 Tanggal Transfer: <strong>{{ $registration->payment_transferred_at?->translatedFormat('d F Y') ?? '-' }}</strong>
             </section>
 
+            @if(!empty($facilities))
+                <section class="facilities-box">
+                    <p class="facilities-title">Fasilitas Peserta</p>
+                    <ul class="facilities-list">
+                        @foreach($facilities as $facility)
+                            <li>{{ $facility }}</li>
+                        @endforeach
+                    </ul>
+                </section>
+            @endif
+
             <footer class="footer">
                 <div class="footer-note">
-                    <p style="margin: 0 0 4px;">
+                    <p style="margin: 0 0 3px;">
                         <strong>Catatan:</strong>
                     </p>
                     <p style="margin: 0;">
-                        Kwitansi ini diterbitkan secara elektronik oleh sistem {{ $brand['name'] }} sebagai bukti pembayaran yang sah dan tidak memerlukan tanda tangan basah.
+                        Dokumen ini diterbitkan secara elektronik oleh sistem {{ $brand['name'] }} sebagai bukti pendaftaran dan komitmen investasi pendidikan yang sah serta tidak memerlukan tanda tangan basah.
                     </p>
                 </div>
                 <div class="sign-box">
@@ -499,7 +633,7 @@
                         <span class="sign-stamp">TERVERIFIKASI</span>
                     </div>
                     <p class="sign-name">{{ $registration->paymentVerifier?->name ?? 'Admin BBP Academy' }}</p>
-                    <p class="sign-role">Verifikator Pembayaran</p>
+                    <p class="sign-role">Verifikator</p>
                 </div>
             </footer>
         </div>

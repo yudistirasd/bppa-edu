@@ -18,6 +18,8 @@ class ParticipantProfile extends Model
         'parent_phone',
         'participant_phone',
         'address',
+        'photo_disk',
+        'photo_path',
         'completed_at',
     ];
 
@@ -41,6 +43,8 @@ class ParticipantProfile extends Model
             && trim($this->mother_name) !== ''
             && trim($this->parent_phone) !== ''
             && trim($this->participant_phone) !== ''
-            && trim($this->address) !== '';
+            && trim($this->address) !== ''
+            && $this->photo_path !== null
+            && trim($this->photo_path) !== '';
     }
 }

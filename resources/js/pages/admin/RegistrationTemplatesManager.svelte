@@ -105,7 +105,7 @@
             Template Berkas Pendaftaran
         </h1>
         <p class="text-sm text-(--bbp-muted)">
-            Kelola file PDF template Tata Tertib dan Surat Pernyataan yang diunduh peserta.
+            Kelola file PDF template Tata Tertib dan Surat Pernyataan Orang Tua yang diunduh peserta.
         </p>
     </div>
 

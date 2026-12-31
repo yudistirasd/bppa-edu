@@ -189,6 +189,12 @@ return [
             ],
         ],
 
+        'merchandise' => [
+            'title' => 'Merchandise Resmi',
+            'subtitle' => 'Koleksi merchandise resmi Berkah Bina Prestasi Academy.',
+            'items' => [],
+        ],
+
         'instructors' => [
             [
                 'id' => 'soni-ahrofi',

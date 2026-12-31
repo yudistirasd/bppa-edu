@@ -10,6 +10,8 @@
 <script lang="ts">
     import { untrack } from 'svelte';
     import { router, useForm } from '@inertiajs/svelte';
+    import { toast } from 'svelte-sonner';
+    import Download from '@lucide/svelte/icons/download';
     import Pencil from '@lucide/svelte/icons/pencil';
     import Search from '@lucide/svelte/icons/search';
     import ShieldCheck from '@lucide/svelte/icons/shield-check';
@@ -30,6 +32,7 @@
     import { Input } from '@/components/ui/input';
     import { Label } from '@/components/ui/label';
     import {
+        downloadParticipantPhotosBulk,
         formatDateTime,
         formatRupiah,
         getStatusMeta,
@@ -55,6 +58,7 @@
         can_delete: boolean;
         participant_code: string | null;
         phone: string | null;
+        photo_url: string | null;
         profile_complete: boolean;
         registrations_count: number;
         paid_count: number;
@@ -81,6 +85,50 @@
     let confirmOpen = $state(false);
     let deleting = $state(false);
     let pendingDelete = $state<UserRecord | null>(null);
+    let selectedUserIds = $state<string[]>([]);
+
+    const MAX_BULK_PHOTOS = 50;
+    const usersWithPhotos = $derived(users.filter((u) => Boolean(u.photo_url)));
+    const allPhotosSelected = $derived(
+        usersWithPhotos.length > 0 &&
+            usersWithPhotos.slice(0, MAX_BULK_PHOTOS).every((u) => selectedUserIds.includes(u.id)),
+    );
+
+    function toggleUserSelection(id: string): void {
+        if (selectedUserIds.includes(id)) {
+            selectedUserIds = selectedUserIds.filter((item) => item !== id);
+        } else {
+            if (selectedUserIds.length >= MAX_BULK_PHOTOS) {
+                toast.warning(`Maksimal ${MAX_BULK_PHOTOS} foto dapat dipilih sekaligus.`);
+                return;
+            }
+            selectedUserIds = [...selectedUserIds, id];
+        }
+    }
+
+    function toggleAllPhotos(): void {
+        if (allPhotosSelected) {
+            selectedUserIds = [];
+        } else {
+            if (usersWithPhotos.length > MAX_BULK_PHOTOS) {
+                toast.info(`Memilih ${MAX_BULK_PHOTOS} foto pertama (batas maksimal per unduhan).`);
+            }
+            selectedUserIds = usersWithPhotos.slice(0, MAX_BULK_PHOTOS).map((u) => u.id);
+        }
+    }
+
+    function handleBulkPhotoDownload(): void {
+        const targets =
+            selectedUserIds.length > 0
+                ? selectedUserIds
+                : usersWithPhotos.slice(0, MAX_BULK_PHOTOS).map((u) => u.id);
+
+        if (selectedUserIds.length === 0 && usersWithPhotos.length > MAX_BULK_PHOTOS) {
+            toast.info(`Mengunduh ${MAX_BULK_PHOTOS} foto pertama (batas maksimal per unduhan).`);
+        }
+
+        downloadParticipantPhotosBulk(targets);
+    }
 
     const editForm = useForm({
         name: '',
@@ -230,14 +278,31 @@
             {/each}
         </div>
 
-        <form onsubmit={submitSearch} class="relative w-full max-w-sm">
-            <Search class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-(--bbp-muted)" aria-hidden="true" />
-            <Input
-                bind:value={search}
-                placeholder="Cari nama, email, atau kode peserta..."
-                class="bg-(--bbp-surface) pl-9"
-            />
-        </form>
+        <div class="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            {#if usersWithPhotos.length > 0}
+                <Button
+                    type="button"
+                    variant="outline"
+                    class="h-9 shrink-0 gap-1.5 border-(--bbp-border) bg-(--bbp-surface) text-xs font-semibold text-(--bbp-navy) hover:border-(--bbp-blue)"
+                    onclick={handleBulkPhotoDownload}
+                >
+                    <Download class="size-3.5" aria-hidden="true" />
+                    {#if selectedUserIds.length > 0}
+                        Unduh Foto ({selectedUserIds.length} terpilih)
+                    {:else}
+                        Unduh Foto (Maks. {Math.min(usersWithPhotos.length, MAX_BULK_PHOTOS)})
+                    {/if}
+                </Button>
+            {/if}
+            <form onsubmit={submitSearch} class="relative w-full sm:w-72">
+                <Search class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-(--bbp-muted)" aria-hidden="true" />
+                <Input
+                    bind:value={search}
+                    placeholder="Cari nama, email, atau kode peserta..."
+                    class="bg-(--bbp-surface) pl-9"
+                />
+            </form>
+        </div>
     </div>
 
     {#if users.length === 0}
@@ -249,6 +314,16 @@
             <table class="w-full min-w-[760px] text-left text-sm">
                 <thead class="border-b border-(--bbp-border) bg-(--bbp-bg) text-xs font-semibold text-(--bbp-muted)">
                     <tr>
+                        <th class="w-10 px-3 py-3 text-center">
+                            <input
+                                type="checkbox"
+                                checked={allPhotosSelected}
+                                disabled={usersWithPhotos.length === 0}
+                                onchange={toggleAllPhotos}
+                                aria-label="Pilih semua pengguna yang memiliki foto"
+                                class="size-4 rounded border-(--bbp-border) accent-[#0B3D91]"
+                            />
+                        </th>
                         <th class="px-4 py-3">Pengguna</th>
                         <th class="px-4 py-3">Role</th>
                         <th class="px-4 py-3">Kelas yang Diambil</th>
@@ -260,16 +335,42 @@
                 <tbody class="divide-y divide-(--bbp-border)/70">
                     {#each users as user (user.id)}
                         <tr class="align-top hover:bg-(--bbp-bg)/60">
-                            <td class="px-4 py-3">
-                                <p class="font-semibold text-(--bbp-text)">{user.name}</p>
-                                <p class="text-xs text-(--bbp-muted)">{user.email}</p>
-                                {#if user.participant_code || user.phone}
-                                    <p class="mt-0.5 font-mono text-[11px] text-(--bbp-muted)">
-                                        {#if user.participant_code}ID: {user.participant_code}{/if}
-                                        {#if user.participant_code && user.phone} · {/if}
-                                        {#if user.phone}{user.phone}{/if}
-                                    </p>
+                            <td class="px-3 py-3 text-center">
+                                {#if user.photo_url}
+                                    <input
+                                        type="checkbox"
+                                        checked={selectedUserIds.includes(user.id)}
+                                        onchange={() => toggleUserSelection(user.id)}
+                                        aria-label={`Pilih foto ${user.name}`}
+                                        class="mt-1 size-4 rounded border-(--bbp-border) accent-[#0B3D91]"
+                                    />
                                 {/if}
+                            </td>
+                            <td class="px-4 py-3">
+                                <div class="flex items-start gap-3">
+                                    {#if user.photo_url}
+                                        <img
+                                            src={user.photo_url}
+                                            alt={`Foto ${user.name}`}
+                                            class="size-10 shrink-0 rounded-md border border-(--bbp-border) object-cover"
+                                        />
+                                    {:else}
+                                        <div class="flex size-10 shrink-0 items-center justify-center rounded-md border border-(--bbp-border) bg-(--bbp-bg) text-xs font-bold text-(--bbp-muted)">
+                                            {user.name.slice(0, 2).toUpperCase()}
+                                        </div>
+                                    {/if}
+                                    <div class="min-w-0">
+                                        <p class="font-semibold text-(--bbp-text)">{user.name}</p>
+                                        <p class="text-xs text-(--bbp-muted)">{user.email}</p>
+                                        {#if user.participant_code || user.phone}
+                                            <p class="mt-0.5 font-mono text-[11px] text-(--bbp-muted)">
+                                                {#if user.participant_code}ID: {user.participant_code}{/if}
+                                                {#if user.participant_code && user.phone} · {/if}
+                                                {#if user.phone}{user.phone}{/if}
+                                            </p>
+                                        {/if}
+                                    </div>
+                                </div>
                             </td>
                             <td class="px-4 py-3">
                                 {#if user.role === 'admin'}
@@ -324,8 +425,18 @@
                                 {formatDateTime(user.created_at)}
                             </td>
                             <td class="px-4 py-3 text-right whitespace-nowrap">
-                                {#if user.can_edit || user.can_delete}
+                                {#if user.photo_url || user.can_edit || user.can_delete}
                                     <div class="inline-flex items-center gap-1">
+                                        {#if user.photo_url}
+                                            <a
+                                                href={`${user.photo_url}?download=1`}
+                                                aria-label={`Unduh foto ${user.name}`}
+                                                title={`Unduh foto ${user.name}`}
+                                                class="inline-flex size-8 items-center justify-center rounded-md border border-(--bbp-border) bg-(--bbp-bg) text-(--bbp-blue) hover:border-(--bbp-blue) hover:bg-(--bbp-blue)/10"
+                                            >
+                                                <Download class="size-4" aria-hidden="true" />
+                                            </a>
+                                        {/if}
                                         {#if user.can_edit}
                                             <Button
                                                 type="button"

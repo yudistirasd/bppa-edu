@@ -2,6 +2,7 @@
     import AppHead from '@/components/AppHead.svelte';
     import FacilitiesAndRequirementsSection from '@/components/landing/FacilitiesAndRequirementsSection.svelte';
     import InstructorsSection from '@/components/landing/InstructorsSection.svelte';
+    import MerchandiseSection from '@/components/landing/MerchandiseSection.svelte';
     import ReviewsSection from '@/components/landing/ReviewsSection.svelte';
     import PublicLayout from '@/layouts/PublicLayout.svelte';
     import type { LandingContent } from '@/data/landing';
@@ -47,6 +48,10 @@
 
     {#if sections?.instructors?.is_visible ?? true}
         <InstructorsSection instructorsList={sections?.instructors?.payload} />
+    {/if}
+
+    {#if sections?.merchandise?.is_visible ?? true}
+        <MerchandiseSection merchandiseData={sections?.merchandise?.payload} />
     {/if}
 
     {#if sections?.reviews?.is_visible ?? true}
