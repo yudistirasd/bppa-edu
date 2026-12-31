@@ -83,6 +83,121 @@
             padding: 117px 76px 150px;
         }
 
+        .sheet-plain {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sheet-plain .content {
+            flex: 1;
+            padding: 14px 48px 18px;
+        }
+
+        .plain-header {
+            padding: 20px 48px 10px;
+            text-align: center;
+            background: #ffffff;
+        }
+
+        .plain-brand-row {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .plain-logo {
+            height: 44px;
+            width: auto;
+            display: block;
+            object-fit: contain;
+        }
+
+        .plain-brand-divider {
+            width: 1.5px;
+            height: 38px;
+            background: #0b3d91;
+        }
+
+        .plain-brand-text {
+            text-align: left;
+            line-height: 1.1;
+        }
+
+        .plain-brand-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: #0b3d91;
+            letter-spacing: 0.02em;
+        }
+
+        .plain-brand-sub {
+            font-size: 15px;
+            font-weight: 800;
+            color: #0284c7;
+            letter-spacing: 0.02em;
+        }
+
+        .plain-brand-name {
+            font-size: 10px;
+            font-weight: 600;
+            color: #1e293b;
+            margin-top: 2px;
+        }
+
+        .plain-header-rule {
+            margin: 10px auto 5px;
+            height: 1.5px;
+            background: #0b3d91;
+            width: 100%;
+        }
+
+        .plain-permit {
+            margin: 0;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        .plain-footer {
+            margin-top: auto;
+            padding: 12px 48px 18px;
+            border-top: 2px solid #0b3d91;
+            background: #ffffff;
+            text-align: center;
+            color: #0f172a;
+        }
+
+        .plain-socials {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 8px 14px;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: #0b3d91;
+        }
+
+        .plain-social-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .plain-social-sep {
+            color: #94a3b8;
+            font-weight: 400;
+        }
+
+        .plain-address {
+            margin: 6px auto 0;
+            max-width: 620px;
+            font-size: 10px;
+            line-height: 1.4;
+            color: #334155;
+        }
+
         .doc-header {
             text-align: center;
             background: rgba(255, 255, 255, 0.92);
@@ -379,6 +494,22 @@
                 padding: 23% 9% 19%;
             }
 
+            .sheet-plain .content {
+                padding: 14px 18px 16px;
+            }
+
+            .plain-header {
+                padding: 16px 18px 8px;
+            }
+
+            .plain-footer {
+                padding: 12px 18px 16px;
+            }
+
+            .plain-social-sep {
+                display: none;
+            }
+
             .items-list,
             .facilities-list {
                 grid-template-columns: 1fr;
@@ -419,6 +550,18 @@
                 padding: 31mm 20mm 40mm;
             }
 
+            .sheet-plain .content {
+                padding: 4mm 15mm 6mm;
+            }
+
+            .plain-header {
+                padding: 8mm 15mm 3mm;
+            }
+
+            .plain-footer {
+                padding: 4mm 15mm 8mm;
+            }
+
             .items-list,
             .facilities-list {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -437,17 +580,50 @@
         <a href="{{ $backUrl }}" class="btn">
             &larr; Kembali ke Detail
         </a>
-        <button type="button" class="btn btn-primary" onclick="window.print()">
-            Cetak / Simpan PDF
-        </button>
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            @if(!empty($isPlain))
+                <a href="{{ request()->fullUrlWithQuery(['variant' => 'bg']) }}" class="btn">
+                    Versi Dengan Background
+                </a>
+            @else
+                <a href="{{ request()->url() }}" class="btn">
+                    Versi Tanpa Background
+                </a>
+            @endif
+            <button type="button" class="btn btn-primary" onclick="window.print()">
+                Cetak / Simpan PDF
+            </button>
+        </div>
     </div>
 
-    <main class="sheet">
-        <img
-            src="{{ asset('images/template_kwitansi.webp') }}"
-            alt=""
-            class="template-bg"
-        >
+    <main class="sheet {{ !empty($isPlain) ? 'sheet-plain' : '' }}">
+        @if(empty($isPlain))
+            <img
+                src="{{ asset('images/template_kwitansi.webp') }}"
+                alt=""
+                class="template-bg"
+            >
+        @else
+            <header class="plain-header">
+                <div class="plain-brand-row">
+                    <img
+                        src="{{ asset('logo-transparan.webp') }}"
+                        alt="{{ $brand['name'] }}"
+                        class="plain-logo"
+                    >
+                    <span class="plain-brand-divider" aria-hidden="true"></span>
+                    <div class="plain-brand-text">
+                        <div class="plain-brand-title">BBP</div>
+                        <div class="plain-brand-sub">ACADEMY</div>
+                        <div class="plain-brand-name">Berkah Bina Prestasi</div>
+                    </div>
+                </div>
+                <div class="plain-header-rule"></div>
+                <p class="plain-permit">
+                    Nomor Ijin : {{ $brand['permit'] ?: 'PM.06.04/191/SA/VIII/2025' }}
+                </p>
+            </header>
+        @endif
 
         <div class="content">
             <header class="doc-header">
@@ -581,7 +757,7 @@
                     </tr>
                     @if($discountAmount > 0)
                         <tr>
-                            <td>Penyesuaian / Diskon Paket</td>
+                            <td>Penyesuaian / Diskon Paket{{ ($discountPercent ?? 0) > 0 ? ' ('.$discountPercent.'%)' : '' }}</td>
                             <td class="right">
                                 -Rp {{ number_format((int) $discountAmount, 0, ',', '.') }}
                             </td>
@@ -655,6 +831,52 @@
                 </div>
             </footer>
         </div>
+
+        @if(!empty($isPlain))
+            @php
+                $websiteText = $helpdesk['websites'][0] ?? 'www.bbpedu.com';
+                $emailText = $helpdesk['email'] ?: 'info.bbpedu@gmail.com';
+                $igText = ltrim((string) ($helpdesk['instagramHandle'] ?: 'bbpedu.official'), '@');
+                $addressText = $helpdesk['address'] ?: 'Perumahan Mutiara Gading City, Cluster Manhattan, Blok M 10 No 19, Desa Setia Asih, Kecamatan Tarumajaya, Kabupaten Bekasi, Jawa Barat. Kode Pos : 17215';
+            @endphp
+            <footer class="plain-footer">
+                <div class="plain-socials">
+                    <span class="plain-social-item">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <path d="M2 12h20"></path>
+                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                        </svg>
+                        <span>{{ $websiteText }}</span>
+                    </span>
+                    <span class="plain-social-sep" aria-hidden="true">|</span>
+                    <span class="plain-social-item">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <rect width="20" height="16" x="2" y="4" rx="2"></rect>
+                            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>
+                        </svg>
+                        <span>{{ $emailText }}</span>
+                    </span>
+                    <span class="plain-social-sep" aria-hidden="true">|</span>
+                    <span class="plain-social-item">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <rect width="20" height="20" x="2" y="2" rx="5" ry="5"></rect>
+                            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                            <line x1="17.5" x2="17.51" y1="6.5" y2="6.5"></line>
+                        </svg>
+                        <span>{{ $igText }}</span>
+                    </span>
+                    <span class="plain-social-sep" aria-hidden="true">|</span>
+                    <span class="plain-social-item">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                            <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"></path>
+                        </svg>
+                        <span>{{ $igText }}</span>
+                    </span>
+                </div>
+                <p class="plain-address">{{ $addressText }}</p>
+            </footer>
+        @endif
     </main>
 </body>
 </html>

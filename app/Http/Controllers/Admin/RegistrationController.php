@@ -20,9 +20,9 @@ use Inertia\Response;
 
 class RegistrationController extends Controller
 {
-    public function receipt(CourseRegistration $registration, ReceiptService $receiptService): View
+    public function receipt(Request $request, CourseRegistration $registration, ReceiptService $receiptService): View
     {
-        return $receiptService->render($registration);
+        return $receiptService->render($registration, $request->query('variant') !== 'bg');
     }
     public function index(Request $request): Response
     {

@@ -474,7 +474,7 @@ class RegistrationController extends Controller
     {
         abort_unless($registration->user_id === $request->user()->id, 403);
 
-        return $this->receiptService->render($registration);
+        return $this->receiptService->render($registration, $request->query('variant') !== 'bg');
     }
 
     public function resubmit(Request $request, CourseRegistration $registration): RedirectResponse

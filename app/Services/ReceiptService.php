@@ -11,13 +11,13 @@ class ReceiptService
         private readonly LandingContentService $landingContent,
     ) {}
 
-    public function render(CourseRegistration $registration): View
+    public function render(CourseRegistration $registration, bool $plain = true): View
     {
         abort_unless($registration->status === 'paid', 403, 'Kwitansi hanya tersedia untuk pendaftaran yang sudah lunas.');
 
         $registration->load([
             'user.participantProfile',
-            'courseClass:id,name,slug,category,total_meetings,registration_fee,exam_fee',
+            'courseClass:id,name,slug,category,total_meetings,registration_fee,exam_fee,discount_percent',
             'items.courseMaterial:id,meeting_label,title,sort_order',
             'bankAccount:id,bank_name,account_number,account_holder',
             'paymentVerifier:id,name',
@@ -48,6 +48,14 @@ class ReceiptService
         }
         $adjustmentAmount = $totalAmount - ($subtotalAmount + $registrationFeeAmount + $merchandiseAmount);
 
+        $discountPercent = 0;
+        if ($registration->purchase_type === 'package' && $discountAmount > 0) {
+            $grossBeforeDiscount = $subtotalAmount + $registrationFeeAmount + $examFeeAmount;
+            $discountPercent = $grossBeforeDiscount > 0
+                ? (int) round(($discountAmount / $grossBeforeDiscount) * 100)
+                : (int) ($registration->courseClass?->discount_percent ?? 0);
+        }
+
         $profile = $registration->user?->participantProfile;
         $photoUrl = ($registration->user && $profile?->photo_path)
             ? route('participant-photos.show', $registration->user)
@@ -67,11 +75,13 @@ class ReceiptService
             'adjustmentAmount' => $adjustmentAmount,
             'examFeeAmount' => $examFeeAmount,
             'discountAmount' => $discountAmount,
+            'discountPercent' => $discountPercent,
             'merchandiseItems' => $registration->merchandise_items ?? [],
             'merchandiseAmount' => $merchandiseAmount,
             'photoUrl' => $photoUrl,
             'facilities' => $facilities,
             'terbilang' => trim($this->terbilang((int) $registration->total_amount)).' Rupiah',
+            'isPlain' => $plain,
             'brand' => [
                 'name' => $brand['name'] ?? 'Berkah Bina Prestasi Academy',
                 'tagline' => $brand['tagline'] ?? 'Investasi Terjangkau, Pelayanan Ramah dan Kualitas Terjamin',
@@ -81,6 +91,8 @@ class ReceiptService
                 'address' => $helpdesk['address'] ?? null,
                 'whatsapp' => $helpdesk['whatsapp'] ?? null,
                 'email' => $helpdesk['email'] ?? null,
+                'instagramHandle' => $helpdesk['instagramHandle'] ?? null,
+                'websites' => is_array($helpdesk['websites'] ?? null) ? $helpdesk['websites'] : [],
             ],
         ]);
     }
