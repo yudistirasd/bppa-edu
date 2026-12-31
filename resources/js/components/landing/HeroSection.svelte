@@ -127,6 +127,18 @@
                         class="relative z-10 mx-auto grid w-full max-w-7xl gap-6 px-4 sm:px-6 lg:grid-cols-12 lg:items-center lg:gap-10 lg:px-14"
                     >
                         <div class="lg:col-span-7">
+                            {#if brand?.permitNumber}
+                                <div
+                                    class="mb-2 inline-flex items-center gap-1.5 rounded-full border border-amber-300/40 bg-amber-400/15 px-3 py-1 text-xs font-semibold text-amber-200"
+                                >
+                                    <ShieldCheck
+                                        class="size-3.5 shrink-0 text-amber-300"
+                                        aria-hidden="true"
+                                    />
+                                    <span>Lembaga Resmi &middot; {brand.permitNumber}</span>
+                                </div>
+                            {/if}
+
                             <p class="text-xs font-semibold uppercase tracking-wide text-amber-300">
                                 {brand?.guarantee ?? ''} | {brand?.minAge ?? ''}
                             </p>
@@ -134,7 +146,7 @@
                             <h1
                                 class="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl lg:text-4xl lg:leading-[1.15]"
                             >
-                                {brand?.shortName ?? ''} - {brand?.name ?? ''}
+                                Berkah Bina Prestasi Academy
                             </h1>
                             <p class="mt-1.5 text-sm font-medium text-sky-200 sm:text-base lg:text-lg">
                                 {brand?.tagline ?? ''}
@@ -179,6 +191,10 @@
                                     Lihat Paket &amp; Investasi
                                 </Link>
                             </div>
+
+                            <p class="mt-2.5 text-xs font-medium text-sky-100 sm:text-sm">
+                                Investasi mulai dari <span class="font-bold text-amber-300">Rp 50.000/pertemuan</span> (paket 8 pertemuan mulai <span class="font-bold text-amber-300">Rp 400.000</span>).
+                            </p>
 
                             <div
                                 class="mt-4 hidden flex-wrap items-center gap-x-5 gap-y-2 text-xs font-medium text-slate-200 sm:flex sm:text-sm"

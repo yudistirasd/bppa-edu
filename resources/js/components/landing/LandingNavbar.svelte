@@ -69,7 +69,7 @@
                 <span
                     class="block text-sm font-bold tracking-tight text-white sm:text-base"
                 >
-                    {brand?.shortName ?? ''} - {brand?.name ?? ''}
+                    Berkah Bina Prestasi Academy
                 </span>
                 <span class="hidden text-xs text-slate-200 sm:block">
                     {brand?.subtitle ?? ''}

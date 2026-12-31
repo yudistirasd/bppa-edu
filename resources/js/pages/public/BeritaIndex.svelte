@@ -11,7 +11,7 @@
     } = $props();
 </script>
 
-<AppHead title="Berita & Pengumuman - BBP Academy">
+<AppHead title="Berita & Pengumuman">
     <meta
         name="description"
         content="Berita terbaru, panduan pendaftaran, dan informasi kurikulum dari Berkah Bina Prestasi Academy."

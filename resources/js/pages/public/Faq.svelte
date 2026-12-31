@@ -13,7 +13,7 @@
     const sections = $derived(landingContent?.sections);
 </script>
 
-<AppHead title="FAQ - BBP Academy">
+<AppHead title="FAQ">
     <meta
         name="description"
         content="Pertanyaan yang sering diajukan seputar pendaftaran, investasi, jadwal, dan pelaksanaan kursus di Berkah Bina Prestasi Academy."

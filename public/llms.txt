@@ -1,35 +1,22 @@
-# BBP Academy (Berkah Bina Prestasi)
+# Berkah Bina Prestasi Academy
 
-> Lembaga kursus komputer, desain grafis, IoT, robotik, dan keterampilan digital untuk pelajar dan umum (minimal usia 9 tahun / Kelas 4 SD). Mengusung motto "Investasi Terjangkau, Pelayanan Ramah dan Kualitas Terjamin" dengan garansi dibimbing sampai bisa.
+> Berkah Bina Prestasi Academy (BBP Academy) adalah lembaga kursus dan pelatihan resmi (Izin: PM.06.04/191/SA/VIII/2025) yang berlokasi di Perumahan Mutiara Gading City, Cluster Manhattan, Tarumajaya, Kabupaten Bekasi. Kami menyelenggarakan pelatihan tatap muka bidang Komputer, Desain Grafis, Pemrograman, Internet of Things (IoT), dan Robotik untuk usia minimal 9 tahun (kelas 4 SD) hingga umum.
 
-BBP Academy berlokasi di Perumahan Mutiara Gading City, Cluster Manhattan, Blok M 10 No 19, Desa Setia Asih, Kecamatan Tarumajaya, Kabupaten Bekasi, Jawa Barat 17215 (Nomor Ijin: PM.06.04/191/SA/VIII/2025).
+## Informasi Utama
+- **Nama Resmi:** Berkah Bina Prestasi Academy
+- **Lokasi Belajar:** Perumahan Mutiara Gading City, Cluster Manhattan, Blok M 10 No 19, Desa Setia Asih, Kecamatan Tarumajaya, Kabupaten Bekasi, Jawa Barat 17215
+- **Metode Belajar:** Tatap Muka (Offline) dengan rasio pendampingan intensif
+- **Fasilitas Kelulusan:** Modul pembelajaran terstruktur, proyek akhir, sertifikat resmi, transkrip nilai, dan pembinaan kompetisi nasional/internasional
+- **Investasi:** Mulai dari Rp 50.000/pertemuan (paket 8 pertemuan mulai Rp 400.000)
+- **Email:** info.bbpedu@gmail.com
+- **WhatsApp:** +6281285923969
+- **Instagram:** https://www.instagram.com/bbpedu.official/
 
-## Program Utama
-
-- Office & Google Workspace (8 pertemuan): Microsoft Word, Excel Dashboard, dan Google Workspace berbasis proyek nyata.
-- Desain Grafis Canva (8 pertemuan): Pembuatan 20 karya portofolio desain grafis dan video promosi digital.
-- IoT ESP32 & Robotik Arduino (12 pertemuan): Praktik elektronika, smart home, sensor IoT, coding Arduino, dan simulasi turnamen.
-
-Dokumen kelulusan peserta meliputi Sertifikat Kelulusan, Transkrip Nilai, dan Portofolio Karya.
-
-## Halaman Utama
-
-- [Beranda](https://bbpac.com/): Informasi ringkas program, promo gelombang aktif, dan pendaftaran.
-- [Kelas](https://bbpac.com/kelas): Daftar paket kursus, ringkasan materi, dan investasi biaya.
-- [Jadwal](https://bbpac.com/jadwal): Jadwal dan timeline gelombang kursus.
-- [Tentang](https://bbpac.com/tentang): Profil lembaga, izin resmi, dan keunggulan BBP Academy.
-- [Berita](https://bbpac.com/berita): Artikel, informasi kegiatan, dan pengumuman terbaru.
-- [FAQ](https://bbpac.com/faq): Pertanyaan yang sering diajukan seputar pendaftaran, biaya, jadwal, dan pelaksanaan kelas.
-
-## Kontak Resmi
-
-- Website: https://bbpac.com / https://bbp.ac.id
-- WhatsApp / Telepon: 0812 8592 3969 (https://wa.me/6281285923969)
-- Email: info.bbpac@gmail.com
-- Instagram: @bbp.academy (https://instagram.com/bbp.academy)
-- Jam Layanan: Senin - Sabtu, 07.30 - 17.30 WIB
-
-## Legal
-
-- [Kebijakan Privasi](https://bbpac.com/privacy-policy): Penjelasan pengumpulan, penggunaan, penyimpanan, dan perlindungan data pribadi pengguna.
-- [Syarat & Ketentuan](https://bbpac.com/terms-of-service): Ketentuan penggunaan situs web, akun pengguna, pendaftaran, dan hak kekayaan intelektual.
+## Halaman Penting
+- [Beranda](https://bbpedu.com): Informasi gelombang pendaftaran terbaru, jadwal seleksi, dan gambaran umum lembaga.
+- [Program & Paket Kelas](https://bbpedu.com/kelas): Daftar lengkap kelas Komputer (Microsoft Office, Desain Canva, Google Workspace), IoT ESP32, dan Robotik Arduino beserta silabus dan paket investasi.
+- [Jadwal Kursus](https://bbpedu.com/jadwal): Pilihan hari dan sesi kelas tatap muka Senin hingga Sabtu.
+- [Tentang Kami](https://bbpedu.com/tentang): Profil lembaga, legalitas izin operasional, instruktur, fasilitas, dan persyaratan peserta.
+- [Berita & Pengumuman](https://bbpedu.com/berita): Informasi terbaru, panduan pendaftaran, dan artikel kurikulum.
+- [FAQ](https://bbpedu.com/faq): Pertanyaan yang sering diajukan seputar pendaftaran, investasi, jadwal, dan pelaksanaan kursus.
+- [Portal Pendaftaran](https://bbpedu.com/login): Pendaftaran akun peserta dan akses portal pembelajaran.

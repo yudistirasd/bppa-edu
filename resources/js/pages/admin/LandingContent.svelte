@@ -83,59 +83,59 @@
     const errors = $derived((page.props.errors ?? {}) as Record<string, string>);
     let uploadingIndex = $state<number | null>(null);
     let bannerErrors = $state<Record<string, string>>({});
-    let expandedSlideIds = $state<Record<string, boolean>>({});
-    let dragReadySlideIndex = $state<number | null>(null);
-    let draggingSlideIndex = $state<number | null>(null);
-    let dragOverSlideIndex = $state<number | null>(null);
+    let expandedItemIds = $state<Record<string, boolean>>({});
+    let dragReadyItemIndex = $state<number | null>(null);
+    let draggingItemIndex = $state<number | null>(null);
+    let dragOverItemIndex = $state<number | null>(null);
 
-    function toggleSlideExpanded(id: string): void {
-        expandedSlideIds = {
-            ...expandedSlideIds,
-            [id]: !expandedSlideIds[id],
+    function toggleItemExpanded(id: string): void {
+        expandedItemIds = {
+            ...expandedItemIds,
+            [id]: !expandedItemIds[id],
         };
     }
 
-    function expandAllSlides(): void {
+    function expandAllItems(): void {
         const next: Record<string, boolean> = {};
         if (Array.isArray(draftPayload)) {
-            for (const slide of draftPayload) {
-                if (slide?.id) next[slide.id] = true;
+            for (const item of draftPayload) {
+                if (item?.id) next[item.id] = true;
             }
         }
-        expandedSlideIds = next;
+        expandedItemIds = next;
     }
 
-    function collapseAllSlides(): void {
-        expandedSlideIds = {};
+    function collapseAllItems(): void {
+        expandedItemIds = {};
     }
 
-    function handleSlideDragStart(event: DragEvent, idx: number): void {
-        draggingSlideIndex = idx;
-        dragOverSlideIndex = idx;
+    function handleItemDragStart(event: DragEvent, idx: number): void {
+        draggingItemIndex = idx;
+        dragOverItemIndex = idx;
         if (event.dataTransfer) {
             event.dataTransfer.effectAllowed = 'move';
             event.dataTransfer.setData('text/plain', String(idx));
         }
     }
 
-    function handleSlideDragOver(event: DragEvent, idx: number): void {
-        if (draggingSlideIndex === null) return;
+    function handleItemDragOver(event: DragEvent, idx: number): void {
+        if (draggingItemIndex === null) return;
         event.preventDefault();
         if (event.dataTransfer) {
             event.dataTransfer.dropEffect = 'move';
         }
-        if (dragOverSlideIndex !== idx) {
-            dragOverSlideIndex = idx;
+        if (dragOverItemIndex !== idx) {
+            dragOverItemIndex = idx;
         }
     }
 
-    function handleSlideDrop(event: DragEvent, targetIdx: number): void {
-        if (draggingSlideIndex === null) return;
+    function handleItemDrop(event: DragEvent, targetIdx: number): void {
+        if (draggingItemIndex === null) return;
         event.preventDefault();
-        const fromIdx = draggingSlideIndex;
-        draggingSlideIndex = null;
-        dragOverSlideIndex = null;
-        dragReadySlideIndex = null;
+        const fromIdx = draggingItemIndex;
+        draggingItemIndex = null;
+        dragOverItemIndex = null;
+        dragReadyItemIndex = null;
 
         if (fromIdx === targetIdx || !Array.isArray(draftPayload)) return;
         const next = [...draftPayload];
@@ -144,10 +144,10 @@
         draftPayload = next;
     }
 
-    function handleSlideDragEnd(): void {
-        draggingSlideIndex = null;
-        dragOverSlideIndex = null;
-        dragReadySlideIndex = null;
+    function handleItemDragEnd(): void {
+        draggingItemIndex = null;
+        dragOverItemIndex = null;
+        dragReadyItemIndex = null;
     }
 
     const structuredKeys = new Set([
@@ -267,8 +267,12 @@
         } else if (key === 'hero_slides') {
             const normalized = normalizeHeroSlides(cloned);
             draftPayload = normalized;
-            expandedSlideIds = normalized[0]?.id ? { [normalized[0].id]: true } : {};
-            handleSlideDragEnd();
+            expandedItemIds = normalized[0]?.id ? { [normalized[0].id]: true } : {};
+            handleItemDragEnd();
+        } else if (key === 'faqs') {
+            draftPayload = Array.isArray(cloned) ? cloned : [];
+            expandedItemIds = {};
+            handleItemDragEnd();
         } else {
             draftPayload = cloned;
         }
@@ -383,10 +387,14 @@
                                 } else if (activeKey === 'hero_slides') {
                                     const normalized = normalizeHeroSlides(cloned);
                                     draftPayload = normalized;
-                                    expandedSlideIds = normalized[0]?.id
+                                    expandedItemIds = normalized[0]?.id
                                         ? { [normalized[0].id]: true }
                                         : {};
-                                    handleSlideDragEnd();
+                                    handleItemDragEnd();
+                                } else if (activeKey === 'faqs') {
+                                    draftPayload = Array.isArray(cloned) ? cloned : [];
+                                    expandedItemIds = {};
+                                    handleItemDragEnd();
                                 } else {
                                     draftPayload = cloned;
                                 }
@@ -909,7 +917,7 @@
                                     variant="outline"
                                     size="sm"
                                     class="h-8 text-xs"
-                                    onclick={expandAllSlides}
+                                    onclick={expandAllItems}
                                 >
                                     Buka Semua
                                 </Button>
@@ -918,7 +926,7 @@
                                     variant="outline"
                                     size="sm"
                                     class="h-8 text-xs"
-                                    onclick={collapseAllSlides}
+                                    onclick={collapseAllItems}
                                 >
                                     Tutup Semua
                                 </Button>
@@ -928,16 +936,16 @@
                         <div role="list" class="space-y-3">
                             {#each draftPayload as slide, idx (slide.id)}
                                 {@const isImageOnly = slide.layout === 'image'}
-                                {@const isExpanded = Boolean(expandedSlideIds[slide.id])}
-                                {@const isDragging = draggingSlideIndex === idx}
-                                {@const isDragOver = dragOverSlideIndex === idx && draggingSlideIndex !== null && draggingSlideIndex !== idx}
+                                {@const isExpanded = Boolean(expandedItemIds[slide.id])}
+                                {@const isDragging = draggingItemIndex === idx}
+                                {@const isDragOver = dragOverItemIndex === idx && draggingItemIndex !== null && draggingItemIndex !== idx}
                                 <div
                                     role="listitem"
-                                    draggable={dragReadySlideIndex === idx}
-                                    ondragstart={(e) => handleSlideDragStart(e, idx)}
-                                    ondragover={(e) => handleSlideDragOver(e, idx)}
-                                    ondrop={(e) => handleSlideDrop(e, idx)}
-                                    ondragend={handleSlideDragEnd}
+                                    draggable={dragReadyItemIndex === idx}
+                                    ondragstart={(e) => handleItemDragStart(e, idx)}
+                                    ondragover={(e) => handleItemDragOver(e, idx)}
+                                    ondrop={(e) => handleItemDrop(e, idx)}
+                                    ondragend={handleItemDragEnd}
                                     class="overflow-hidden rounded-lg border bg-card transition-all {isDragging
                                         ? 'opacity-60'
                                         : ''} {isDragOver
@@ -949,8 +957,8 @@
                                             type="button"
                                             aria-label={`Seret untuk memindahkan Slide ${idx + 1}`}
                                             title="Seret untuk mengubah urutan"
-                                            onpointerdown={() => (dragReadySlideIndex = idx)}
-                                            onpointerup={() => (dragReadySlideIndex = null)}
+                                            onpointerdown={() => (dragReadyItemIndex = idx)}
+                                            onpointerup={() => (dragReadyItemIndex = null)}
                                             class="inline-flex size-8 shrink-0 cursor-grab items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:cursor-grabbing"
                                         >
                                             <GripVertical class="size-4" aria-hidden="true" />
@@ -959,7 +967,7 @@
                                         <button
                                             type="button"
                                             aria-expanded={isExpanded}
-                                            onclick={() => toggleSlideExpanded(slide.id)}
+                                            onclick={() => toggleItemExpanded(slide.id)}
                                             class="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-muted/50"
                                         >
                                             <div class="flex min-w-0 items-center gap-2">
@@ -1225,8 +1233,8 @@
                                         },
                                     },
                                 ];
-                                expandedSlideIds = {
-                                    ...expandedSlideIds,
+                                expandedItemIds = {
+                                    ...expandedItemIds,
                                     [newId]: true,
                                 };
                             }}
@@ -1819,44 +1827,139 @@
                     </div>
                 {:else if activeKey === 'faqs'}
                     <div class="space-y-4">
-                        {#each draftPayload as faq, idx (faq.id)}
-                            <div class="space-y-2 rounded-lg border p-3">
-                                <div class="flex gap-2">
-                                    <Input bind:value={faq.question} placeholder="Pertanyaan" />
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="icon"
-                                        onclick={() => {
-                                            requestConfirm(
-                                                'Hapus FAQ Ini?',
-                                                `Pertanyaan "${faq.question || `#${idx + 1}`}" akan dihapus.`,
-                                                () => {
-                                                    draftPayload = draftPayload.filter((_: unknown, i: number) => i !== idx);
-                                                },
-                                            );
-                                        }}
-                                    >
-                                        <Trash2 class="size-4" />
-                                    </Button>
-                                </div>
-                                <textarea
-                                    bind:value={faq.answer}
-                                    rows="2"
-                                    placeholder="Jawaban"
-                                    class="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                                ></textarea>
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-xs text-muted-foreground">
+                                Seret ikon grip untuk mengubah urutan FAQ, lalu klik Simpan Perubahan.
+                            </p>
+                            <div class="flex items-center gap-1.5">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    class="h-8 text-xs"
+                                    onclick={expandAllItems}
+                                >
+                                    Buka Semua
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    class="h-8 text-xs"
+                                    onclick={collapseAllItems}
+                                >
+                                    Tutup Semua
+                                </Button>
                             </div>
-                        {/each}
+                        </div>
+
+                        <div role="list" class="space-y-3">
+                            {#each draftPayload as faq, idx (faq.id)}
+                                {@const isExpanded = Boolean(expandedItemIds[faq.id])}
+                                {@const isDragging = draggingItemIndex === idx}
+                                {@const isDragOver = dragOverItemIndex === idx && draggingItemIndex !== null && draggingItemIndex !== idx}
+                                <div
+                                    role="listitem"
+                                    draggable={dragReadyItemIndex === idx}
+                                    ondragstart={(e) => handleItemDragStart(e, idx)}
+                                    ondragover={(e) => handleItemDragOver(e, idx)}
+                                    ondrop={(e) => handleItemDrop(e, idx)}
+                                    ondragend={handleItemDragEnd}
+                                    class="overflow-hidden rounded-lg border bg-card transition-all {isDragging
+                                        ? 'opacity-60'
+                                        : ''} {isDragOver
+                                        ? 'border-primary ring-2 ring-primary/20'
+                                        : 'border-border'}"
+                                >
+                                    <div class="flex items-center gap-2 px-3 py-2.5">
+                                        <button
+                                            type="button"
+                                            aria-label={`Seret untuk memindahkan FAQ ${idx + 1}`}
+                                            title="Seret untuk mengubah urutan"
+                                            onpointerdown={() => (dragReadyItemIndex = idx)}
+                                            onpointerup={() => (dragReadyItemIndex = null)}
+                                            class="inline-flex size-8 shrink-0 cursor-grab items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground active:cursor-grabbing"
+                                        >
+                                            <GripVertical class="size-4" aria-hidden="true" />
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            aria-expanded={isExpanded}
+                                            onclick={() => toggleItemExpanded(faq.id)}
+                                            class="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-muted/50"
+                                        >
+                                            <div class="flex min-w-0 items-center gap-2">
+                                                <span class="shrink-0 text-sm font-bold text-foreground">
+                                                    FAQ #{idx + 1}
+                                                </span>
+                                                <span class="truncate text-xs text-muted-foreground">
+                                                    {faq.question || 'Pertanyaan belum diisi'}
+                                                </span>
+                                            </div>
+                                            <ChevronDown
+                                                class="size-4 shrink-0 text-muted-foreground transition-transform duration-200 {isExpanded
+                                                    ? 'rotate-180'
+                                                    : ''}"
+                                                aria-hidden="true"
+                                            />
+                                        </button>
+
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon"
+                                            class="size-8 shrink-0"
+                                            aria-label={`Hapus FAQ ${idx + 1}`}
+                                            onclick={() => {
+                                                requestConfirm(
+                                                    'Hapus FAQ Ini?',
+                                                    `Pertanyaan "${faq.question || `#${idx + 1}`}" akan dihapus.`,
+                                                    () => {
+                                                        draftPayload = draftPayload.filter((_: unknown, i: number) => i !== idx);
+                                                    },
+                                                );
+                                            }}
+                                        >
+                                            <Trash2 class="size-4" />
+                                        </Button>
+                                    </div>
+
+                                    {#if isExpanded}
+                                        <div class="space-y-3 border-t border-border p-3">
+                                            <div class="grid gap-1.5">
+                                                <Label>Pertanyaan</Label>
+                                                <Input bind:value={faq.question} placeholder="Pertanyaan" />
+                                            </div>
+                                            <div class="grid gap-1.5">
+                                                <Label>Jawaban</Label>
+                                                <textarea
+                                                    bind:value={faq.answer}
+                                                    rows="3"
+                                                    placeholder="Jawaban"
+                                                    class="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                                                ></textarea>
+                                            </div>
+                                        </div>
+                                    {/if}
+                                </div>
+                            {/each}
+                        </div>
+
                         <Button
                             type="button"
                             variant="outline"
                             size="sm"
                             onclick={() => {
+                                const newId = `faq-${Date.now()}`;
                                 draftPayload = [
                                     ...draftPayload,
-                                    { id: `faq-${Date.now()}`, question: '', answer: '' },
+                                    { id: newId, question: '', answer: '' },
                                 ];
+                                expandedItemIds = {
+                                    ...expandedItemIds,
+                                    [newId]: true,
+                                };
                             }}
                         >
                             <Plus class="mr-1.5 size-4" /> Tambah FAQ

@@ -34,7 +34,7 @@
     const coverUrl = $derived(coursePackage?.coverUrl ?? curriculum?.coverUrl ?? null);
 </script>
 
-<AppHead title={`${title} - BBP Academy`}>
+<AppHead {title}>
     <meta
         name="description"
         content={coursePackage?.summary ?? `Rincian materi, jadwal, dan investasi ${title} di BBP Academy.`}

@@ -994,6 +994,17 @@ export const blogPosts: BlogPost[] = [
 
 export const faqs: FaqItem[] = [
     {
+        id: 'faq-lokasi',
+        question: 'Di mana lokasi kursus Berkah Bina Prestasi Academy?',
+        answer: 'Seluruh kegiatan belajar mengajar dilaksanakan secara tatap muka (offline) di Perumahan Mutiara Gading City, Cluster Manhattan, Kecamatan Tarumajaya, Kabupaten Bekasi.',
+    },
+    {
+        id: 'faq-usia-minimal',
+        question:
+            'Berapa batas usia minimal untuk mengikuti kursus di Berkah Bina Prestasi Academy?',
+        answer: 'Program kursus terbuka untuk peserta mulai usia minimal 9 tahun (setara kelas 4 SD) hingga pelajar, mahasiswa, dan masyarakat umum.',
+    },
+    {
         id: 'faq-1',
         question: 'Bagaimana cara daftar dan login peserta?',
         answer: 'Klik tombol Daftar / Masuk di halaman portal (/login) untuk membuat akun dan memilih paket belajar.',
@@ -1017,6 +1028,11 @@ export const faqs: FaqItem[] = [
         id: 'faq-5',
         question: 'Apakah orang tua mendapat laporan kehadiran?',
         answer: 'Ya, lembaga mengirim laporan konfirmasi kedatangan dan kepulangan peserta kepada orang tua.',
+    },
+    {
+        id: 'faq-sertifikat',
+        question: 'Apakah peserta mendapatkan sertifikat setelah lulus kursus?',
+        answer: 'Ya. Setiap peserta yang menyelesaikan modul pembelajaran dan proyek akhir akan mendapatkan sertifikat resmi beserta transkrip nilai dari Berkah Bina Prestasi Academy.',
     },
     {
         id: 'faq-6',

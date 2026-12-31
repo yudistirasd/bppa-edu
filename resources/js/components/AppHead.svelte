@@ -3,14 +3,16 @@
 
     let {
         title = '',
+        rawTitle = '',
         children,
     }: {
         title?: string;
+        rawTitle?: string;
         children?: Snippet;
     } = $props();
 
-    const appName = import.meta.env.VITE_APP_NAME || 'BBP Academy';
-    const fullTitle = $derived(title ? `${title} - ${appName}` : appName);
+    const appName = 'Berkah Bina Prestasi Academy';
+    const fullTitle = $derived(rawTitle || (title ? `${title} - ${appName}` : appName));
 </script>
 
 <svelte:head>

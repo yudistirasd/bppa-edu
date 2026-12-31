@@ -13,7 +13,7 @@
     const sections = $derived(landingContent?.sections);
 </script>
 
-<AppHead title="Jadwal Kursus - BBP Academy">
+<AppHead title="Jadwal Kursus">
     <meta
         name="description"
         content="Jadwal kelas offline mingguan di Berkah Bina Prestasi Academy."

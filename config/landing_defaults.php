@@ -224,11 +224,14 @@ return [
         ],
 
         'faqs' => [
+            ['id' => 'faq-lokasi', 'question' => 'Di mana lokasi kursus Berkah Bina Prestasi Academy?', 'answer' => 'Seluruh kegiatan belajar mengajar dilaksanakan secara tatap muka (offline) di Perumahan Mutiara Gading City, Cluster Manhattan, Kecamatan Tarumajaya, Kabupaten Bekasi.'],
+            ['id' => 'faq-usia-minimal', 'question' => 'Berapa batas usia minimal untuk mengikuti kursus di Berkah Bina Prestasi Academy?', 'answer' => 'Program kursus terbuka untuk peserta mulai usia minimal 9 tahun (setara kelas 4 SD) hingga pelajar, mahasiswa, dan masyarakat umum.'],
             ['id' => 'faq-1', 'question' => 'Bagaimana cara daftar dan login peserta?', 'answer' => 'Klik tombol Daftar / Masuk di halaman portal (/login) untuk membuat akun dan memilih paket belajar.'],
             ['id' => 'faq-2', 'question' => 'Apa syarat usia dan perlengkapan peserta?', 'answer' => 'Minimal usia 9 tahun (Kelas 4 SD), wajib membawa laptop sendiri, serta menandatangani Surat Pernyataan Orang Tua dan Tata Tertib.'],
             ['id' => 'faq-3', 'question' => 'Bagaimana sistem pembayaran & akses modul?', 'answer' => 'Tersedia 2 opsi: bayar per paket atau langsung lunas. Modul belajar dan progres terbuka penuh setelah lunas.'],
             ['id' => 'faq-4', 'question' => 'Bagaimana akses masuk bagi peserta dari luar cluster?', 'answer' => 'Peserta mendapat Kartu Absen Siswa yang berfungsi sebagai kartu akses untuk ditunjukkan kepada security cluster.'],
             ['id' => 'faq-5', 'question' => 'Apakah orang tua mendapat laporan kehadiran?', 'answer' => 'Ya, lembaga mengirim laporan konfirmasi kedatangan dan kepulangan peserta kepada orang tua.'],
+            ['id' => 'faq-sertifikat', 'question' => 'Apakah peserta mendapatkan sertifikat setelah lulus kursus?', 'answer' => 'Ya. Setiap peserta yang menyelesaikan modul pembelajaran dan proyek akhir akan mendapatkan sertifikat resmi beserta transkrip nilai dari Berkah Bina Prestasi Academy.'],
             ['id' => 'faq-6', 'question' => 'Apa garansi dan standar kelulusannya?', 'answer' => 'Garansi dibimbing sampai bisa. Lulus predikat Kompeten dengan nilai akhir minimal 80.'],
         ],
 

@@ -15,7 +15,7 @@
     const sections = $derived(landingContent?.sections);
 </script>
 
-<AppHead title="Tentang, Fasilitas & Instruktur - BBP Academy">
+<AppHead title="Tentang, Fasilitas & Instruktur">
     <meta
         name="description"
         content="Profil Berkah Bina Prestasi Academy, fasilitas peserta, benefit resmi, instruktur, ulasan, dan pertanyaan umum."

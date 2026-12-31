@@ -76,14 +76,14 @@
                 <div class="flex items-center gap-3">
                     <img
                         src="/logo-sm.webp"
-                        alt="Logo BBP Academy Berkah Bina Prestasi"
+                        alt="Logo Berkah Bina Prestasi Academy"
                         width="72"
                         height="44"
                         class="h-11 w-auto rounded bg-white p-0.5 object-contain"
                     />
                     <div>
                         <p class="text-base font-bold text-(--bbp-navy)">
-                            {brand?.shortName ?? ''} - {brand?.name ?? ''}
+                            Berkah Bina Prestasi Academy
                         </p>
                         <p class="text-xs font-medium text-(--bbp-text)">
                             {brand?.subtitle ?? ''}
@@ -146,12 +146,20 @@
                         </span>
                     </li>
                     <li class="flex items-center gap-2">
-                        <span
-                            class="inline-flex size-4 shrink-0 items-center justify-center rounded border border-(--bbp-navy) text-[10px] font-bold text-(--bbp-navy)"
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            class="size-4 shrink-0 text-(--bbp-navy)"
                             aria-hidden="true"
                         >
-                            IG
-                        </span>
+                            <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                            <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                        </svg>
                         <a
                             href={helpdeskData?.instagramUrl ?? '#'}
                             target="_blank"

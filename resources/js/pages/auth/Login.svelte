@@ -36,7 +36,7 @@
     let turnstileToken = $state('');
     let turnstileResetKey = $state(0);
 
-    const appName = $derived(String(page.props.name || 'BBP Academy'));
+    const appName = 'Berkah Bina Prestasi Academy';
 </script>
 
 <svelte:head>

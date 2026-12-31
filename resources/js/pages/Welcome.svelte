@@ -20,11 +20,22 @@
     const activeWave = $derived(resolveActiveWave(sections?.waves?.payload));
 </script>
 
-<AppHead title="Kursus Komputer, Desain, IoT & Robotik">
+<AppHead rawTitle="Berkah Bina Prestasi Academy - Kursus Komputer, Desain, IoT & Robotik di Bekasi">
     <meta
         name="description"
-        content="Kursus Microsoft Office, Desain Canva, Google Workspace, IoT ESP32, dan Robotik Arduino di Berkah Bina Prestasi Academy. Dibimbing sampai bisa."
+        content="Kursus Komputer, Desain Grafis, Pemrograman, IoT, dan Robotik bersertifikat di Tarumajaya, Bekasi. Program tatap muka untuk usia 9 tahun hingga dewasa dengan proyek akhir dan transkrip nilai resmi."
     />
+    <meta
+        property="og:title"
+        content="Berkah Bina Prestasi Academy - Kursus Komputer, Desain, IoT & Robotik di Bekasi"
+    />
+    <meta
+        property="og:description"
+        content="Lembaga kursus dan pelatihan IT, Desain, IoT & Robotik resmi di Mutiara Gading City, Tarumajaya, Kabupaten Bekasi."
+    />
+    <meta property="og:url" content="https://bbpedu.com" />
+    <meta property="og:type" content="website" />
+    <link rel="canonical" href="https://bbpedu.com" />
 </AppHead>
 
 <PublicLayout {landingContent} announcementAfterHero={true}>

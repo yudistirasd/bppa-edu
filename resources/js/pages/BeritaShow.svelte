@@ -49,7 +49,7 @@
 </script>
 
 <svelte:head>
-    <title>{post.title} - {brand.shortName}</title>
+    <title>{post.title} - Berkah Bina Prestasi Academy</title>
     <meta name="description" content={post.summary} />
     <meta property="og:type" content="article" />
     <meta property="og:title" content={post.title} />
