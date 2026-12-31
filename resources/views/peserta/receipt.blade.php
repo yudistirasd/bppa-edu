@@ -587,6 +587,24 @@
                             </td>
                         </tr>
                     @endif
+                    @if(!empty($merchandiseItems) && (int) ($merchandiseAmount ?? 0) > 0)
+                        <tr>
+                            <td>
+                                <strong>Merchandise Resmi</strong>
+                                <ul class="items-list">
+                                    @foreach($merchandiseItems as $merch)
+                                        <li>
+                                            {{ $merch['name'] ?? '-' }} × {{ (int) ($merch['qty'] ?? 1) }}
+                                            (Rp {{ number_format((int) ($merch['subtotal'] ?? 0), 0, ',', '.') }})
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </td>
+                            <td class="right">
+                                Rp {{ number_format((int) $merchandiseAmount, 0, ',', '.') }}
+                            </td>
+                        </tr>
+                    @endif
                     <tr class="total-row">
                         <td>Total Investasi Pendidikan</td>
                         <td class="right">

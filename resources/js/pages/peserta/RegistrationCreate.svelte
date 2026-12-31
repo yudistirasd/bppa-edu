@@ -19,6 +19,7 @@
     import Lock from '@lucide/svelte/icons/lock';
     import Minus from '@lucide/svelte/icons/minus';
     import Plus from '@lucide/svelte/icons/plus';
+    import ShoppingBag from '@lucide/svelte/icons/shopping-bag';
     import Sparkles from '@lucide/svelte/icons/sparkles';
     import Users from '@lucide/svelte/icons/users';
     import AppHead from '@/components/AppHead.svelte';
@@ -73,11 +74,24 @@
         remaining_meetings: RemainingMeeting[];
     }
 
+    interface MerchandiseOption {
+        name: string;
+        price: number;
+        image: string | null;
+    }
+
+    interface MerchandiseCatalog {
+        title: string;
+        subtitle: string;
+        items: MerchandiseOption[];
+    }
+
     let {
         waves = [],
         classes = [],
         hasPriorRegistration = false,
         templates,
+        merchandise = null,
     }: {
         waves?: WaveOption[];
         classes?: ClassOption[];
@@ -86,6 +100,7 @@
             tata_tertib_url: string | null;
             surat_pernyataan_url: string | null;
         };
+        merchandise?: MerchandiseCatalog | null;
     } = $props();
 
     function isWaveOpen(wave: WaveOption): boolean {
@@ -99,6 +114,7 @@
         meeting_count: number;
         tata_tertib_file: File | null;
         surat_pernyataan_file: File | null;
+        merchandise: Array<{ name: string; qty: number }>;
     }>(
         untrack(() => {
             const firstAvailableClass = classes.find(
@@ -113,9 +129,40 @@
                 meeting_count: 1,
                 tata_tertib_file: null,
                 surat_pernyataan_file: null,
+                merchandise: [],
             };
         }),
     );
+
+    let merchandiseQty = $state<Record<string, number>>({});
+
+    const merchandiseItems = $derived(merchandise?.items ?? []);
+    const selectedMerchandise = $derived(
+        merchandiseItems
+            .map((item) => {
+                const qty = Math.max(0, Math.min(99, Number(merchandiseQty[item.name] ?? 0)));
+                return {
+                    ...item,
+                    qty,
+                    subtotal: item.price * qty,
+                };
+            })
+            .filter((item) => item.qty > 0),
+    );
+    const merchandiseTotal = $derived(
+        selectedMerchandise.reduce((sum, item) => sum + item.subtotal, 0),
+    );
+
+    function setMerchandiseQty(name: string, nextQty: number) {
+        const clamped = Math.max(0, Math.min(99, nextQty));
+        if (clamped === 0) {
+            const next = { ...merchandiseQty };
+            delete next[name];
+            merchandiseQty = next;
+        } else {
+            merchandiseQty = { ...merchandiseQty, [name]: clamped };
+        }
+    }
 
     const selectedClass = $derived(
         classes.find((c) => c.id === form.course_class_id) ?? null,
@@ -144,11 +191,12 @@
     const examFee = $derived(
         selectedClass ? selectedClass.exam_fee : 0,
     );
-    const totalAmount = $derived(
+    const classTotalAmount = $derived(
         form.purchase_type === 'package' && selectedClass
             ? selectedClass.total_after_discount
             : subtotal + registrationFee + examFee,
     );
+    const totalAmount = $derived(classTotalAmount + merchandiseTotal);
 
     function handleClassChange(classId: string) {
         form.course_class_id = classId;
@@ -158,6 +206,10 @@
     function submit(e: SubmitEvent) {
         e.preventDefault();
         form.meeting_count = clampedMeetingCount;
+        form.merchandise = selectedMerchandise.map((item) => ({
+            name: item.name,
+            qty: item.qty,
+        }));
         form.post('/peserta/pendaftaran', {
             forceFormData: true,
         });
@@ -549,10 +601,112 @@
                 </section>
             {/if}
 
+            {#if merchandiseItems.length > 0}
+                <section class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-5 space-y-4">
+                    <div class="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                            <h2 class="text-base font-bold text-(--bbp-navy)">
+                                4. {merchandise?.title || 'Merchandise Resmi'}
+                            </h2>
+                            {#if merchandise?.subtitle}
+                                <p class="text-xs text-(--bbp-muted)">
+                                    {merchandise.subtitle}
+                                </p>
+                            {:else}
+                                <p class="text-xs text-(--bbp-muted)">
+                                    Tambahkan merchandise resmi BBP Academy bersama pendaftaran Anda jika berminat.
+                                </p>
+                            {/if}
+                        </div>
+                        {#if selectedMerchandise.length > 0}
+                            <span class="rounded-full bg-[#0B3D91]/10 px-2.5 py-1 text-xs font-semibold text-[#0B3D91] dark:bg-sky-950/60 dark:text-sky-300">
+                                {selectedMerchandise.reduce((sum, i) => sum + i.qty, 0)} item dipilih
+                            </span>
+                        {/if}
+                    </div>
+
+                    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {#each merchandiseItems as item (item.name)}
+                            {@const qty = merchandiseQty[item.name] ?? 0}
+                            <div
+                                class="flex flex-col overflow-hidden rounded-xl border-2 bg-(--bbp-bg) transition-colors {qty > 0
+                                    ? 'border-[#0B3D91] ring-1 ring-[#0B3D91]/20'
+                                    : 'border-(--bbp-border)'}"
+                            >
+                                <div class="aspect-4/3 w-full overflow-hidden border-b border-(--bbp-border) bg-(--bbp-surface)">
+                                    {#if item.image}
+                                        <img
+                                            src={item.image}
+                                            alt={item.name}
+                                            loading="lazy"
+                                            class="h-full w-full object-cover"
+                                        />
+                                    {:else}
+                                        <div class="flex h-full w-full items-center justify-center text-(--bbp-muted)">
+                                            <ShoppingBag class="size-8 opacity-40" aria-hidden="true" />
+                                        </div>
+                                    {/if}
+                                </div>
+                                <div class="flex flex-1 flex-col justify-between gap-3 p-3.5">
+                                    <div>
+                                        <h3 class="text-sm font-bold text-(--bbp-text)">
+                                            {item.name}
+                                        </h3>
+                                        <p class="mt-0.5 text-sm font-extrabold text-(--bbp-navy) tabular-nums">
+                                            {formatRupiah(item.price)}
+                                        </p>
+                                    </div>
+
+                                    {#if qty === 0}
+                                        <button
+                                            type="button"
+                                            onclick={() => setMerchandiseQty(item.name, 1)}
+                                            class="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-(--bbp-border) bg-(--bbp-surface) px-3 text-xs font-semibold text-(--bbp-navy) transition-colors hover:border-[#0B3D91] hover:bg-[#0B3D91]/5"
+                                        >
+                                            <Plus class="size-3.5" aria-hidden="true" />
+                                            Tambah
+                                        </button>
+                                    {:else}
+                                        <div class="flex items-center justify-between gap-2">
+                                            <div class="inline-flex items-center overflow-hidden rounded-lg border border-(--bbp-border) bg-(--bbp-surface)">
+                                                <button
+                                                    type="button"
+                                                    aria-label={`Kurangi ${item.name}`}
+                                                    onclick={() => setMerchandiseQty(item.name, qty - 1)}
+                                                    class="inline-flex size-8 items-center justify-center text-(--bbp-navy) transition-colors hover:bg-(--bbp-bg)"
+                                                >
+                                                    <Minus class="size-3.5" aria-hidden="true" />
+                                                </button>
+                                                <span class="inline-flex h-8 min-w-8 items-center justify-center border-x border-(--bbp-border) bg-(--bbp-bg) px-2 text-xs font-bold text-(--bbp-text) tabular-nums">
+                                                    {qty}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    aria-label={`Tambah ${item.name}`}
+                                                    disabled={qty >= 99}
+                                                    onclick={() => setMerchandiseQty(item.name, qty + 1)}
+                                                    class="inline-flex size-8 items-center justify-center text-(--bbp-navy) transition-colors hover:bg-(--bbp-bg) disabled:cursor-not-allowed disabled:opacity-40"
+                                                >
+                                                    <Plus class="size-3.5" aria-hidden="true" />
+                                                </button>
+                                            </div>
+                                            <span class="text-xs font-bold text-[#0B3D91] tabular-nums dark:text-sky-300">
+                                                {formatRupiah(item.price * qty)}
+                                            </span>
+                                        </div>
+                                    {/if}
+                                </div>
+                            </div>
+                        {/each}
+                    </div>
+                    <InputError message={form.errors.merchandise} />
+                </section>
+            {/if}
+
             <section class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-5 space-y-4">
                 <div>
                     <h2 class="text-base font-bold text-(--bbp-navy)">
-                        4. Unduh Template &amp; Upload Berkas Bertanda Tangan Basah
+                        {merchandiseItems.length > 0 ? '5' : '4'}. Unduh Template &amp; Upload Berkas Bertanda Tangan Basah
                     </h2>
                     <p class="text-xs text-(--bbp-muted)">
                         Cetak dan tandatangani basah oleh wali murid, lalu unggah hasil scan atau foto yang jelas (PDF/JPG/PNG, maks. 5 MB).
@@ -697,6 +851,22 @@
                             </span>
                         </div>
                     {/if}
+                    {#if selectedMerchandise.length > 0}
+                        <div class="border-t border-(--bbp-border)/70 pt-2 space-y-1">
+                            <div class="flex justify-between gap-2">
+                                <span class="font-medium text-(--bbp-navy)">Merchandise</span>
+                                <span class="font-medium text-(--bbp-text) tabular-nums">
+                                    {formatRupiah(merchandiseTotal)}
+                                </span>
+                            </div>
+                            {#each selectedMerchandise as item (item.name)}
+                                <div class="flex justify-between gap-2 text-xs text-(--bbp-muted)">
+                                    <span>{item.name} × {item.qty}</span>
+                                    <span class="tabular-nums">{formatRupiah(item.subtotal)}</span>
+                                </div>
+                            {/each}
+                        </div>
+                    {/if}
 
                     <div class="border-t border-(--bbp-border) pt-3 space-y-1.5">
                         <div class="flex items-baseline justify-between gap-2">
@@ -704,7 +874,7 @@
                             <div class="text-right">
                                 {#if form.purchase_type === 'package' && selectedClass && selectedClass.discount_percent > 0}
                                     <p class="text-xs text-(--bbp-muted) line-through tabular-nums">
-                                        {formatRupiah(selectedClass.gross_package_total)}
+                                        {formatRupiah(selectedClass.gross_package_total + merchandiseTotal)}
                                     </p>
                                 {/if}
                                 <span class="text-xl font-extrabold text-[#0B3D91] tabular-nums dark:text-sky-300">
@@ -716,9 +886,9 @@
                             <p class="rounded-md bg-emerald-50 px-2.5 py-1.5 text-center text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
                                 Anda hemat {formatRupiah(selectedClass.discount_amount)} dengan paket penuh!
                             </p>
-                        {:else if form.purchase_type === 'per_meeting' && selectedClass && !selectedClass.has_paid_in_class && totalAmount > selectedClass.total_after_discount}
+                        {:else if form.purchase_type === 'per_meeting' && selectedClass && !selectedClass.has_paid_in_class && classTotalAmount > selectedClass.total_after_discount}
                             <p class="rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-center text-[11px] font-semibold text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
-                                Ambil paket penuh lebih hemat {formatRupiah(totalAmount - selectedClass.total_after_discount)}!
+                                Ambil paket penuh lebih hemat {formatRupiah(classTotalAmount - selectedClass.total_after_discount)}!
                             </p>
                         {/if}
                     </div>

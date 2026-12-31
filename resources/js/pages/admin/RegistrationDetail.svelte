@@ -38,6 +38,8 @@
         meeting_count: number | null;
         subtotal_amount: number;
         registration_fee_amount: number;
+        merchandise_items: Array<{ name: string; price: number; qty: number; image?: string | null; subtotal: number }>;
+        merchandise_amount: number;
         total_amount: number;
         admin_note: string | null;
         reviewed_by: string | null;
@@ -426,6 +428,22 @@
                         <span class="text-(--bbp-muted)">Investasi Pendaftaran</span>
                         <span>{formatRupiah(registration.registration_fee_amount)}</span>
                     </div>
+                    {#if registration.merchandise_amount > 0 && registration.merchandise_items.length > 0}
+                        <div class="border-t border-(--bbp-border)/70 pt-2 space-y-1">
+                            <div class="flex justify-between">
+                                <span class="font-medium text-(--bbp-navy)">Merchandise</span>
+                                <span class="font-medium tabular-nums">
+                                    {formatRupiah(registration.merchandise_amount)}
+                                </span>
+                            </div>
+                            {#each registration.merchandise_items as item, idx (`${item.name}-${idx}`)}
+                                <div class="flex justify-between text-xs text-(--bbp-muted)">
+                                    <span>{item.name} × {item.qty}</span>
+                                    <span class="tabular-nums">{formatRupiah(item.subtotal)}</span>
+                                </div>
+                            {/each}
+                        </div>
+                    {/if}
                     <div class="border-t border-(--bbp-border) pt-2 flex justify-between font-bold">
                         <span>Total</span>
                         <span class="text-lg text-[#0B3D91] dark:text-sky-300">

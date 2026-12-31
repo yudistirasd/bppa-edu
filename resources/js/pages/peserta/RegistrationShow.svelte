@@ -58,6 +58,8 @@
         registration_fee_amount: number;
         exam_fee_amount: number;
         discount_amount: number;
+        merchandise_items: Array<{ name: string; price: number; qty: number; image?: string | null; subtotal: number }>;
+        merchandise_amount: number;
         total_amount: number;
         course_class: { id: string; name: string; category: string; total_meetings?: number } | null;
         items: Array<{ id: string; meeting_label: string; title: string; unit_price: number }>;
@@ -491,6 +493,22 @@
                             <span class="font-semibold tabular-nums">
                                 -{formatRupiah(registration.discount_amount)}
                             </span>
+                        </div>
+                    {/if}
+                    {#if registration.merchandise_amount > 0 && registration.merchandise_items.length > 0}
+                        <div class="border-t border-(--bbp-border)/70 pt-2 space-y-1">
+                            <div class="flex justify-between gap-2">
+                                <span class="font-medium text-(--bbp-navy)">Merchandise</span>
+                                <span class="font-medium text-(--bbp-text) tabular-nums">
+                                    {formatRupiah(registration.merchandise_amount)}
+                                </span>
+                            </div>
+                            {#each registration.merchandise_items as item, idx (`${item.name}-${idx}`)}
+                                <div class="flex justify-between gap-2 text-xs text-(--bbp-muted)">
+                                    <span>{item.name} × {item.qty}</span>
+                                    <span class="tabular-nums">{formatRupiah(item.subtotal)}</span>
+                                </div>
+                            {/each}
                         </div>
                     {/if}
                     <div class="border-t border-(--bbp-border) pt-3 flex items-baseline justify-between gap-2">

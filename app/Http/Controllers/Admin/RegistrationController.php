@@ -192,6 +192,8 @@ class RegistrationController extends Controller
                 'meeting_count' => $registration->meeting_count,
                 'subtotal_amount' => $registration->subtotal_amount,
                 'registration_fee_amount' => $registration->registration_fee_amount,
+                'merchandise_items' => $registration->merchandise_items ?? [],
+                'merchandise_amount' => (int) ($registration->merchandise_amount ?? 0),
                 'total_amount' => $registration->total_amount,
                 'admin_note' => $registration->admin_note,
                 'reviewed_by' => $registration->reviewer?->name,

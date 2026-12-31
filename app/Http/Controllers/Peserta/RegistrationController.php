@@ -150,7 +150,43 @@ class RegistrationController extends Controller
             'classes' => $classes,
             'hasPriorRegistration' => $hasPriorRegistration,
             'templates' => $this->resolveRegistrationTemplates(),
+            'merchandise' => $this->resolveMerchandiseCatalog($publicContent),
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $publicContent
+     * @return array{title: string, subtitle: string, items: array<int, array{name: string, price: int, image: string|null}>}|null
+     */
+    private function resolveMerchandiseCatalog(array $publicContent): ?array
+    {
+        $section = $publicContent['sections']['merchandise'] ?? null;
+        if (! is_array($section) || ! ($section['is_visible'] ?? true)) {
+            return null;
+        }
+
+        $payload = is_array($section['payload'] ?? null) ? $section['payload'] : [];
+        $items = collect(is_array($payload['items'] ?? null) ? $payload['items'] : [])
+            ->filter(fn ($item) => is_array($item) && trim((string) ($item['name'] ?? '')) !== '')
+            ->map(fn (array $item) => [
+                'name' => trim((string) $item['name']),
+                'price' => max(0, (int) ($item['price'] ?? 0)),
+                'image' => isset($item['image']) && is_string($item['image']) && trim($item['image']) !== ''
+                    ? trim($item['image'])
+                    : null,
+            ])
+            ->values()
+            ->all();
+
+        if ($items === []) {
+            return null;
+        }
+
+        return [
+            'title' => trim((string) ($payload['title'] ?? 'Merchandise Resmi')) ?: 'Merchandise Resmi',
+            'subtitle' => trim((string) ($payload['subtitle'] ?? '')),
+            'items' => $items,
+        ];
     }
 
     /**
@@ -187,6 +223,9 @@ class RegistrationController extends Controller
             'meeting_count' => ['nullable', 'integer', 'min:1', 'required_if:purchase_type,per_meeting'],
             'tata_tertib_file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
             'surat_pernyataan_file' => ['required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'merchandise' => ['nullable', 'array'],
+            'merchandise.*.name' => ['required', 'string', 'max:255'],
+            'merchandise.*.qty' => ['required', 'integer', 'min:1', 'max:99'],
         ], [
             'wave_id.required' => 'Pilih gelombang pendaftaran terlebih dahulu.',
             'wave_id.in' => 'Gelombang yang dipilih tidak valid.',
@@ -225,6 +264,42 @@ class RegistrationController extends Controller
         $fees = $this->access->calculateFees($courseClass, $validated['purchase_type'], $meetingCount, $user);
         $wave = $waves->get($validated['wave_id']);
 
+        $merchandiseItems = [];
+        $merchandiseAmount = 0;
+        $requestedMerchandise = $validated['merchandise'] ?? [];
+
+        if ($requestedMerchandise !== []) {
+            $catalog = $this->resolveMerchandiseCatalog($this->landingContent->getPublicContent());
+            $catalogByName = collect($catalog['items'] ?? [])->keyBy('name');
+
+            foreach ($requestedMerchandise as $entry) {
+                $itemName = trim((string) ($entry['name'] ?? ''));
+                $qty = (int) ($entry['qty'] ?? 0);
+                if ($itemName === '' || $qty < 1) {
+                    continue;
+                }
+
+                $catalogItem = $catalogByName->get($itemName);
+                if (! is_array($catalogItem)) {
+                    throw ValidationException::withMessages([
+                        'merchandise' => "Merchandise \"{$itemName}\" tidak tersedia.",
+                    ]);
+                }
+
+                $unitPrice = (int) $catalogItem['price'];
+                $lineSubtotal = $unitPrice * $qty;
+
+                $merchandiseItems[] = [
+                    'name' => $catalogItem['name'],
+                    'price' => $unitPrice,
+                    'qty' => $qty,
+                    'image' => $catalogItem['image'],
+                    'subtotal' => $lineSubtotal,
+                ];
+                $merchandiseAmount += $lineSubtotal;
+            }
+        }
+
         $tataFile = $request->file('tata_tertib_file');
         $suratFile = $request->file('surat_pernyataan_file');
 
@@ -245,6 +320,8 @@ class RegistrationController extends Controller
             $wave,
             $validated,
             $fees,
+            $merchandiseItems,
+            $merchandiseAmount,
             $tataFile,
             $suratFile,
             $uploadedTata,
@@ -260,7 +337,9 @@ class RegistrationController extends Controller
                 'meeting_count' => $fees['meeting_count'],
                 'subtotal_amount' => $fees['subtotal_amount'],
                 'registration_fee_amount' => $fees['registration_fee_amount'],
-                'total_amount' => $fees['total_amount'],
+                'merchandise_items' => $merchandiseItems !== [] ? $merchandiseItems : null,
+                'merchandise_amount' => $merchandiseAmount,
+                'total_amount' => $fees['total_amount'] + $merchandiseAmount,
                 'status' => 'pending_review',
                 'tata_tertib_disk' => $uploadedTata['disk'],
                 'tata_tertib_path' => $uploadedTata['path'],
@@ -321,6 +400,7 @@ class RegistrationController extends Controller
 
         $subtotalAmount = (int) $registration->subtotal_amount;
         $registrationFeeAmount = (int) $registration->registration_fee_amount;
+        $merchandiseAmount = (int) ($registration->merchandise_amount ?? 0);
         $totalAmount = (int) $registration->total_amount;
         $classExamFee = (int) ($registration->courseClass?->exam_fee ?? 0);
         $classRegistrationFee = (int) ($registration->courseClass?->registration_fee ?? 0);
@@ -328,9 +408,9 @@ class RegistrationController extends Controller
         if ($registration->purchase_type === 'package') {
             $alreadyPaidClass = $registrationFeeAmount === 0 && $classRegistrationFee > 0;
             $examFeeAmount = $alreadyPaidClass ? 0 : $classExamFee;
-            $discountAmount = max(0, ($subtotalAmount + $registrationFeeAmount + $examFeeAmount) - $totalAmount);
+            $discountAmount = max(0, ($subtotalAmount + $registrationFeeAmount + $examFeeAmount + $merchandiseAmount) - $totalAmount);
         } else {
-            $examFeeAmount = max(0, $totalAmount - ($subtotalAmount + $registrationFeeAmount));
+            $examFeeAmount = max(0, $totalAmount - ($subtotalAmount + $registrationFeeAmount + $merchandiseAmount));
             $discountAmount = 0;
         }
 
@@ -346,6 +426,8 @@ class RegistrationController extends Controller
                 'registration_fee_amount' => $registration->registration_fee_amount,
                 'exam_fee_amount' => $examFeeAmount,
                 'discount_amount' => $discountAmount,
+                'merchandise_items' => $registration->merchandise_items ?? [],
+                'merchandise_amount' => $merchandiseAmount,
                 'total_amount' => $registration->total_amount,
                 'course_class' => $registration->courseClass,
                 'items' => $registration->items

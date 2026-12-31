@@ -65,6 +65,7 @@ class DashboardController extends Controller
                 'purchase_type',
                 'subtotal_amount',
                 'registration_fee_amount',
+                'merchandise_amount',
                 'total_amount',
             ]);
 
@@ -77,7 +78,8 @@ class DashboardController extends Controller
 
             $rawGross = (int) $reg->subtotal_amount
                 + (int) $reg->registration_fee_amount
-                + (int) ($reg->courseClass?->exam_fee ?? 0);
+                + (int) ($reg->courseClass?->exam_fee ?? 0)
+                + (int) ($reg->merchandise_amount ?? 0);
 
             $grossRevenue += $rawGross > $net ? $rawGross : $net;
         }

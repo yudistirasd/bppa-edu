@@ -33,6 +33,7 @@ class ReceiptService
 
         $subtotalAmount = (int) $registration->subtotal_amount;
         $registrationFeeAmount = (int) $registration->registration_fee_amount;
+        $merchandiseAmount = (int) ($registration->merchandise_amount ?? 0);
         $totalAmount = (int) $registration->total_amount;
         $classExamFee = (int) ($registration->courseClass?->exam_fee ?? 0);
         $classRegistrationFee = (int) ($registration->courseClass?->registration_fee ?? 0);
@@ -40,12 +41,12 @@ class ReceiptService
         if ($registration->purchase_type === 'package') {
             $alreadyPaidClass = $registrationFeeAmount === 0 && $classRegistrationFee > 0;
             $examFeeAmount = $alreadyPaidClass ? 0 : $classExamFee;
-            $discountAmount = max(0, ($subtotalAmount + $registrationFeeAmount + $examFeeAmount) - $totalAmount);
+            $discountAmount = max(0, ($subtotalAmount + $registrationFeeAmount + $examFeeAmount + $merchandiseAmount) - $totalAmount);
         } else {
-            $examFeeAmount = max(0, $totalAmount - ($subtotalAmount + $registrationFeeAmount));
+            $examFeeAmount = max(0, $totalAmount - ($subtotalAmount + $registrationFeeAmount + $merchandiseAmount));
             $discountAmount = 0;
         }
-        $adjustmentAmount = $totalAmount - ($subtotalAmount + $registrationFeeAmount);
+        $adjustmentAmount = $totalAmount - ($subtotalAmount + $registrationFeeAmount + $merchandiseAmount);
 
         $profile = $registration->user?->participantProfile;
         $photoUrl = ($registration->user && $profile?->photo_path)
@@ -66,6 +67,8 @@ class ReceiptService
             'adjustmentAmount' => $adjustmentAmount,
             'examFeeAmount' => $examFeeAmount,
             'discountAmount' => $discountAmount,
+            'merchandiseItems' => $registration->merchandise_items ?? [],
+            'merchandiseAmount' => $merchandiseAmount,
             'photoUrl' => $photoUrl,
             'facilities' => $facilities,
             'terbilang' => trim($this->terbilang((int) $registration->total_amount)).' Rupiah',
