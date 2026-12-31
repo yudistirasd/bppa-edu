@@ -13,12 +13,12 @@
     import ChevronDown from '@lucide/svelte/icons/chevron-down';
     import Download from '@lucide/svelte/icons/download';
     import ExternalLink from '@lucide/svelte/icons/external-link';
-    import Eye from '@lucide/svelte/icons/eye';
     import FileSpreadsheet from '@lucide/svelte/icons/file-spreadsheet';
     import FileText from '@lucide/svelte/icons/file-text';
     import Search from '@lucide/svelte/icons/search';
     import Trash2 from '@lucide/svelte/icons/trash-2';
     import AppHead from '@/components/AppHead.svelte';
+    import FileActionRow from '@/components/FileActionRow.svelte';
     import InputError from '@/components/InputError.svelte';
     import { Button } from '@/components/ui/button';
     import {
@@ -447,20 +447,12 @@
                                 {#if sub.feedback}
                                     <p class="text-xs text-(--bbp-muted)">Feedback: {sub.feedback}</p>
                                 {/if}
-                                <div class="flex flex-wrap items-center gap-3 pt-0.5">
-                                    <button
-                                        type="button"
-                                        onclick={() => openPreview(sub)}
-                                        class="inline-flex items-center gap-1.5 text-xs font-semibold text-(--bbp-blue) hover:underline"
-                                    >
-                                        <Eye class="size-3.5" aria-hidden="true" />
-                                        Lihat File ({sub.file_name})
-                                    </button>
-                                    <a href={sub.download_url} class="inline-flex items-center gap-1 text-xs text-(--bbp-muted) hover:text-(--bbp-text) hover:underline">
-                                        <Download class="size-3" aria-hidden="true" />
-                                        Unduh
-                                    </a>
-                                </div>
+                                <FileActionRow
+                                    class="mt-1"
+                                    fileName={sub.file_name}
+                                    downloadUrl={sub.download_url}
+                                    onpreview={() => openPreview(sub)}
+                                />
                             </div>
 
                             <div class="flex flex-wrap gap-2">
@@ -686,7 +678,7 @@
         <div class="space-y-3 lg:col-span-7">
             <h2 class="text-base font-bold text-(--bbp-navy)">Dokumen Terbit</h2>
             {#each certificates as cert (cert.id)}
-                <div class="flex flex-col gap-2 rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div class="space-y-2.5 rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-4">
                     <div class="space-y-0.5 text-xs">
                         <div class="flex flex-wrap items-center gap-2">
                             <span class="rounded-full bg-(--bbp-gold-soft) px-2 py-0.5 text-[11px] font-semibold text-(--bbp-gold)">
@@ -701,23 +693,22 @@
                             · {formatDateTime(cert.issued_at)}
                         </p>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <a
-                            href={cert.download_url}
-                            class="inline-flex h-8 items-center gap-1 rounded-md border border-(--bbp-blue) px-2.5 text-xs font-semibold text-(--bbp-blue)"
-                        >
-                            <Download class="size-3.5" aria-hidden="true" />
-                            Unduh
-                        </a>
-                        <button
-                            type="button"
-                            onclick={() => deleteCertificate(cert)}
-                            aria-label="Hapus dokumen"
-                            class="inline-flex size-8 items-center justify-center rounded-md border border-(--bbp-border) text-rose-600 hover:bg-rose-50"
-                        >
-                            <Trash2 class="size-4" aria-hidden="true" />
-                        </button>
-                    </div>
+                    <FileActionRow
+                        fileName={cert.file_name}
+                        label={cert.document_type === 'transcript' ? 'Transkrip Nilai' : 'Sertifikat'}
+                        downloadUrl={cert.download_url}
+                    >
+                        {#snippet trailing()}
+                            <button
+                                type="button"
+                                onclick={() => deleteCertificate(cert)}
+                                aria-label="Hapus dokumen"
+                                class="inline-flex size-8 cursor-pointer items-center justify-center rounded-md border border-(--bbp-border) text-rose-600 transition-colors hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--bbp-blue)"
+                            >
+                                <Trash2 class="size-3.5" aria-hidden="true" />
+                            </button>
+                        {/snippet}
+                    </FileActionRow>
                 </div>
             {:else}
                 <div class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-8 text-center text-sm text-(--bbp-muted)">

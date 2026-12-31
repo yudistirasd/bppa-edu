@@ -15,7 +15,6 @@
     import BookOpen from '@lucide/svelte/icons/book-open';
     import Check from '@lucide/svelte/icons/check';
     import CheckCircle2 from '@lucide/svelte/icons/check-circle-2';
-    import Download from '@lucide/svelte/icons/download';
     import Flame from '@lucide/svelte/icons/flame';
     import Lock from '@lucide/svelte/icons/lock';
     import Minus from '@lucide/svelte/icons/minus';
@@ -24,6 +23,7 @@
     import Users from '@lucide/svelte/icons/users';
     import AppHead from '@/components/AppHead.svelte';
     import CoursePricingBreakdown from '@/components/CoursePricingBreakdown.svelte';
+    import FileActionRow from '@/components/FileActionRow.svelte';
     import InputError from '@/components/InputError.svelte';
     import { Button } from '@/components/ui/button';
     import { Label } from '@/components/ui/label';
@@ -561,28 +561,24 @@
 
                 <div class="grid gap-3 sm:grid-cols-2">
                     {#if templates.tata_tertib_url}
-                        <a
-                            href={templates.tata_tertib_url}
-                            download="tata_tertib.pdf"
-                            class="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-(--bbp-border) bg-(--bbp-bg) px-3 text-sm font-semibold text-(--bbp-navy) hover:border-(--bbp-blue)"
-                        >
-                            <Download class="size-4" aria-hidden="true" />
-                            Unduh Tata Tertib (PDF)
-                        </a>
+                        <FileActionRow
+                            fileName="Tata Tertib (PDF)"
+                            label="Template Tata Tertib"
+                            downloadUrl={templates.tata_tertib_url}
+                            downloadName="tata_tertib.pdf"
+                        />
                     {:else}
                         <span class="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-dashed border-(--bbp-border) bg-(--bbp-bg) px-3 text-xs font-medium text-(--bbp-muted)">
                             Template Tata Tertib belum tersedia
                         </span>
                     {/if}
                     {#if templates.surat_pernyataan_url}
-                        <a
-                            href={templates.surat_pernyataan_url}
-                            download="surat_pernyataan.pdf"
-                            class="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-(--bbp-border) bg-(--bbp-bg) px-3 text-sm font-semibold text-(--bbp-navy) hover:border-(--bbp-blue)"
-                        >
-                            <Download class="size-4" aria-hidden="true" />
-                            Unduh Surat Pernyataan (PDF)
-                        </a>
+                        <FileActionRow
+                            fileName="Surat Pernyataan (PDF)"
+                            label="Template Surat Pernyataan"
+                            downloadUrl={templates.surat_pernyataan_url}
+                            downloadName="surat_pernyataan.pdf"
+                        />
                     {:else}
                         <span class="inline-flex h-10 items-center justify-center gap-2 rounded-md border border-dashed border-(--bbp-border) bg-(--bbp-bg) px-3 text-xs font-medium text-(--bbp-muted)">
                             Template Surat Pernyataan belum tersedia

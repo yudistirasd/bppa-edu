@@ -243,7 +243,7 @@ class ClassAccessController extends Controller
         return back();
     }
 
-    public function downloadMaterial(Request $request, CourseMaterial $courseMaterial, string $type = 'material'): StreamedResponse
+    public function downloadMaterial(Request $request, CourseMaterial $courseMaterial, string $type = 'material'): RedirectResponse|StreamedResponse
     {
         abort_unless($this->access->canAccessMaterial($request->user(), $courseMaterial), 403, 'Pertemuan ini masih terkunci.');
 
@@ -254,11 +254,14 @@ class ClassAccessController extends Controller
         abort_if(! $path, 404, 'File tidak tersedia.');
 
         $disk = $courseMaterial->material_file_disk ?: $this->mediaStorage->disk();
-        $storage = Storage::disk($disk);
 
-        abort_if(! $storage->exists($path), 404, 'File tidak ditemukan di penyimpanan.');
-
-        return $storage->download($path, $name ?: basename($path));
+        return $this->mediaStorage->streamOrDownload(
+            $disk,
+            $path,
+            $name ?: basename($path),
+            $request->boolean('inline'),
+            'File tidak ditemukan di penyimpanan.',
+        );
     }
 
     public function storeFinalProject(Request $request, CourseClass $courseClass): RedirectResponse

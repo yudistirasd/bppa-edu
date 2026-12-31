@@ -147,7 +147,7 @@ class CourseMaterialController extends Controller
         return back()->with('success', 'Materi kelas berhasil dihapus.');
     }
 
-    public function download(CourseMaterial $courseMaterial, string $type = 'material'): StreamedResponse
+    public function download(Request $request, CourseMaterial $courseMaterial, string $type = 'material'): RedirectResponse|StreamedResponse
     {
         $disk = $courseMaterial->material_file_disk ?: config('filesystems.default', 'local');
         $path = $type === 'assignment'
@@ -157,9 +157,7 @@ class CourseMaterialController extends Controller
             ? ($courseMaterial->assignment_file_name ?? basename((string) $path))
             : ($courseMaterial->material_file_name ?? basename((string) $path));
 
-        abort_if(! $path || ! Storage::disk($disk)->exists($path), 404);
-
-        return Storage::disk($disk)->download($path, $name);
+        return $this->mediaStorage->streamOrDownload($disk, $path, $name, $request->boolean('inline'));
     }
 
     public function deleteFile(CourseMaterial $courseMaterial, string $type): RedirectResponse

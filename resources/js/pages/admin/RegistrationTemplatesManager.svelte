@@ -9,11 +9,10 @@
 
 <script lang="ts">
     import { router } from '@inertiajs/svelte';
-    import Download from '@lucide/svelte/icons/download';
-    import Eye from '@lucide/svelte/icons/eye';
     import FileText from '@lucide/svelte/icons/file-text';
     import Upload from '@lucide/svelte/icons/upload';
     import AppHead from '@/components/AppHead.svelte';
+    import FileActionRow from '@/components/FileActionRow.svelte';
     import FilePreviewDialog from '@/components/FilePreviewDialog.svelte';
     import FileUploadField from '@/components/admin/FileUploadField.svelte';
     import { Button } from '@/components/ui/button';
@@ -143,28 +142,11 @@
                     </div>
 
                     {#if item.download_url}
-                        <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-(--bbp-border) bg-(--bbp-bg) px-3 py-2.5 text-xs">
-                            <span class="truncate font-medium text-(--bbp-text)">
-                                {item.name ?? `${item.type}.pdf`}
-                            </span>
-                            <div class="flex shrink-0 items-center gap-3">
-                                <button
-                                    type="button"
-                                    onclick={() => openPreview(item)}
-                                    class="inline-flex cursor-pointer items-center gap-1 font-semibold text-(--bbp-navy) hover:underline"
-                                >
-                                    <Eye class="size-3.5" aria-hidden="true" />
-                                    Lihat
-                                </button>
-                                <a
-                                    href={item.download_url}
-                                    class="inline-flex items-center gap-1 font-semibold text-(--bbp-blue) hover:underline"
-                                >
-                                    <Download class="size-3.5" aria-hidden="true" />
-                                    Unduh
-                                </a>
-                            </div>
-                        </div>
+                        <FileActionRow
+                            fileName={item.name ?? `${item.type}.pdf`}
+                            downloadUrl={item.download_url}
+                            onpreview={() => openPreview(item)}
+                        />
                     {/if}
 
                     {#if item.type === 'tata_tertib'}

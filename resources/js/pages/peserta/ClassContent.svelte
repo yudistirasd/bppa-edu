@@ -14,10 +14,10 @@
     import CheckCircle2 from '@lucide/svelte/icons/check-circle-2';
     import ChevronLeft from '@lucide/svelte/icons/chevron-left';
     import ChevronRight from '@lucide/svelte/icons/chevron-right';
-    import Download from '@lucide/svelte/icons/download';
     import Lock from '@lucide/svelte/icons/lock';
     import LockOpen from '@lucide/svelte/icons/lock-open';
     import AppHead from '@/components/AppHead.svelte';
+    import FileActionRow from '@/components/FileActionRow.svelte';
     import InputError from '@/components/InputError.svelte';
     import { Button } from '@/components/ui/button';
     import { Label } from '@/components/ui/label';
@@ -322,26 +322,24 @@
                                     </div>
                                 {/if}
 
-                                <div class="flex flex-wrap gap-2">
-                                    {#if activeMaterial.has_material_file}
-                                        <a
-                                            href={`/peserta/materi/${activeMaterial.id}/download/material`}
-                                            class="inline-flex h-9 items-center gap-1.5 rounded-md bg-[#0B3D91] px-3.5 text-xs font-semibold text-white hover:bg-[#082E70]"
-                                        >
-                                            <Download class="size-3.5" aria-hidden="true" />
-                                            Unduh Materi ({activeMaterial.material_file_name})
-                                        </a>
-                                    {/if}
-                                    {#if activeMaterial.has_assignment_file}
-                                        <a
-                                            href={`/peserta/materi/${activeMaterial.id}/download/assignment`}
-                                            class="inline-flex h-9 items-center gap-1.5 rounded-md border border-(--bbp-blue) px-3.5 text-xs font-semibold text-(--bbp-blue) hover:bg-(--bbp-blue)/5"
-                                        >
-                                            <Download class="size-3.5" aria-hidden="true" />
-                                            Unduh Tugas ({activeMaterial.assignment_file_name})
-                                        </a>
-                                    {/if}
-                                </div>
+                                {#if activeMaterial.has_material_file || activeMaterial.has_assignment_file}
+                                    <div class="space-y-2">
+                                        {#if activeMaterial.has_material_file}
+                                            <FileActionRow
+                                                fileName={activeMaterial.material_file_name ?? 'Materi'}
+                                                label="Materi"
+                                                downloadUrl={`/peserta/materi/${activeMaterial.id}/download/material`}
+                                            />
+                                        {/if}
+                                        {#if activeMaterial.has_assignment_file}
+                                            <FileActionRow
+                                                fileName={activeMaterial.assignment_file_name ?? 'Tugas'}
+                                                label="Tugas"
+                                                downloadUrl={`/peserta/materi/${activeMaterial.id}/download/assignment`}
+                                            />
+                                        {/if}
+                                    </div>
+                                {/if}
 
                                 {#if activeMaterial.has_assignment && activeMaterial.assignment_instruction}
                                     <p class="rounded-lg border border-(--bbp-border) bg-(--bbp-bg) px-3.5 py-2.5 text-xs text-(--bbp-text)">
@@ -421,20 +419,22 @@
                                                 <p class="text-xs font-semibold text-(--bbp-navy)">Riwayat Pengumpulan</p>
                                                 {#each activeSubmissions as sub (sub.id)}
                                                     {@const meta = getStatusMeta(finalProjectStatusMeta, sub.status)}
-                                                    <div class="rounded-lg border border-(--bbp-border) bg-(--bbp-bg) p-3 text-xs space-y-1">
+                                                    <div class="rounded-lg border border-(--bbp-border) bg-(--bbp-bg) p-3 text-xs space-y-2">
                                                         <div class="flex flex-wrap items-center justify-between gap-2">
-                                                            <a href={sub.download_url} class="inline-flex items-center gap-1.5 font-semibold text-(--bbp-blue) hover:underline">
-                                                                <Download class="size-3.5" aria-hidden="true" />
-                                                                {sub.file_name}
-                                                            </a>
+                                                            <p class="text-(--bbp-muted)">
+                                                                Dikumpulkan: {formatDateTime(sub.created_at)}
+                                                                {#if sub.score !== null && sub.score !== ''} · Nilai: <strong class="text-(--bbp-text)">{sub.score}/100</strong>{/if}
+                                                            </p>
                                                             <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold {meta.className}">
                                                                 {meta.label}
                                                             </span>
                                                         </div>
-                                                        <p class="text-(--bbp-muted)">
-                                                            Dikumpulkan: {formatDateTime(sub.created_at)}
-                                                            {#if sub.score !== null && sub.score !== ''} · Nilai: <strong class="text-(--bbp-text)">{sub.score}/100</strong>{/if}
-                                                        </p>
+                                                        <FileActionRow
+                                                            variant="surface"
+                                                            fileName={sub.file_name}
+                                                            label={isFinal ? 'Tugas Akhir' : 'Berkas Tugas'}
+                                                            downloadUrl={sub.download_url}
+                                                        />
                                                         {#if sub.feedback}
                                                             <p class="text-(--bbp-text)">Feedback admin: {sub.feedback}</p>
                                                         {/if}

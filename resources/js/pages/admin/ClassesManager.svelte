@@ -22,6 +22,7 @@
     import Trash2 from '@lucide/svelte/icons/trash-2';
     import AppHead from '@/components/AppHead.svelte';
     import ConfirmDeleteDialog from '@/components/admin/ConfirmDeleteDialog.svelte';
+    import FileActionRow from '@/components/FileActionRow.svelte';
     import FileUploadField from '@/components/admin/FileUploadField.svelte';
     import InputError from '@/components/InputError.svelte';
     import { Button } from '@/components/ui/button';
@@ -950,26 +951,38 @@
                                         {/if}
                                     </div>
                                     <p class="text-xs text-muted-foreground">Hasil karya: {mat.deliverable}</p>
-                                    <div class="flex flex-wrap gap-3 pt-1 text-xs">
-                                        {#if mat.material_file_path}
-                                            <a
-                                                href={`/admin/materials/${mat.id}/download/material`}
-                                                class="inline-flex items-center gap-1 font-medium text-primary hover:underline"
-                                            >
-                                                <Download class="size-3.5" />
-                                                Modul: {mat.material_file_name}
-                                            </a>
-                                        {/if}
-                                        {#if mat.assignment_file_path}
-                                            <a
-                                                href={`/admin/materials/${mat.id}/download/assignment`}
-                                                class="inline-flex items-center gap-1 font-medium text-primary hover:underline"
-                                            >
-                                                <Download class="size-3.5" />
-                                                Tugas: {mat.assignment_file_name}
-                                            </a>
-                                        {/if}
-                                    </div>
+                                    {#if mat.material_file_path || mat.assignment_file_path}
+                                        <div class="space-y-1.5 pt-1">
+                                            {#if mat.material_file_path}
+                                                <FileActionRow
+                                                    fileName={mat.material_file_name ?? 'Modul'}
+                                                    label="Modul"
+                                                    downloadUrl={`/admin/materials/${mat.id}/download/material`}
+                                                    onpreview={() =>
+                                                        openFilePreview(
+                                                            'File Modul',
+                                                            mat.material_file_name ?? 'Modul',
+                                                            mat.resolved_material_file_url,
+                                                            `/admin/materials/${mat.id}/download/material`,
+                                                        )}
+                                                />
+                                            {/if}
+                                            {#if mat.assignment_file_path}
+                                                <FileActionRow
+                                                    fileName={mat.assignment_file_name ?? 'Tugas'}
+                                                    label="Tugas"
+                                                    downloadUrl={`/admin/materials/${mat.id}/download/assignment`}
+                                                    onpreview={() =>
+                                                        openFilePreview(
+                                                            'File Lampiran Tugas',
+                                                            mat.assignment_file_name ?? 'Tugas',
+                                                            mat.resolved_assignment_file_url,
+                                                            `/admin/materials/${mat.id}/download/assignment`,
+                                                        )}
+                                                />
+                                            {/if}
+                                        </div>
+                                    {/if}
                                 </div>
                                 </div>
                                 <div class="flex shrink-0 items-center gap-1">
@@ -1229,63 +1242,6 @@
     </DialogContent>
 </Dialog>
 
-<Dialog bind:open={previewOpen}>
-    <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
-        {#if previewFile}
-            <div class="space-y-1">
-                <DialogTitle class="break-all text-sm font-bold">
-                    {previewFile.label}: {previewFile.name}
-                </DialogTitle>
-            </div>
-            <div class="overflow-hidden rounded-lg border bg-muted/30">
-                {#if previewFile.url && (isImageFile(previewFile.url) || isImageFile(previewFile.name))}
-                    <div class="flex max-h-[65vh] items-center justify-center p-2">
-                        <img
-                            src={previewFile.url}
-                            alt={previewFile.name}
-                            class="max-h-[60vh] w-auto max-w-full rounded object-contain"
-                        />
-                    </div>
-                {:else if previewFile.url && (isPdfFile(previewFile.url) || isPdfFile(previewFile.name))}
-                    <iframe
-                        src={previewFile.url}
-                        title={previewFile.name}
-                        class="h-[65vh] w-full bg-white"
-                    ></iframe>
-                {:else}
-                    <div class="flex flex-col items-center justify-center gap-2 p-10 text-center text-sm text-muted-foreground">
-                        <p>Format file ini tidak dapat dipratinjau langsung di browser.</p>
-                    </div>
-                {/if}
-            </div>
-            <DialogFooter class="gap-2 sm:justify-between">
-                <div class="flex flex-wrap items-center gap-2">
-                    {#if previewFile.downloadUrl}
-                        <a
-                            href={previewFile.downloadUrl}
-                            class="inline-flex h-9 items-center gap-1.5 rounded-md border border-(--bbp-border) px-3 text-sm font-medium hover:bg-muted"
-                        >
-                            <Download class="size-4" aria-hidden="true" />
-                            Unduh
-                        </a>
-                    {/if}
-                    {#if previewFile.url}
-                        <a
-                            href={previewFile.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="inline-flex h-9 items-center gap-1.5 rounded-md border border-(--bbp-border) px-3 text-sm font-medium hover:bg-muted"
-                        >
-                            Buka di Tab Baru
-                        </a>
-                    {/if}
-                </div>
-                <Button type="button" onclick={() => (previewOpen = false)}>Tutup</Button>
-            </DialogFooter>
-        {/if}
-    </DialogContent>
-</Dialog>
-
 <Dialog bind:open={viewMaterialOpen}>
     <DialogContent class="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         {#if viewedMaterial}
@@ -1351,24 +1307,38 @@
                             <h4 class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                                 Berkas Lampiran
                             </h4>
-                            <div class="flex flex-wrap gap-3 text-sm">
+                            <div class="space-y-2">
                                 {#if viewedMaterial.material_file_path}
-                                    <a
-                                        href={`/admin/materials/${viewedMaterial.id}/download/material`}
-                                        class="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
-                                    >
-                                        <Download class="size-4" />
-                                        Modul: {viewedMaterial.material_file_name}
-                                    </a>
+                                    <FileActionRow
+                                        fileName={viewedMaterial.material_file_name ?? 'Modul'}
+                                        label="Modul"
+                                        downloadUrl={`/admin/materials/${viewedMaterial.id}/download/material`}
+                                        onpreview={() => {
+                                            if (!viewedMaterial) return;
+                                            openFilePreview(
+                                                'File Modul',
+                                                viewedMaterial.material_file_name ?? 'Modul',
+                                                viewedMaterial.resolved_material_file_url,
+                                                `/admin/materials/${viewedMaterial.id}/download/material`,
+                                            );
+                                        }}
+                                    />
                                 {/if}
                                 {#if viewedMaterial.assignment_file_path}
-                                    <a
-                                        href={`/admin/materials/${viewedMaterial.id}/download/assignment`}
-                                        class="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
-                                    >
-                                        <Download class="size-4" />
-                                        Tugas: {viewedMaterial.assignment_file_name}
-                                    </a>
+                                    <FileActionRow
+                                        fileName={viewedMaterial.assignment_file_name ?? 'Tugas'}
+                                        label="Tugas"
+                                        downloadUrl={`/admin/materials/${viewedMaterial.id}/download/assignment`}
+                                        onpreview={() => {
+                                            if (!viewedMaterial) return;
+                                            openFilePreview(
+                                                'File Lampiran Tugas',
+                                                viewedMaterial.assignment_file_name ?? 'Tugas',
+                                                viewedMaterial.resolved_assignment_file_url,
+                                                `/admin/materials/${viewedMaterial.id}/download/assignment`,
+                                            );
+                                        }}
+                                    />
                                 {/if}
                             </div>
                         </div>
@@ -1520,42 +1490,30 @@
 
                 <div class="space-y-3 rounded-lg border bg-background p-4">
                     {#if editingMaterial?.material_file_path}
-                        <div class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-(--bbp-border) bg-(--bbp-surface) px-3 py-2 text-xs">
-                            <span class="truncate font-medium text-(--bbp-text)">
-                                File saat ini: {editingMaterial.material_file_name ?? 'Modul'}
-                            </span>
-                            <div class="flex shrink-0 items-center gap-3">
-                                <button
-                                    type="button"
-                                    onclick={() =>
-                                        openFilePreview(
-                                            'File Modul',
-                                            editingMaterial.material_file_name ?? 'Modul',
-                                            editingMaterial.resolved_material_file_url,
-                                            `/admin/materials/${editingMaterial.id}/download/material`,
-                                        )}
-                                    class="inline-flex cursor-pointer items-center gap-1 font-semibold text-(--bbp-blue) hover:underline"
-                                >
-                                    <Eye class="size-3.5" aria-hidden="true" />
-                                    Lihat
-                                </button>
-                                <a
-                                    href={`/admin/materials/${editingMaterial.id}/download/material`}
-                                    class="inline-flex items-center gap-1 font-semibold text-(--bbp-navy) hover:underline"
-                                >
-                                    <Download class="size-3.5" aria-hidden="true" />
-                                    Unduh
-                                </a>
+                        <FileActionRow
+                            variant="surface"
+                            fileName={editingMaterial.material_file_name ?? 'Modul'}
+                            label="File saat ini"
+                            downloadUrl={`/admin/materials/${editingMaterial.id}/download/material`}
+                            onpreview={() =>
+                                openFilePreview(
+                                    'File Modul',
+                                    editingMaterial.material_file_name ?? 'Modul',
+                                    editingMaterial.resolved_material_file_url,
+                                    `/admin/materials/${editingMaterial.id}/download/material`,
+                                )}
+                        >
+                            {#snippet trailing()}
                                 <button
                                     type="button"
                                     onclick={() => deleteMaterialFile(editingMaterial, 'material', 'File modul')}
-                                    class="inline-flex cursor-pointer items-center gap-1 font-semibold text-rose-600 hover:underline"
+                                    class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-rose-200 bg-rose-50/70 px-2.5 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--bbp-blue) dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
                                 >
                                     <Trash2 class="size-3.5" aria-hidden="true" />
                                     Hapus
                                 </button>
-                            </div>
-                        </div>
+                            {/snippet}
+                        </FileActionRow>
                     {/if}
                     <FileUploadField
                         label="File Modul (opsional)"
@@ -1574,42 +1532,30 @@
 
                 <div class="space-y-3 rounded-lg border bg-background p-4">
                     {#if editingMaterial?.assignment_file_path}
-                        <div class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-(--bbp-border) bg-(--bbp-surface) px-3 py-2 text-xs">
-                            <span class="truncate font-medium text-(--bbp-text)">
-                                File saat ini: {editingMaterial.assignment_file_name ?? 'Lampiran Tugas'}
-                            </span>
-                            <div class="flex shrink-0 items-center gap-3">
-                                <button
-                                    type="button"
-                                    onclick={() =>
-                                        openFilePreview(
-                                            'File Lampiran Tugas',
-                                            editingMaterial.assignment_file_name ?? 'Lampiran Tugas',
-                                            editingMaterial.resolved_assignment_file_url,
-                                            `/admin/materials/${editingMaterial.id}/download/assignment`,
-                                        )}
-                                    class="inline-flex cursor-pointer items-center gap-1 font-semibold text-(--bbp-blue) hover:underline"
-                                >
-                                    <Eye class="size-3.5" aria-hidden="true" />
-                                    Lihat
-                                </button>
-                                <a
-                                    href={`/admin/materials/${editingMaterial.id}/download/assignment`}
-                                    class="inline-flex items-center gap-1 font-semibold text-(--bbp-navy) hover:underline"
-                                >
-                                    <Download class="size-3.5" aria-hidden="true" />
-                                    Unduh
-                                </a>
+                        <FileActionRow
+                            variant="surface"
+                            fileName={editingMaterial.assignment_file_name ?? 'Lampiran Tugas'}
+                            label="File saat ini"
+                            downloadUrl={`/admin/materials/${editingMaterial.id}/download/assignment`}
+                            onpreview={() =>
+                                openFilePreview(
+                                    'File Lampiran Tugas',
+                                    editingMaterial.assignment_file_name ?? 'Lampiran Tugas',
+                                    editingMaterial.resolved_assignment_file_url,
+                                    `/admin/materials/${editingMaterial.id}/download/assignment`,
+                                )}
+                        >
+                            {#snippet trailing()}
                                 <button
                                     type="button"
                                     onclick={() => deleteMaterialFile(editingMaterial, 'assignment', 'File lampiran tugas')}
-                                    class="inline-flex cursor-pointer items-center gap-1 font-semibold text-rose-600 hover:underline"
+                                    class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-rose-200 bg-rose-50/70 px-2.5 text-xs font-medium text-rose-700 transition-colors hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--bbp-blue) dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
                                 >
                                     <Trash2 class="size-3.5" aria-hidden="true" />
                                     Hapus
                                 </button>
-                            </div>
-                        </div>
+                            {/snippet}
+                        </FileActionRow>
                     {/if}
                     <FileUploadField
                         label="File Lampiran Tugas (opsional)"
@@ -1652,6 +1598,63 @@
                 {/if}
             </Button>
         </DialogFooter>
+    </DialogContent>
+</Dialog>
+
+<Dialog bind:open={previewOpen}>
+    <DialogContent class="z-60 max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+        {#if previewFile}
+            <div class="space-y-1">
+                <DialogTitle class="break-all text-sm font-bold">
+                    {previewFile.label}: {previewFile.name}
+                </DialogTitle>
+            </div>
+            <div class="overflow-hidden rounded-lg border bg-muted/30">
+                {#if previewFile.url && (isImageFile(previewFile.url) || isImageFile(previewFile.name))}
+                    <div class="flex max-h-[65vh] items-center justify-center p-2">
+                        <img
+                            src={previewFile.url}
+                            alt={previewFile.name}
+                            class="max-h-[60vh] w-auto max-w-full rounded object-contain"
+                        />
+                    </div>
+                {:else if previewFile.url && (isPdfFile(previewFile.url) || isPdfFile(previewFile.name))}
+                    <iframe
+                        src={previewFile.url}
+                        title={previewFile.name}
+                        class="h-[65vh] w-full bg-white"
+                    ></iframe>
+                {:else}
+                    <div class="flex flex-col items-center justify-center gap-2 p-10 text-center text-sm text-muted-foreground">
+                        <p>Format file ini tidak dapat dipratinjau langsung di browser.</p>
+                    </div>
+                {/if}
+            </div>
+            <DialogFooter class="gap-2 sm:justify-between">
+                <div class="flex flex-wrap items-center gap-2">
+                    {#if previewFile.downloadUrl}
+                        <a
+                            href={previewFile.downloadUrl}
+                            class="inline-flex h-9 items-center gap-1.5 rounded-md border border-(--bbp-border) px-3 text-sm font-medium hover:bg-muted"
+                        >
+                            <Download class="size-4" aria-hidden="true" />
+                            Unduh
+                        </a>
+                    {/if}
+                    {#if previewFile.url}
+                        <a
+                            href={previewFile.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex h-9 items-center gap-1.5 rounded-md border border-(--bbp-border) px-3 text-sm font-medium hover:bg-muted"
+                        >
+                            Buka di Tab Baru
+                        </a>
+                    {/if}
+                </div>
+                <Button type="button" onclick={() => (previewOpen = false)}>Tutup</Button>
+            </DialogFooter>
+        {/if}
     </DialogContent>
 </Dialog>
 

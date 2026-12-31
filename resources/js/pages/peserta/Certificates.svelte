@@ -9,8 +9,8 @@
 
 <script lang="ts">
     import Award from '@lucide/svelte/icons/award';
-    import Download from '@lucide/svelte/icons/download';
     import AppHead from '@/components/AppHead.svelte';
+    import FileActionRow from '@/components/FileActionRow.svelte';
     import { formatDateTime } from '@/lib/registration';
 
     interface CertificateRow {
@@ -66,13 +66,12 @@
                             Terbit: {formatDateTime(cert.issued_at)}
                         </p>
                     </div>
-                    <a
-                        href={cert.download_url}
-                        class="mt-4 inline-flex h-9 items-center justify-center gap-1.5 rounded-md bg-[#0B3D91] px-3 text-xs font-semibold text-white hover:bg-[#082E70]"
-                    >
-                        <Download class="size-3.5" aria-hidden="true" />
-                        Unduh {cert.file_name}
-                    </a>
+                    <FileActionRow
+                        class="mt-4"
+                        fileName={cert.file_name}
+                        label={cert.document_type === 'transcript' ? 'Transkrip Nilai' : 'Sertifikat'}
+                        downloadUrl={cert.download_url}
+                    />
                 </div>
             {/each}
         </div>

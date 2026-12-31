@@ -13,12 +13,11 @@
     import { Link, router, useForm } from '@inertiajs/svelte';
     import { toast } from 'svelte-sonner';
     import CheckCircle2 from '@lucide/svelte/icons/check-circle-2';
-    import Download from '@lucide/svelte/icons/download';
-    import Eye from '@lucide/svelte/icons/eye';
     import Landmark from '@lucide/svelte/icons/landmark';
     import Printer from '@lucide/svelte/icons/printer';
     import RefreshCw from '@lucide/svelte/icons/refresh-cw';
     import AppHead from '@/components/AppHead.svelte';
+    import FileActionRow from '@/components/FileActionRow.svelte';
     import FilePreviewDialog from '@/components/FilePreviewDialog.svelte';
     import InputError from '@/components/InputError.svelte';
     import { Button } from '@/components/ui/button';
@@ -245,23 +244,12 @@
                                 </span>
                             </div>
                             {#if item.doc.url}
-                                <div class="flex flex-wrap items-center gap-3 text-xs">
-                                    <button
-                                        type="button"
-                                        onclick={() => openPreview(item.label, item.doc.name, item.doc.url)}
-                                        class="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-(--bbp-navy) hover:underline"
-                                    >
-                                        <Eye class="size-3.5" aria-hidden="true" />
-                                        Lihat
-                                    </button>
-                                    <a
-                                        href={item.doc.url}
-                                        class="inline-flex items-center gap-1.5 font-medium text-(--bbp-blue) hover:underline"
-                                    >
-                                        <Download class="size-3.5" aria-hidden="true" />
-                                        {item.doc.name ?? 'Unduh berkas'}
-                                    </a>
-                                </div>
+                                <FileActionRow
+                                    variant="surface"
+                                    fileName={item.doc.name ?? 'Berkas'}
+                                    downloadUrl={item.doc.url}
+                                    onpreview={() => openPreview(item.label, item.doc.name, item.doc.url)}
+                                />
                             {/if}
                             {#if item.doc.note}
                                 <p class="rounded bg-rose-50 px-2.5 py-1.5 text-xs text-rose-800 dark:bg-rose-950/40 dark:text-rose-200">
@@ -438,28 +426,16 @@
                         Pengirim: {registration.payment.sender_name ?? '-'} ({registration.payment.bank_name ?? '-'}) ·
                         Tanggal: {registration.payment.transferred_at ?? '-'}
                     </p>
-                    <div class="flex flex-wrap items-center gap-3 text-xs">
-                        <button
-                            type="button"
-                            onclick={() =>
-                                openPreview(
-                                    'Bukti Transfer',
-                                    registration.payment.proof_name,
-                                    registration.payment.proof_url,
-                                )}
-                            class="inline-flex cursor-pointer items-center gap-1.5 font-semibold text-(--bbp-navy) hover:underline"
-                        >
-                            <Eye class="size-3.5" aria-hidden="true" />
-                            Lihat Bukti
-                        </button>
-                        <a
-                            href={registration.payment.proof_url}
-                            class="inline-flex items-center gap-1.5 font-medium text-(--bbp-blue) hover:underline"
-                        >
-                            <Download class="size-3.5" aria-hidden="true" />
-                            Unduh Bukti Transfer ({registration.payment.proof_name ?? 'file'})
-                        </a>
-                    </div>
+                    <FileActionRow
+                        fileName={registration.payment.proof_name ?? 'Bukti Transfer'}
+                        downloadUrl={registration.payment.proof_url}
+                        onpreview={() =>
+                            openPreview(
+                                'Bukti Transfer',
+                                registration.payment.proof_name,
+                                registration.payment.proof_url,
+                            )}
+                    />
                 </section>
             {/if}
         </div>

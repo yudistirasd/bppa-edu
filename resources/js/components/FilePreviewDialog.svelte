@@ -1,6 +1,7 @@
 <script lang="ts">
     import Download from '@lucide/svelte/icons/download';
     import ExternalLink from '@lucide/svelte/icons/external-link';
+    import FileText from '@lucide/svelte/icons/file-text';
     import {
         Dialog,
         DialogContent,
@@ -31,6 +32,11 @@
         const target = (fileName ?? url ?? '').toLowerCase();
         return /\.(jpg|jpeg|png|webp|gif)(\?|$)/.test(target);
     });
+
+    const isPdf = $derived.by(() => {
+        const target = (fileName ?? url ?? '').toLowerCase();
+        return /\.pdf(\?|$)/.test(target) || !/\.[a-z0-9]{2,5}(\?|$)/.test(target);
+    });
 </script>
 
 <Dialog bind:open>
@@ -52,12 +58,17 @@
                             class="max-h-[64vh] w-auto rounded object-contain"
                         />
                     </div>
-                {:else}
+                {:else if isPdf}
                     <iframe
                         src={inlineUrl}
                         title={fileName ?? title}
                         class="h-[68vh] w-full border-0 bg-white"
                     ></iframe>
+                {:else}
+                    <div class="flex min-h-80 flex-col items-center justify-center gap-2 p-8 text-center text-sm text-(--bbp-muted)">
+                        <FileText class="size-10 opacity-60" aria-hidden="true" />
+                        <p>Pratinjau langsung tidak tersedia untuk format file ini. Silakan unduh untuk membukanya.</p>
+                    </div>
                 {/if}
             </div>
         {/if}
