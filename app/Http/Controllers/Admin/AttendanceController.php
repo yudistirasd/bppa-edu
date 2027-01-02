@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Attendance;
 use App\Models\AttendanceToken;
+use App\Notifications\AttendanceNotification;
+use App\Services\WebPushService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -59,7 +61,7 @@ class AttendanceController extends Controller
         ]);
     }
 
-    public function scan(Request $request): JsonResponse
+    public function scan(Request $request, WebPushService $webPushService): JsonResponse
     {
         $validated = $request->validate([
             'token' => ['required', 'string', 'max:255'],
@@ -152,12 +154,50 @@ class AttendanceController extends Controller
                 'status' => 200,
                 'action' => $action,
                 'message' => $message,
+                'model' => $attendance,
                 'attendance' => $this->serializeAttendance($attendance),
             ];
         });
 
         if ($result['status'] !== 200) {
             return response()->json(['message' => $result['message']], $result['status']);
+        }
+
+        /** @var Attendance $attendanceModel */
+        $attendanceModel = $result['model'];
+        $student = $attendanceModel->user;
+        if ($student) {
+            $studentName = $student->participantProfile?->full_name ?: $student->name;
+            $timeLabel = ($result['action'] === 'check_in' ? $attendanceModel->checked_in_at : $attendanceModel->checked_out_at)
+                ?->timezone(config('app.timezone', 'Asia/Jakarta'))
+                ->format('H:i');
+
+            $title = $result['action'] === 'check_in'
+                ? 'Absen Masuk Tercatat'
+                : 'Absen Pulang Tercatat';
+            $notifMessage = $result['action'] === 'check_in'
+                ? "{$studentName} telah melakukan absen masuk pukul {$timeLabel}."
+                : "{$studentName} telah melakukan absen pulang pukul {$timeLabel}.";
+
+            $pushed = $webPushService->notifyUser(
+                $student,
+                new AttendanceNotification(
+                    attendanceId: (string) $attendanceModel->id,
+                    status: (string) $result['action'],
+                    title: $title,
+                    message: $notifMessage,
+                    variant: 'success',
+                    actionUrl: '/peserta/absensi',
+                ),
+            );
+
+            if ($pushed) {
+                $attendanceModel->update(
+                    $result['action'] === 'check_in'
+                        ? ['parent_notified_at' => now()]
+                        : ['checkout_parent_notified_at' => now()],
+                );
+            }
         }
 
         return response()->json([

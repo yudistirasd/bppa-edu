@@ -23,6 +23,7 @@ use App\Http\Controllers\Peserta\ClassAccessController;
 use App\Http\Controllers\Peserta\ProfileController as PesertaProfileController;
 use App\Http\Controllers\Peserta\RegistrationController as PesertaRegistrationController;
 use App\Http\Controllers\PublicPageController;
+use App\Http\Controllers\PushSubscriptionController;
 use App\Http\Controllers\RegistrationFileController;
 use App\Http\Controllers\SitemapController;
 use Illuminate\Support\Facades\Route;
@@ -62,6 +63,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('notifications/unread', [NotificationController::class, 'unread'])->name('notifications.unread');
     Route::post('notifications/{id}/read', [NotificationController::class, 'markAsRead'])->name('notifications.read');
     Route::post('notifications/read-all', [NotificationController::class, 'markAllAsRead'])->name('notifications.read-all');
+
+    Route::post('push-subscriptions', [PushSubscriptionController::class, 'store'])->name('push-subscriptions.store');
+    Route::delete('push-subscriptions', [PushSubscriptionController::class, 'destroy'])->name('push-subscriptions.destroy');
 });
 
 Route::middleware(['auth', 'verified', 'peserta'])

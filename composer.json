@@ -17,7 +17,8 @@
         "laravel/socialite": "^5.33",
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.14",
-        "league/flysystem-aws-s3-v3": "^3.35"
+        "league/flysystem-aws-s3-v3": "^3.35",
+        "minishlink/web-push": "^11.0"
     },
     "require-dev": {
         "barryvdh/laravel-ide-helper": "^3.8",

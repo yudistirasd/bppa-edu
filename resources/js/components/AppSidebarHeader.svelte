@@ -1,12 +1,25 @@
 <script lang="ts">
-    import { router } from '@inertiajs/svelte';
+    import { page, router } from '@inertiajs/svelte';
+    import { toast } from 'svelte-sonner';
     import Bell from '@lucide/svelte/icons/bell';
+    import BellOff from '@lucide/svelte/icons/bell-off';
+    import BellRing from '@lucide/svelte/icons/bell-ring';
     import CheckCheck from '@lucide/svelte/icons/check-check';
+    import Download from '@lucide/svelte/icons/download';
     import Moon from '@lucide/svelte/icons/moon';
     import Sun from '@lucide/svelte/icons/sun';
     import Breadcrumbs from '@/components/Breadcrumbs.svelte';
+    import { Button } from '@/components/ui/button';
+    import {
+        Dialog,
+        DialogContent,
+        DialogDescription,
+        DialogFooter,
+        DialogTitle,
+    } from '@/components/ui/dialog';
     import { SidebarTrigger } from '@/components/ui/sidebar';
     import { notificationStore, type AppNotification } from '@/lib/notifications.svelte';
+    import { pwaStore } from '@/lib/pwa.svelte';
     import { formatDateTime } from '@/lib/registration';
     import { themeState } from '@/lib/theme.svelte';
     import type { BreadcrumbItem } from '@/types';
@@ -19,11 +32,45 @@
 
     const theme = themeState();
     const isDark = $derived(theme.resolvedAppearance() === 'dark');
+    const isAuthenticated = $derived(Boolean(page.props.auth?.user));
+    const webpushConfig = $derived(
+        (page.props.webpush as { enabled?: boolean; publicKey?: string | null } | null) ?? null,
+    );
     let notifOpen = $state(false);
+    let iosGuideOpen = $state(false);
     let notifWrapper = $state<HTMLDivElement | null>(null);
 
     function toggleTheme(): void {
         theme.updateAppearance(isDark ? 'light' : 'dark');
+    }
+
+    async function handleInstallClick(): Promise<void> {
+        if (pwaStore.canInstall) {
+            await pwaStore.promptInstall();
+            return;
+        }
+        if (pwaStore.isIosInstallable) {
+            iosGuideOpen = true;
+        }
+    }
+
+    async function togglePushSubscription(): Promise<void> {
+        if (pwaStore.pushSubscribed) {
+            const ok = await pwaStore.disablePush();
+            if (ok) toast.info('WebPush dinonaktifkan pada perangkat ini.');
+            return;
+        }
+
+        const publicKey = webpushConfig?.publicKey ?? '';
+        if (!publicKey) return;
+        const ok = await pwaStore.enablePush(publicKey);
+        if (ok) {
+            toast.success('WebPush aktif! Notifikasi akan masuk secara realtime.');
+        } else if (pwaStore.pushPermission === 'denied') {
+            toast.error('Izin notifikasi diblokir browser. Aktifkan lewat pengaturan situs.');
+        } else {
+            toast.error('Gagal mengaktifkan WebPush.');
+        }
     }
 
     function openNotification(item: AppNotification): void {
@@ -57,6 +104,19 @@
     </div>
 
     <div class="flex shrink-0 items-center gap-2">
+        {#if isAuthenticated && (pwaStore.canInstall || pwaStore.isIosInstallable)}
+            <button
+                type="button"
+                onclick={handleInstallClick}
+                aria-label="Install Aplikasi BBP Academy"
+                title="Install Aplikasi BBP Academy"
+                class="inline-flex h-8 items-center gap-1.5 rounded-md border border-[#0B3D91]/30 bg-[#0B3D91]/10 px-2.5 text-xs font-semibold text-[#0B3D91] transition-colors hover:bg-[#0B3D91] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--bbp-blue) dark:border-sky-400/30 dark:bg-sky-400/10 dark:text-sky-300 dark:hover:bg-sky-400 dark:hover:text-slate-950"
+            >
+                <Download class="size-3.5" aria-hidden="true" />
+                <span class="hidden sm:inline">Install App</span>
+            </button>
+        {/if}
+
         <div class="relative" bind:this={notifWrapper}>
             <button
                 type="button"
@@ -85,16 +145,36 @@
                         <span class="text-xs font-bold text-(--bbp-navy)">
                             Notifikasi ({notificationStore.unreadCount})
                         </span>
-                        {#if notificationStore.unreadCount > 0}
-                            <button
-                                type="button"
-                                onclick={() => void notificationStore.markAllAsRead()}
-                                class="inline-flex items-center gap-1 text-[11px] font-semibold text-(--bbp-blue) hover:underline"
-                            >
-                                <CheckCheck class="size-3.5" aria-hidden="true" />
-                                Tandai semua dibaca
-                            </button>
-                        {/if}
+                        <div class="flex items-center gap-2">
+                            {#if webpushConfig?.enabled && pwaStore.pushSupported}
+                                <button
+                                    type="button"
+                                    disabled={pwaStore.pushBusy}
+                                    onclick={() => void togglePushSubscription()}
+                                    class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold transition-colors {pwaStore.pushSubscribed
+                                        ? 'border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300'
+                                        : 'border-(--bbp-border) bg-(--bbp-bg) text-(--bbp-muted) hover:text-(--bbp-navy)'}"
+                                >
+                                    {#if pwaStore.pushSubscribed}
+                                        <BellRing class="size-3" aria-hidden="true" />
+                                        Push Aktif
+                                    {:else}
+                                        <BellOff class="size-3" aria-hidden="true" />
+                                        Aktifkan Push
+                                    {/if}
+                                </button>
+                            {/if}
+                            {#if notificationStore.unreadCount > 0}
+                                <button
+                                    type="button"
+                                    onclick={() => void notificationStore.markAllAsRead()}
+                                    class="inline-flex items-center gap-1 text-[11px] font-semibold text-(--bbp-blue) hover:underline"
+                                >
+                                    <CheckCheck class="size-3.5" aria-hidden="true" />
+                                    Tandai semua dibaca
+                                </button>
+                            {/if}
+                        </div>
                     </div>
 
                     {#if notificationStore.items.length === 0}
@@ -146,3 +226,20 @@
         </button>
     </div>
 </header>
+
+<Dialog bind:open={iosGuideOpen}>
+    <DialogContent class="sm:max-w-md">
+        <DialogTitle>Install BBP Academy di iPhone / iPad</DialogTitle>
+        <DialogDescription>
+            Untuk memasang aplikasi <strong>BBP Academy</strong> ke layar utama perangkat iOS Anda:
+        </DialogDescription>
+        <ol class="list-decimal space-y-1.5 pl-5 text-sm text-(--bbp-text)">
+            <li>Ketuk ikon <strong>Bagikan (Share)</strong> di bar bawah/atas Safari.</li>
+            <li>Gulir ke bawah lalu pilih <strong>Tambah ke Layar Utama (Add to Home Screen)</strong>.</li>
+            <li>Ketuk <strong>Tambah (Add)</strong> untuk menyelesaikan pemasangan.</li>
+        </ol>
+        <DialogFooter>
+            <Button type="button" onclick={() => (iosGuideOpen = false)}>Mengerti</Button>
+        </DialogFooter>
+    </DialogContent>
+</Dialog>

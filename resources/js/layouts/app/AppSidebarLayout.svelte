@@ -9,6 +9,7 @@
     import AppSidebarHeader from '@/components/AppSidebarHeader.svelte';
     import { Toaster } from '@/components/ui/sonner';
     import { notificationStore, type AppNotification } from '@/lib/notifications.svelte';
+    import { pwaStore } from '@/lib/pwa.svelte';
     import type { BreadcrumbItem } from '@/types';
 
     let {
@@ -45,6 +46,8 @@
 
     $effect(() => {
         if (!isAuthenticated) return;
+
+        pwaStore.init();
 
         const DEFAULT_POLL_INTERVAL_MS = 15_000;
         const parsedPollInterval = Number(import.meta.env.VITE_NOTIFICATION_POLL_INTERVAL_MS);
@@ -121,24 +124,7 @@
                 );
 
                 for (const item of fresh) {
-                    const opts = {
-                        description: item.message,
-                        action: {
-                            label: 'Lihat',
-                            onClick: () => {
-                                void notificationStore.markAsRead(item.id);
-                                router.visit(item.action_url);
-                            },
-                        },
-                    };
-
-                    if (item.variant === 'success') {
-                        toast.success(item.title, opts);
-                    } else if (item.variant === 'warning') {
-                        toast.warning(item.title, opts);
-                    } else {
-                        toast.info(item.title, opts);
-                    }
+                    showNotificationToast(item);
                 }
 
                 const path = window.location.pathname;
@@ -160,12 +146,54 @@
             }
         }
 
-        logPolling(`Mulai (${POLL_INTERVAL_MS / 1000}s)`);
+        function showNotificationToast(item: AppNotification): void {
+            const opts = {
+                description: item.message,
+                action: {
+                    label: 'Lihat',
+                    onClick: () => {
+                        void notificationStore.markAsRead(item.id);
+                        router.visit(item.action_url);
+                    },
+                },
+            };
+
+            if (item.variant === 'success') {
+                toast.success(item.title, opts);
+            } else if (item.variant === 'warning') {
+                toast.warning(item.title, opts);
+            } else {
+                toast.info(item.title, opts);
+            }
+        }
+
+        function handleSwMessage(event: MessageEvent): void {
+            const data = event.data as { type?: string; payload?: AppNotification } | null;
+            if (data?.type !== 'PUSH_NOTIFICATION' || !data.payload?.id) return;
+
+            const incoming = data.payload;
+            if (seenIds.has(incoming.id)) return;
+            seenIds.add(incoming.id);
+
+            const inserted = notificationStore.prepend(incoming);
+            if (inserted) {
+                showNotificationToast(incoming);
+            }
+        }
+
+        const usePushOnly = pwaStore.pushSubscribed;
+        logPolling(usePushOnly ? 'Mode WebPush aktif (polling interval nonaktif)' : `Mulai (${POLL_INTERVAL_MS / 1000}s)`);
         void checkNotifications('init');
 
-        const timer = window.setInterval(() => {
-            void checkNotifications('interval');
-        }, POLL_INTERVAL_MS);
+        const timer = usePushOnly
+            ? null
+            : window.setInterval(() => {
+                  void checkNotifications('interval');
+              }, POLL_INTERVAL_MS);
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.addEventListener('message', handleSwMessage);
+        }
 
         const handleVisibility = () => {
             if (document.hidden) {
@@ -177,7 +205,7 @@
         };
 
         const handleFocus = () => {
-            if (!document.hidden) {
+            if (!document.hidden && !pwaStore.pushSubscribed) {
                 void checkNotifications('focus');
             }
         };
@@ -186,7 +214,12 @@
         window.addEventListener('focus', handleFocus);
 
         return () => {
-            window.clearInterval(timer);
+            if (timer !== null) {
+                window.clearInterval(timer);
+            }
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.removeEventListener('message', handleSwMessage);
+            }
             document.removeEventListener('visibilitychange', handleVisibility);
             window.removeEventListener('focus', handleFocus);
             abortController?.abort();

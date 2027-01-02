@@ -19,13 +19,25 @@ class NotificationStore {
         this.items = items;
     }
 
+    prepend(item: AppNotification): boolean {
+        if (this.items.some((existing) => existing.id === item.id)) {
+            return false;
+        }
+        this.items = [item, ...this.items].slice(0, 20);
+        if (!item.is_read) {
+            this.unreadCount += 1;
+        }
+        return true;
+    }
+
     private csrfHeaders(): Record<string, string> {
         const xsrfCookie = document.cookie
             .split('; ')
             .find((row) => row.startsWith('XSRF-TOKEN='))
             ?.split('=')[1];
         const csrfMeta =
-            document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content ?? '';
+            document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')
+                ?.content ?? '';
 
         const headers: Record<string, string> = {
             Accept: 'application/json',

@@ -78,6 +78,12 @@ class HandleInertiaRequests extends Middleware
                 },
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'webpush' => fn () => $request->user()
+                ? [
+                    'enabled' => filled(config('services.webpush.public_key')) && filled(config('services.webpush.private_key')),
+                    'publicKey' => config('services.webpush.public_key'),
+                ]
+                : null,
         ];
     }
 }
