@@ -192,7 +192,13 @@
                 cameraConfig,
                 {
                     fps: 10,
-                    qrbox: { width: 230, height: 230 },
+                    qrbox: (viewfinderWidth, viewfinderHeight) => {
+                        const size = Math.max(
+                            140,
+                            Math.min(230, Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.72)),
+                        );
+                        return { width: size, height: size };
+                    },
                 },
                 (decodedText) => {
                     const now = Date.now();
@@ -276,7 +282,7 @@
 
 <AppHead title="Scan Absensi Siswa" />
 
-<div class="flex flex-1 flex-col gap-5 bg-(--bbp-bg) p-4 sm:p-6">
+<div class="flex min-w-0 flex-1 flex-col gap-5 overflow-x-hidden bg-(--bbp-bg) p-4 sm:p-6">
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
             <h1 class="text-2xl font-bold tracking-tight text-(--bbp-navy)">
@@ -300,8 +306,8 @@
         </div>
     </div>
 
-    <div class="grid gap-5 lg:grid-cols-12">
-        <div class="space-y-4 rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-5 lg:col-span-5">
+    <div class="grid min-w-0 gap-5 lg:grid-cols-12">
+        <div class="min-w-0 space-y-4 rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-4 sm:p-5 lg:col-span-5">
             <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                     <ScanQrCode class="size-5 text-(--bbp-navy)" aria-hidden="true" />
@@ -343,8 +349,8 @@
                 </div>
             {/if}
 
-            <div class="overflow-hidden rounded-xl border border-(--bbp-border) bg-slate-950/90">
-                <div id={SCANNER_ELEMENT_ID} class="min-h-56 w-full"></div>
+            <div class="w-full max-w-full overflow-hidden rounded-xl border border-(--bbp-border) bg-slate-950/90">
+                <div id={SCANNER_ELEMENT_ID} class="min-h-56 w-full max-w-full overflow-hidden"></div>
                 {#if !cameraActive}
                     <p class="border-t border-(--bbp-border)/40 px-3 py-2 text-center text-xs text-slate-300">
                         Klik <strong>Mulai Kamera</strong> untuk memindai QR Code siswa.
@@ -422,7 +428,7 @@
             {/if}
         </div>
 
-        <div class="rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-5 lg:col-span-7">
+        <div class="min-w-0 rounded-xl border border-(--bbp-border) bg-(--bbp-surface) p-4 sm:p-5 lg:col-span-7">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h2 class="text-base font-bold text-(--bbp-navy)">Riwayat Absensi</h2>
@@ -434,9 +440,9 @@
                         type="date"
                         bind:value={dateFilter}
                         onchange={applyFilters}
-                        class="w-38 bg-(--bbp-bg) text-xs"
+                        class="w-full bg-(--bbp-bg) text-xs sm:w-38"
                     />
-                    <div class="relative w-48">
+                    <div class="relative w-full sm:w-48">
                         <Search class="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-(--bbp-muted)" aria-hidden="true" />
                         <Input
                             bind:value={search}
@@ -524,3 +530,19 @@
         </div>
     </div>
 </div>
+
+<style>
+    :global(#admin-qr-reader),
+    :global(#admin-qr-reader > div) {
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+
+    :global(#admin-qr-reader video),
+    :global(#admin-qr-reader canvas) {
+        max-width: 100% !important;
+        width: 100% !important;
+        height: auto !important;
+        display: block;
+    }
+</style>

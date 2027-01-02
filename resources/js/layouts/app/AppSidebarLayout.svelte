@@ -7,6 +7,8 @@
     import AppShell from '@/components/AppShell.svelte';
     import AppSidebar from '@/components/AppSidebar.svelte';
     import AppSidebarHeader from '@/components/AppSidebarHeader.svelte';
+    import PwaInstallPrompt from '@/components/PwaInstallPrompt.svelte';
+    import WebPushPrompt from '@/components/WebPushPrompt.svelte';
     import { Toaster } from '@/components/ui/sonner';
     import { notificationStore, type AppNotification } from '@/lib/notifications.svelte';
     import { pwaStore } from '@/lib/pwa.svelte';
@@ -243,5 +245,11 @@
         <AppSidebarHeader {breadcrumbs} />
         {@render children?.()}
     </AppContent>
+    {#if isAuthenticated}
+        <div class="fixed inset-x-3 bottom-3 z-50 mx-auto flex max-w-md flex-col gap-2.5 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:w-96">
+            <WebPushPrompt />
+            <PwaInstallPrompt />
+        </div>
+    {/if}
     <Toaster />
 </AppShell>
