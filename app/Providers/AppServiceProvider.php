@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Http\Controllers\NotificationController;
 use App\Models\User;
+use App\Services\WebPushService;
 use Carbon\CarbonImmutable;
 use Illuminate\Notifications\Events\NotificationSent;
 use Illuminate\Support\Facades\Date;
@@ -32,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(NotificationSent::class, function (NotificationSent $event): void {
             if ($event->channel === 'database' && $event->notifiable instanceof User) {
                 NotificationController::forgetUserCache((string) $event->notifiable->id);
+                app(WebPushService::class)->dispatchForDatabaseNotification($event->notifiable, $event->response);
             }
         });
     }

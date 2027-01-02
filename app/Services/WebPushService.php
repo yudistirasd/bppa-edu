@@ -2,9 +2,9 @@
 
 namespace App\Services;
 
-use App\Http\Controllers\NotificationController;
 use App\Jobs\SendWebPushNotificationJob;
 use App\Models\User;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Notifications\Notification;
 
 class WebPushService
@@ -18,9 +18,13 @@ class WebPushService
     public function notifyUser(User $user, Notification $notification): bool
     {
         $user->notify($notification);
-        NotificationController::forgetUserCache((string) $user->id);
 
-        if (! $this->isConfigured()) {
+        return $this->isConfigured() && $user->pushSubscriptions()->exists();
+    }
+
+    public function dispatchForDatabaseNotification(User $user, mixed $databaseNotification): bool
+    {
+        if (! $this->isConfigured() || ! $databaseNotification instanceof DatabaseNotification) {
             return false;
         }
 
@@ -28,21 +32,17 @@ class WebPushService
             return false;
         }
 
-        $latest = $user->notifications()->latest()->first();
-        if (! $latest) {
-            return false;
-        }
-
-        $data = is_array($latest->data) ? $latest->data : [];
+        $data = is_array($databaseNotification->data) ? $databaseNotification->data : [];
 
         SendWebPushNotificationJob::dispatch((string) $user->id, [
-            'id' => $latest->id,
+            'id' => $databaseNotification->id,
             'category' => $data['category'] ?? 'system',
             'title' => $data['title'] ?? 'BBP Academy',
             'message' => $data['message'] ?? '',
             'variant' => $data['variant'] ?? 'info',
             'action_url' => $data['action_url'] ?? '/dashboard',
-            'created_at' => $latest->created_at?->toIso8601String(),
+            'status' => $data['status'] ?? null,
+            'created_at' => $databaseNotification->created_at?->toIso8601String(),
         ]);
 
         return true;
