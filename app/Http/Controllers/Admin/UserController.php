@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ParticipantProfile;
 use App\Models\User;
 use App\Services\LandingContentService;
 use App\Services\MediaStorageService;
@@ -25,7 +26,7 @@ class UserController extends Controller
 
         $query = User::query()
             ->with([
-                'participantProfile:id,user_id,participant_phone,photo_path,completed_at',
+                'participantProfile:id,user_id,participant_phone,photo_path,completed_at,updated_at',
                 'registrations' => fn ($q) => $q
                     ->with('courseClass:id,name,category')
                     ->latest(),
@@ -86,7 +87,7 @@ class UserController extends Controller
                 'participant_code' => $user->participant_code,
                 'phone' => $user->participantProfile?->participant_phone,
                 'photo_url' => $user->participantProfile?->photo_path
-                    ? route('participant-photos.show', $user)
+                    ? route('participant-photos.show', $user).'?v='.($user->participantProfile->updated_at?->timestamp ?? 0)
                     : null,
                 'profile_complete' => $user->participantProfile?->completed_at !== null,
                 'registrations_count' => $registrations->count(),
@@ -222,6 +223,60 @@ class UserController extends Controller
         $archiveName = 'foto-peserta-'.now()->format('Ymd-His').'.zip';
 
         return response()->download($tmpZip, $archiveName)->deleteFileAfterSend(true);
+    }
+
+    public function updatePhoto(Request $request, User $user, MediaStorageService $mediaStorage): RedirectResponse
+    {
+        $validated = $request->validate([
+            'photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ], [
+            'photo.required' => 'File foto wajib dipilih.',
+            'photo.image' => 'File foto harus berupa gambar.',
+            'photo.mimes' => 'Format foto harus JPG, PNG, atau WEBP.',
+            'photo.max' => 'Ukuran foto maksimal 5 MB.',
+        ]);
+
+        unset($validated);
+
+        $existingProfile = $user->participantProfile;
+        if ($existingProfile?->photo_path) {
+            $mediaStorage->delete($existingProfile->photo_disk, $existingProfile->photo_path);
+        }
+
+        $uploaded = $mediaStorage->uploadImage(
+            $request->file('photo'),
+            'participant-photos',
+            'photo',
+            maxWidth: 800,
+            quality: 85,
+        );
+
+        if ($existingProfile) {
+            $existingProfile->update([
+                'photo_disk' => $uploaded['disk'],
+                'photo_path' => $uploaded['path'],
+            ]);
+        } else {
+            ParticipantProfile::query()->create([
+                'user_id' => $user->id,
+                'full_name' => $user->name,
+                'father_name' => '',
+                'mother_name' => '',
+                'parent_phone' => '',
+                'participant_phone' => '',
+                'address' => '',
+                'photo_disk' => $uploaded['disk'],
+                'photo_path' => $uploaded['path'],
+                'completed_at' => null,
+            ]);
+        }
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => "Foto profil {$user->name} berhasil diperbarui.",
+        ]);
+
+        return back();
     }
 
     public function update(Request $request, User $user): RedirectResponse

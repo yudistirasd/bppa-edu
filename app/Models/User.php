@@ -35,6 +35,7 @@ class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, HasUuids, Notifiable;
+
     /**
      * Get the attributes that should be cast.
      *
@@ -66,5 +67,10 @@ class User extends Authenticatable
     public function certificates(): HasMany
     {
         return $this->hasMany(ParticipantCertificate::class);
+    }
+
+    public function attendances(): HasMany
+    {
+        return $this->hasMany(Attendance::class);
     }
 }

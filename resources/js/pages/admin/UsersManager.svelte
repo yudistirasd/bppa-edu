@@ -8,10 +8,11 @@
 </script>
 
 <script lang="ts">
-    import { untrack } from 'svelte';
+    import { onDestroy, untrack } from 'svelte';
     import { router, useForm } from '@inertiajs/svelte';
     import { toast } from 'svelte-sonner';
     import Download from '@lucide/svelte/icons/download';
+    import ImageUp from '@lucide/svelte/icons/image-up';
     import Pencil from '@lucide/svelte/icons/pencil';
     import Search from '@lucide/svelte/icons/search';
     import ShieldCheck from '@lucide/svelte/icons/shield-check';
@@ -85,6 +86,9 @@
     let confirmOpen = $state(false);
     let deleting = $state(false);
     let pendingDelete = $state<UserRecord | null>(null);
+    let photoOpen = $state(false);
+    let photoTargetUser = $state<UserRecord | null>(null);
+    let photoPreviewUrl = $state<string | null>(null);
     let selectedUserIds = $state<string[]>([]);
 
     const MAX_BULK_PHOTOS = 50;
@@ -134,6 +138,53 @@
         name: '',
         email: '',
         password: '',
+    });
+
+    const photoForm = useForm({
+        photo: null as File | null,
+    });
+
+    function clearPhotoPreview(): void {
+        if (photoPreviewUrl) {
+            URL.revokeObjectURL(photoPreviewUrl);
+            photoPreviewUrl = null;
+        }
+    }
+
+    function openPhotoDialog(user: UserRecord): void {
+        clearPhotoPreview();
+        photoTargetUser = user;
+        photoForm.reset();
+        photoForm.clearErrors();
+        photoOpen = true;
+    }
+
+    function handleAdminPhotoChange(event: Event): void {
+        const input = event.currentTarget as HTMLInputElement;
+        const file = input.files?.[0] ?? null;
+        clearPhotoPreview();
+        photoForm.photo = file;
+        if (file) {
+            photoPreviewUrl = URL.createObjectURL(file);
+        }
+    }
+
+    function submitPhoto(e: SubmitEvent): void {
+        e.preventDefault();
+        if (!photoTargetUser) return;
+        photoForm.post(`/admin/users/${photoTargetUser.id}/photo`, {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                clearPhotoPreview();
+                photoOpen = false;
+                photoTargetUser = null;
+            },
+        });
+    }
+
+    onDestroy(() => {
+        clearPhotoPreview();
     });
 
     function openEdit(user: UserRecord) {
@@ -425,46 +476,52 @@
                                 {formatDateTime(user.created_at)}
                             </td>
                             <td class="px-4 py-3 text-right whitespace-nowrap">
-                                {#if user.photo_url || user.can_edit || user.can_delete}
-                                    <div class="inline-flex items-center gap-1">
-                                        {#if user.photo_url}
-                                            <a
-                                                href={`${user.photo_url}?download=1`}
-                                                aria-label={`Unduh foto ${user.name}`}
-                                                title={`Unduh foto ${user.name}`}
-                                                class="inline-flex size-8 items-center justify-center rounded-md border border-(--bbp-border) bg-(--bbp-bg) text-(--bbp-blue) hover:border-(--bbp-blue) hover:bg-(--bbp-blue)/10"
-                                            >
-                                                <Download class="size-4" aria-hidden="true" />
-                                            </a>
-                                        {/if}
-                                        {#if user.can_edit}
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon"
-                                                aria-label={user.role === 'admin'
-                                                    ? `Ubah password ${user.name}`
-                                                    : `Ubah ${user.name}`}
-                                                onclick={() => openEdit(user)}
-                                            >
-                                                <Pencil class="size-4" aria-hidden="true" />
-                                            </Button>
-                                        {/if}
-                                        {#if user.can_delete}
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon"
-                                                aria-label={`Hapus ${user.name}`}
-                                                onclick={() => requestDelete(user)}
-                                            >
-                                                <Trash2 class="size-4 text-destructive" aria-hidden="true" />
-                                            </Button>
-                                        {/if}
-                                    </div>
-                                {:else}
-                                    <span class="text-xs text-(--bbp-muted)">—</span>
-                                {/if}
+                                <div class="inline-flex items-center gap-1">
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        aria-label={`Ubah foto ${user.name}`}
+                                        title={`Ubah foto ${user.name}`}
+                                        onclick={() => openPhotoDialog(user)}
+                                    >
+                                        <ImageUp class="size-4" aria-hidden="true" />
+                                    </Button>
+                                    {#if user.photo_url}
+                                        <a
+                                            href={`${user.photo_url}${user.photo_url.includes('?') ? '&' : '?'}download=1`}
+                                            aria-label={`Unduh foto ${user.name}`}
+                                            title={`Unduh foto ${user.name}`}
+                                            class="inline-flex size-8 items-center justify-center rounded-md border border-(--bbp-border) bg-(--bbp-bg) text-(--bbp-blue) hover:border-(--bbp-blue) hover:bg-(--bbp-blue)/10"
+                                        >
+                                            <Download class="size-4" aria-hidden="true" />
+                                        </a>
+                                    {/if}
+                                    {#if user.can_edit}
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon"
+                                            aria-label={user.role === 'admin'
+                                                ? `Ubah password ${user.name}`
+                                                : `Ubah ${user.name}`}
+                                            onclick={() => openEdit(user)}
+                                        >
+                                            <Pencil class="size-4" aria-hidden="true" />
+                                        </Button>
+                                    {/if}
+                                    {#if user.can_delete}
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="icon"
+                                            aria-label={`Hapus ${user.name}`}
+                                            onclick={() => requestDelete(user)}
+                                        >
+                                            <Trash2 class="size-4 text-destructive" aria-hidden="true" />
+                                        </Button>
+                                    {/if}
+                                </div>
                             </td>
                         </tr>
                     {/each}
@@ -522,6 +579,64 @@
                 </Button>
                 <Button type="submit" loading={editForm.processing} loadingText="Menyimpan...">
                     Simpan Perubahan
+                </Button>
+            </DialogFooter>
+        </form>
+    </DialogContent>
+</Dialog>
+
+<Dialog
+    bind:open={photoOpen}
+    onOpenChange={(open) => {
+        if (!open) {
+            clearPhotoPreview();
+        }
+    }}
+>
+    <DialogContent class="sm:max-w-md">
+        <DialogTitle>Ubah Foto Profil Pengguna</DialogTitle>
+        <DialogDescription>
+            Unggah ulang pas foto untuk <strong>{photoTargetUser?.name ?? '-'}</strong>.
+        </DialogDescription>
+
+        <form onsubmit={submitPhoto} class="space-y-4 pt-2">
+            <div class="flex items-center gap-4">
+                <div class="flex aspect-3/4 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-(--bbp-border) bg-(--bbp-bg)">
+                    {#if photoPreviewUrl ?? photoTargetUser?.photo_url}
+                        <img
+                            src={photoPreviewUrl ?? photoTargetUser?.photo_url ?? ''}
+                            alt={`Preview foto ${photoTargetUser?.name ?? ''}`}
+                            class="h-full w-full object-cover"
+                        />
+                    {:else}
+                        <span class="px-1 text-center text-[10px] font-medium text-(--bbp-muted)">
+                            Belum ada foto
+                        </span>
+                    {/if}
+                </div>
+                <div class="min-w-0 flex-1 space-y-1.5">
+                    <Label for="admin_user_photo">Pilih Foto Baru</Label>
+                    <input
+                        id="admin_user_photo"
+                        type="file"
+                        accept=".jpg,.jpeg,.png,.webp"
+                        required
+                        onchange={handleAdminPhotoChange}
+                        class="w-full rounded-md border border-(--bbp-border) bg-(--bbp-surface) px-2.5 py-1.5 text-xs text-(--bbp-text) file:mr-3 file:rounded file:border-0 file:bg-[#0B3D91] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white"
+                    />
+                    <p class="text-[11px] text-(--bbp-muted)">
+                        Format JPG, PNG, atau WEBP (maks. 5 MB).
+                    </p>
+                    <InputError message={photoForm.errors.photo} />
+                </div>
+            </div>
+
+            <DialogFooter class="gap-2">
+                <Button type="button" variant="outline" onclick={() => (photoOpen = false)}>
+                    Batal
+                </Button>
+                <Button type="submit" loading={photoForm.processing} loadingText="Mengunggah...">
+                    Simpan Foto
                 </Button>
             </DialogFooter>
         </form>

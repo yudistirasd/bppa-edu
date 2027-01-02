@@ -9,6 +9,8 @@
     import Landmark from '@lucide/svelte/icons/landmark';
     import LayoutGrid from '@lucide/svelte/icons/layout-grid';
     import Newspaper from '@lucide/svelte/icons/newspaper';
+    import QrCode from '@lucide/svelte/icons/qr-code';
+    import ScanQrCode from '@lucide/svelte/icons/scan-qr-code';
     import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
     import UserRound from '@lucide/svelte/icons/user-round';
     import Users from '@lucide/svelte/icons/users';
@@ -72,6 +74,11 @@
                     href: '/admin/users',
                     icon: Users,
                 },
+                {
+                    title: 'Absensi Siswa',
+                    href: '/admin/absensi',
+                    icon: ScanQrCode,
+                },
             ],
         },
         {
@@ -131,6 +138,11 @@
             title: 'Kelas Saya',
             href: '/peserta/kelas',
             icon: BookOpenCheck,
+        },
+        {
+            title: 'Absensi',
+            href: '/peserta/absensi',
+            icon: QrCode,
         },
         {
             title: 'Sertifikat & Transkrip',

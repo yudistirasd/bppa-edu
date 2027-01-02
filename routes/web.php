@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\AnalyticsController;
+use App\Http\Controllers\Admin\AttendanceController as AdminAttendanceController;
 use App\Http\Controllers\Admin\BankAccountController;
 use App\Http\Controllers\Admin\BlogPostController;
 use App\Http\Controllers\Admin\CertificateController;
@@ -17,6 +18,7 @@ use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Peserta\AttendanceController as PesertaAttendanceController;
 use App\Http\Controllers\Peserta\ClassAccessController;
 use App\Http\Controllers\Peserta\ProfileController as PesertaProfileController;
 use App\Http\Controllers\Peserta\RegistrationController as PesertaRegistrationController;
@@ -86,6 +88,10 @@ Route::middleware(['auth', 'verified', 'peserta'])
             Route::post('materi/{courseMaterial}/complete', [ClassAccessController::class, 'completeMaterial'])->name('materials.complete');
 
             Route::get('sertifikat', [ClassAccessController::class, 'certificates'])->name('certificates.index');
+
+            Route::get('absensi', [PesertaAttendanceController::class, 'index'])->name('attendance.index');
+            Route::post('absensi/token', [PesertaAttendanceController::class, 'storeToken'])->name('attendance.token');
+            Route::get('absensi/status', [PesertaAttendanceController::class, 'tokenStatus'])->name('attendance.status');
         });
     });
 
@@ -122,6 +128,7 @@ Route::middleware(['auth', 'verified', 'admin'])
 
         Route::get('users', [AdminUserController::class, 'index'])->name('users.index');
         Route::post('users/photos/download', [AdminUserController::class, 'downloadPhotos'])->name('users.photos.download');
+        Route::post('users/{user}/photo', [AdminUserController::class, 'updatePhoto'])->name('users.photo.update');
         Route::put('users/{user}', [AdminUserController::class, 'update'])->name('users.update');
         Route::delete('users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy');
         Route::get('templates', [RegistrationTemplateController::class, 'index'])->name('templates.index');
@@ -147,6 +154,9 @@ Route::middleware(['auth', 'verified', 'admin'])
 
         Route::post('certificates', [CertificateController::class, 'store'])->name('certificates.store');
         Route::delete('certificates/{certificate}', [CertificateController::class, 'destroy'])->name('certificates.destroy');
+
+        Route::get('absensi', [AdminAttendanceController::class, 'index'])->name('attendance.index');
+        Route::post('absensi/scan', [AdminAttendanceController::class, 'scan'])->name('attendance.scan');
     });
 
 require __DIR__.'/settings.php';
